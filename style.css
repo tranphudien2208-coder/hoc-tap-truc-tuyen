@@ -8,3 +8,115 @@ button { padding: 10px 15px; border: none; border-radius: 4px; cursor: pointer; 
 .summary-box { background: #e9f5ff; padding: 15px; border-left: 4px solid #007bff; border-radius: 4px; }
 .question-item { margin-bottom: 15px; padding-bottom: 10px; border-bottom: 1px solid #eee; }
 .question-item label { display: block; margin: 5px 0; cursor: pointer; }
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  background: #f1f3f5;
+  padding: 8px;
+  border: 1px solid #ccc;
+  border-bottom: none;
+  border-radius: 4px 4px 0 0;
+}
+
+.toolbar button,
+.toolbar select {
+  width: auto;
+  margin: 0;
+  padding: 6px 10px;
+  background: #fff;
+  border: 1px solid #bbb;
+  border-radius: 4px;
+  font-size: 13px;
+}
+
+.toolbar input[type="color"] {
+  width: 36px;
+  height: 30px;
+  padding: 2px;
+  margin: 0;
+  border: 1px solid #bbb;
+  background: #fff;
+  cursor: pointer;
+}
+
+.rich-editor {
+  background: #fff;
+  border: 1px solid #ccc;
+  border-radius: 0 0 4px 4px;
+  padding: 10px;
+  min-height: 42px;
+  line-height: 1.5;
+  outline: none;
+}
+
+.summary-editor {
+  min-height: 110px;
+}
+
+.rich-editor:focus {
+  border-color: #007bff;
+}
+
+/* Placeholder cho vùng contenteditable */
+.rich-editor:empty:before {
+  content: attr(data-placeholder);
+  color: #888;
+  pointer-events: none;
+}
+
+.grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+@media (max-width: 600px) {
+  .grid-2 {
+    grid-template-columns: 1fr;
+  }
+}
+
+.btn-group {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.btn-secondary {
+  background: #6c757d;
+  color: #fff;
+}
+
+.question-preview-list {
+  margin-top: 15px;
+}
+
+.preview-card {
+  border: 1px solid #dee2e6;
+  background: #f8f9fa;
+  border-radius: 6px;
+  padding: 12px;
+  margin-bottom: 10px;
+}
+
+.preview-actions {
+  margin-top: 8px;
+  display: flex;
+  gap: 8px;
+}
+
+.btn-edit {
+  background: #ffc107;
+  color: #212529;
+  padding: 6px 12px;
+  font-size: 13px;
+}
+
+.btn-delete {
+  background: #dc3545;
+  color: #fff;
+  padding: 6px 12px;
+  font-size: 13px;
+}

@@ -14,29 +14,100 @@
     <div class="card">
       <h3>1. Đăng bài học & Câu hỏi trắc nghiệm</h3>
       <input type="text" id="tieuDe" placeholder="Tên bài học (VD: Bài 1: Thông tin và dữ liệu)">
-      <textarea id="tomTat" rows="4" placeholder="Nội dung tóm tắt bài học..."></textarea>
+
+      <label><strong>Nội dung tóm tắt bài học:</strong></label>
+      <div class="toolbar" data-target="tomTat">
+        <button type="button" onclick="dinhDang('tomTat', 'bold')" title="In đậm"><b>B</b></button>
+        <button type="button" onclick="dinhDang('tomTat', 'italic')" title="In nghiêng"><i>I</i></button>
+        <button type="button" onclick="dinhDang('tomTat', 'underline')" title="Gạch chân"><u>U</u></button>
+        <select onchange="doiCoChu('tomTat', this.value); this.selectedIndex=0;" title="Cỡ chữ">
+          <option value="">Cỡ chữ</option>
+          <option value="2">Nhỏ</option>
+          <option value="3">Vừa</option>
+          <option value="5">Lớn</option>
+          <option value="6">Rất lớn</option>
+        </select>
+        <select onchange="doiFontChu('tomTat', this.value); this.selectedIndex=0;" title="Font chữ">
+          <option value="">Font chữ</option>
+          <option value="Arial, sans-serif">Arial</option>
+          <option value="'Times New Roman', serif">Times New Roman</option>
+          <option value="Georgia, serif">Georgia</option>
+          <option value="'Courier New', monospace">Courier New</option>
+        </select>
+        <input type="color" onchange="doiMauChu('tomTat', this.value)" title="Màu chữ">
+        <button type="button" onclick="xoaDinhDang('tomTat')" title="Xóa định dạng">Xóa style</button>
+      </div>
+      <div id="tomTat" class="rich-editor summary-editor" contenteditable="true" data-placeholder="Nhập nội dung tóm tắt bài học..."></div>
       
-      <h4>Thêm câu hỏi trắc nghiệm</h4>
-      <input type="text" id="qText" placeholder="Nội dung câu hỏi">
-      <input type="text" id="optA" placeholder="Đáp án A">
-      <input type="text" id="optB" placeholder="Đáp án B">
-      <input type="text" id="optC" placeholder="Đáp án C">
-      <input type="text" id="optD" placeholder="Đáp án D">
+      <hr>
+      <h4 id="tieuDeFormCauHoi">Thêm câu hỏi trắc nghiệm</h4>
+
+      <!-- Thanh công cụ định dạng cho câu hỏi & đáp án -->
+      <div class="toolbar active-q-toolbar">
+        <button type="button" onclick="dinhDangTheoFocus('bold')" title="In đậm"><b>B</b></button>
+        <button type="button" onclick="dinhDangTheoFocus('italic')" title="In nghiêng"><i>I</i></button>
+        <button type="button" onclick="dinhDangTheoFocus('underline')" title="Gạch chân"><u>U</u></button>
+        <select onchange="doiCoChuTheoFocus(this.value); this.selectedIndex=0;" title="Cỡ chữ">
+          <option value="">Cỡ chữ</option>
+          <option value="2">Nhỏ</option>
+          <option value="3">Vừa</option>
+          <option value="4">Hơi lớn</option>
+          <option value="5">Lớn</option>
+        </select>
+        <select onchange="doiFontChuTheoFocus(this.value); this.selectedIndex=0;" title="Font chữ">
+          <option value="">Font chữ</option>
+          <option value="Arial, sans-serif">Arial</option>
+          <option value="'Times New Roman', serif">Times New Roman</option>
+          <option value="Georgia, serif">Georgia</option>
+          <option value="'Courier New', monospace">Courier New</option>
+        </select>
+        <input type="color" onchange="doiMauChuTheoFocus(this.value)" title="Màu chữ">
+        <button type="button" onclick="xoaDinhDangTheoFocus()" title="Xóa định dạng">Xóa style</button>
+      </div>
+
+      <label>Nội dung câu hỏi:</label>
+      <div id="qText" class="rich-editor q-editor" contenteditable="true" data-placeholder="Nhập nội dung câu hỏi..."></div>
+
+      <div class="grid-2">
+        <div>
+          <label>Đáp án A:</label>
+          <div id="optA" class="rich-editor opt-editor" contenteditable="true" data-placeholder="Đáp án A"></div>
+        </div>
+        <div>
+          <label>Đáp án B:</label>
+          <div id="optB" class="rich-editor opt-editor" contenteditable="true" data-placeholder="Đáp án B"></div>
+        </div>
+        <div>
+          <label>Đáp án C:</label>
+          <div id="optC" class="rich-editor opt-editor" contenteditable="true" data-placeholder="Đáp án C"></div>
+        </div>
+        <div>
+          <label>Đáp án D:</label>
+          <div id="optD" class="rich-editor opt-editor" contenteditable="true" data-placeholder="Đáp án D"></div>
+        </div>
+      </div>
+
       <select id="correctOpt">
         <option value="0">Đáp án đúng: A</option>
         <option value="1">Đáp án đúng: B</option>
         <option value="2">Đáp án đúng: C</option>
         <option value="3">Đáp án đúng: D</option>
       </select>
-      <button onclick="themCauHoiTam()">+ Thêm câu hỏi vào bài</button>
-      <p id="soCauHoi">Số câu hỏi đã thêm: 0</p>
+
+      <div class="btn-group">
+        <button type="button" id="btnLuuCauHoi" onclick="luuCauHoiTam()">+ Thêm câu hỏi vào bài</button>
+        <button type="button" id="btnHuySua" class="btn-secondary" style="display:none;" onclick="huySuaCauHoi()">Hủy sửa</button>
+      </div>
+
+      <!-- Danh sách câu hỏi đã thêm để xem lại / sửa / xóa -->
+      <div id="danhSachCauHoiDaThem" class="question-preview-list"></div>
       
-      <button class="btn-primary" onclick="luuBaiHoc()">Đăng bài học lên hệ thống</button>
+      <button type="button" class="btn-primary" onclick="luuBaiHoc()">Đăng bài học lên hệ thống</button>
     </div>
 
     <div class="card">
       <h3>2. Xuất kết quả làm bài của học sinh</h3>
-      <button class="btn-success" onclick="xuatExcel()">Tải file Excel kết quả (.xlsx)</button>
+      <button type="button" class="btn-success" onclick="xuatExcel()">Tải file Excel kết quả (.xlsx)</button>
     </div>
   </div>
   <script src="app.js"></script>
