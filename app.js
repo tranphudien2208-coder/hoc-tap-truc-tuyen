@@ -1,8 +1,43 @@
 const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwAYI1IrlNp9L3Qf0Ay1Jjion1UFtbehU9W3_9HIlXCXc4-WkUhKlqMtWL_gcQ8dPf7vA/exec";
+const MAT_KHAU_ADMIN = "GiaoVien!2026";
+const KHOA_XAC_THUC_ADMIN = "adminAuthenticated";
 let danhSachCauHoiTam = [];
 let duLieuBaiHoc = [];
 let viTriDangSua = -1;
 let oDangChon = "qText";
+
+function xacThucAdmin(luuVeTruyCap = true) {
+  const matKhau = window.prompt("Nhập mật khẩu giáo viên:");
+  if (matKhau === MAT_KHAU_ADMIN) {
+    if (luuVeTruyCap) {
+      sessionStorage.setItem(KHOA_XAC_THUC_ADMIN, "true");
+    }
+    return true;
+  }
+
+  if (matKhau !== null) {
+    alert("Mật khẩu không đúng.");
+  }
+  return false;
+}
+
+function moTrangAdmin() {
+  if (xacThucAdmin()) {
+    window.location.href = "admin.html";
+  }
+}
+
+function kiemTraQuyenAdmin() {
+  const daXacThuc = sessionStorage.getItem(KHOA_XAC_THUC_ADMIN) === "true";
+  sessionStorage.removeItem(KHOA_XAC_THUC_ADMIN);
+  if (daXacThuc || xacThucAdmin(false)) {
+    document.body.style.display = "";
+    return true;
+  }
+
+  window.location.replace("index.html");
+  return false;
+}
 
 // Theo dõi ô câu hỏi hoặc đáp án đang được chọn
 document.addEventListener("focusin", (e) => {
@@ -428,5 +463,5 @@ if (document.getElementById("danhSachCauHoiDaThem")) {
   hienThiDanhSachCauHoiTam();
 }
 if (document.getElementById("danhSachBaiHocAdmin")) {
-  taiDanhSachBaiHocAdmin();
+  if (kiemTraQuyenAdmin()) taiDanhSachBaiHocAdmin();
 }
