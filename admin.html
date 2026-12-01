@@ -2,6 +2,7 @@
 <html lang="vi">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Quản lý bài học - Giáo viên</title>
   <link rel="stylesheet" href="style.css">
   <!-- Thư viện SheetJS xuất file Excel -->
@@ -13,6 +14,19 @@
     
     <div class="card">
       <h3>1. Đăng bài học & Câu hỏi trắc nghiệm</h3>
+
+      <label for="chuDe"><strong>Chủ đề bài học:</strong></label>
+      <input type="text" id="chuDe" list="goiYChuDe" placeholder="Nhập hoặc chọn chủ đề (VD: Chủ đề 1: Máy tính và cộng đồng)">
+      <datalist id="goiYChuDe">
+        <option value="Chủ đề 1: Máy tính và cộng đồng">
+        <option value="Chủ đề 2: Mạng máy tính và Internet">
+        <option value="Chủ đề 3: Tổ chức lưu trữ, tìm kiếm và trao đổi thông tin">
+        <option value="Chủ đề 4: Đạo đức, pháp luật và văn hóa trong môi trường số">
+        <option value="Chủ đề 5: Ứng dụng tin học">
+        <option value="Chủ đề 6: Giải quyết vấn đề với sự trợ giúp của máy tính">
+      </datalist>
+
+      <label for="tieuDe"><strong>Tên bài học:</strong></label>
       <input type="text" id="tieuDe" placeholder="Tên bài học (VD: Bài 1: Thông tin và dữ liệu)">
 
       <label><strong>Nội dung tóm tắt bài học:</strong></label>
@@ -106,12 +120,12 @@
     </div>
 
     <div class="card">
-      <h3>Quản lý danh sách bài học đã đăng</h3>
+      <h3>2. Quản lý & Xóa bài học đã đăng</h3>
       <div id="danhSachBaiHocAdmin">Đang tải danh sách bài học...</div>
     </div>
 
     <div class="card">
-      <h3>2. Xuất kết quả làm bài của học sinh</h3>
+      <h3>3. Xuất kết quả làm bài của học sinh</h3>
       <button type="button" class="btn-success" onclick="xuatExcel()">Tải file Excel kết quả (.xlsx)</button>
     </div>
   </div>

@@ -1,10 +1,10 @@
-const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzgsL8kWOEOi92qIRDx4w07YlnprGyrFzGTOswfna2ohrlfHqo9xq-Z0e30F-Xdig37nQ/exec";
+const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwAYI1IrlNp9L3Qf0Ay1Jjion1UFtbehU9W3_9HIlXCXc4-WkUhKlqMtWL_gcQ8dPf7vA/exec";
 let danhSachCauHoiTam = [];
 let duLieuBaiHoc = [];
-let viTriDangSua = -1; // -1 nghĩa là đang thêm mới, >= 0 là đang sửa câu hỏi tại vị trí đó
-let oDangChon = "qText"; // Ghi nhớ ô soạn thảo câu hỏi/đáp án đang được chọn
+let viTriDangSua = -1;
+let oDangChon = "qText";
 
-// Theo dõi ô câu hỏi hoặc đáp án nào đang được focus
+// Theo dõi ô câu hỏi hoặc đáp án đang được chọn
 document.addEventListener("focusin", (e) => {
   const editor = e.target.closest(".q-editor, .opt-editor");
   if (editor) {
@@ -12,7 +12,7 @@ document.addEventListener("focusin", (e) => {
   }
 });
 
-// Kiểm tra nội dung HTML có rỗng thực sự hay không
+// Kiểm tra vùng soạn thảo có chữ thực sự hay không
 function coNoiDung(html) {
   if (!html) return false;
   const temp = document.createElement("div");
@@ -58,7 +58,6 @@ function xoaDinhDang(idVung) {
   document.execCommand("removeFormat", false, null);
 }
 
-// Áp dụng định dạng cho ô câu hỏi / đáp án đang được chọn
 function dinhDangTheoFocus(lenh) {
   dinhDang(oDangChon, lenh);
 }
@@ -107,7 +106,6 @@ function luuCauHoiTam() {
   }
 
   const cauHoiMoi = { q, opts, ans };
-
   if (viTriDangSua >= 0) {
     danhSachCauHoiTam[viTriDangSua] = cauHoiMoi;
   } else {
@@ -179,6 +177,7 @@ function hienThiDanhSachCauHoiTam() {
 }
 
 function luuBaiHoc() {
+  const chuDe = document.getElementById("chuDe").value.trim() || "Chủ đề chung";
   const tieuDe = document.getElementById("tieuDe").value.trim();
   const tomTat = document.getElementById("tomTat").innerHTML.trim();
   if (!tieuDe || danhSachCauHoiTam.length === 0) {
@@ -187,11 +186,80 @@ function luuBaiHoc() {
 
   fetch(SCRIPT_URL, {
     method: "POST",
-    body: JSON.stringify({ action: "addLesson", tieuDe, tomTat, cauHoi: danhSachCauHoiTam })
+    body: JSON.stringify({ action: "addLesson", chuDe, tieuDe, tomTat, cauHoi: danhSachCauHoiTam })
   }).then(() => {
     alert("Đã đăng bài học thành công!");
     location.reload();
   });
+}
+
+// --- QUẢN LÝ & XÓA BÀI HỌC TRÊN ADMIN ---
+function taiDanhSachBaiHocAdmin() {
+  const vungDS = document.getElementById("danhSachBaiHocAdmin");
+  if (!vungDS) return;
+
+  fetch(`${SCRIPT_URL}?action=getLessons`)
+    .then((res) => res.json())
+    .then((data) => {
+      const dsBai = data.slice(1);
+      if (dsBai.length === 0) {
+        vungDS.innerHTML = "<p>Chưa có bài học nào được đăng.</p>";
+        return;
+      }
+
+      vungDS.innerHTML = dsBai
+        .map((row) => {
+          const idBai = row[0];
+          const tenBai = row[1];
+          const chuDeBai = row[4] || "Chủ đề chung";
+          let soCau = 0;
+          try {
+            soCau = JSON.parse(row[3] || "[]").length;
+          } catch (err) {
+            soCau = 0;
+          }
+
+          return `
+            <div class="preview-card" style="display:flex; justify-content:space-between; align-items:center; gap:12px;">
+              <div>
+                <span class="lesson-tag" style="margin-bottom:4px;">${chuDeBai}</span><br>
+                <strong>${tenBai}</strong>
+                <div style="font-size:13px; color:#555;">Số câu hỏi trắc nghiệm: ${soCau}</div>
+              </div>
+              <button type="button" class="btn-delete" onclick="xoaBaiHoc('${idBai}', '${encodeURIComponent(tenBai)}')">Xóa bài</button>
+            </div>
+          `;
+        })
+        .join("");
+    })
+    .catch(() => {
+      vungDS.innerHTML = "<p>Không tải được danh sách bài học.</p>";
+    });
+}
+
+function xoaBaiHoc(idBai, tenBaiMaHoa) {
+  const tenBai = decodeURIComponent(tenBaiMaHoa);
+  if (!confirm(`Bạn có chắc muốn xóa vĩnh viễn bài học:\n"${tenBai}"?`)) return;
+
+  fetch(SCRIPT_URL, {
+    method: "POST",
+    body: JSON.stringify({ action: "deleteLesson", id: String(idBai) })
+  })
+    .then((res) => res.text())
+    .then((kq) => {
+      if (kq.includes("Deleted")) {
+        alert("Đã xóa bài học thành công!");
+        taiDanhSachBaiHocAdmin();
+      } else if (kq.includes("NotFound")) {
+        alert("Không tìm thấy ID bài học này trong Sheet BaiHoc.");
+      } else {
+        alert("Phản hồi từ hệ thống: " + kq);
+      }
+    })
+    .catch((err) => {
+      console.error(err);
+      alert("Lỗi kết nối khi xóa bài học. Kiểm tra F12 > Console.");
+    });
 }
 
 function xuatExcel() {
@@ -211,36 +279,118 @@ function taiDanhSachBaiHoc() {
     .then((res) => res.json())
     .then((data) => {
       duLieuBaiHoc = data.slice(1);
-      const select = document.getElementById("chonBaiHoc");
-      select.innerHTML = `<option value="">-- Chọn bài học --</option>`;
-      duLieuBaiHoc.forEach((row, index) => {
-        select.innerHTML += `<option value="${index}">${row[1]}</option>`;
-      });
+
+      const selectChuDe = document.getElementById("chonChuDe");
+      if (selectChuDe) {
+        const danhSachChuDe = [...new Set(duLieuBaiHoc.map((row) => (row[4] || "Chủ đề chung").trim()))];
+        selectChuDe.innerHTML = `<option value="">-- Tất cả chủ đề (${duLieuBaiHoc.length} bài) --</option>`;
+        danhSachChuDe.forEach((cd) => {
+          selectChuDe.innerHTML += `<option value="${cd}">${cd}</option>`;
+        });
+      }
+
+      locBaiHocTheoChuDe();
     });
+}
+
+function locBaiHocTheoChuDe() {
+  const chuDeDangChon = document.getElementById("chonChuDe")?.value || "";
+  const selectBai = document.getElementById("chonBaiHoc");
+  if (!selectBai) return;
+
+  selectBai.innerHTML = `<option value="">-- Chọn bài học --</option>`;
+  duLieuBaiHoc.forEach((row, index) => {
+    const chuDeCuaBai = (row[4] || "Chủ đề chung").trim();
+    if (chuDeDangChon === "" || chuDeCuaBai === chuDeDangChon) {
+      selectBai.innerHTML += `<option value="${index}">${row[1]}</option>`;
+    }
+  });
+
+  const noiDung = document.getElementById("noiDungBaiHoc");
+  if (noiDung) noiDung.style.display = "none";
+  capNhatTienDo();
+}
+
+function capNhatTienDo() {
+  const thanhThongKe = document.getElementById("thanhThongKe");
+  const soCauDaLamEl = document.getElementById("soCauDaLam");
+  const idx = document.getElementById("chonBaiHoc")?.value;
+
+  if (!thanhThongKe || !soCauDaLamEl || idx === "" || !duLieuBaiHoc[idx]) {
+    if (thanhThongKe) thanhThongKe.style.display = "none";
+    return;
+  }
+
+  const cauHoi = JSON.parse(duLieuBaiHoc[idx][3] || "[]");
+  let daLam = 0;
+
+  cauHoi.forEach((_, i) => {
+    const chon = document.querySelector(`input[name="q${i}"]:checked`);
+    if (chon) daLam++;
+    document.querySelectorAll(`input[name="q${i}"]`).forEach((radio) => {
+      const lbl = radio.closest(".option-label");
+      if (lbl) lbl.classList.toggle("selected", radio.checked);
+    });
+  });
+
+  thanhThongKe.style.display = "flex";
+  soCauDaLamEl.innerText = `${daLam}/${cauHoi.length}`;
 }
 
 function hienThiBaiHoc() {
   const idx = document.getElementById("chonBaiHoc").value;
-  if (idx === "") return (document.getElementById("noiDungBaiHoc").style.display = "none");
+  const ketQuaBox = document.getElementById("ketQuaThi");
+  if (ketQuaBox) {
+    ketQuaBox.style.display = "none";
+    ketQuaBox.innerHTML = "";
+  }
+
+  if (idx === "") {
+    document.getElementById("noiDungBaiHoc").style.display = "none";
+    capNhatTienDo();
+    return;
+  }
 
   const bai = duLieuBaiHoc[idx];
   document.getElementById("noiDungBaiHoc").style.display = "block";
+  document.getElementById("hienThiChuDeTag").innerText = bai[4] || "Tóm tắt bài học";
   document.getElementById("hienThiTieuDe").innerText = bai[1];
-  // Dùng innerHTML để giữ nguyên định dạng chữ đẹp cho phần tóm tắt
   document.getElementById("hienThiTomTat").innerHTML = bai[2];
 
-  const cauHoi = JSON.parse(bai[3]);
+  const cauHoi = JSON.parse(bai[3] || "[]");
   const khuVuc = document.getElementById("khuVucCauHoi");
+  const nhanDapAn = ["A", "B", "C", "D"];
   khuVuc.innerHTML = "";
 
   cauHoi.forEach((item, i) => {
-    let html = `<div class="question-item"><p><strong>Câu ${i + 1}:</strong> ${item.q}</p>`;
+    let html = `
+      <div class="question-item">
+        <p class="q-title"><span class="q-badge">Câu ${i + 1}</span> ${item.q}</p>
+    `;
     item.opts.forEach((opt, j) => {
-      html += `<label><input type="radio" name="q${i}" value="${j}"> ${opt}</label>`;
+      html += `
+        <label class="option-label">
+          <input type="radio" name="q${i}" value="${j}" onchange="capNhatTienDo()">
+          <span><strong>${nhanDapAn[j]}.</strong> ${opt}</span>
+        </label>
+      `;
     });
     html += `</div>`;
     khuVuc.innerHTML += html;
   });
+
+  capNhatTienDo();
+}
+
+function lamLaiBai() {
+  const khuVuc = document.getElementById("khuVucCauHoi");
+  if (!khuVuc) return;
+  khuVuc.querySelectorAll('input[type="radio"]').forEach((r) => {
+    r.checked = false;
+  });
+  const ketQuaBox = document.getElementById("ketQuaThi");
+  if (ketQuaBox) ketQuaBox.style.display = "none";
+  capNhatTienDo();
 }
 
 function nopBai() {
@@ -250,7 +400,7 @@ function nopBai() {
   if (!hoTen || !lop) return alert("Vui lòng nhập Họ tên và Lớp!");
 
   const bai = duLieuBaiHoc[idx];
-  const cauHoi = JSON.parse(bai[3]);
+  const cauHoi = JSON.parse(bai[3] || "[]");
   let dung = 0;
 
   cauHoi.forEach((item, i) => {
@@ -258,79 +408,20 @@ function nopBai() {
     if (chon && parseInt(chon.value) === item.ans) dung++;
   });
 
-  const diem = ((dung / cauHoi.length) * 10).toFixed(2);
-  document.getElementById("ketQuaThi").innerText = `Bạn làm đúng ${dung}/${cauHoi.length} câu. Điểm: ${diem}`;
+  const diem = cauHoi.length > 0 ? ((dung / cauHoi.length) * 10).toFixed(2) : "0.00";
+  const ketQuaBox = document.getElementById("ketQuaThi");
+  ketQuaBox.style.display = "block";
+  ketQuaBox.innerHTML = `
+    <div>Hoàn thành bài làm cho <strong>${hoTen}</strong> (Lớp ${lop})</div>
+    <div class="result-score">Điểm số: ${diem} / 10</div>
+    <div>Số câu trả lời đúng: <strong>${dung}/${cauHoi.length}</strong></div>
+  `;
+  ketQuaBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
 
   fetch(SCRIPT_URL, {
     method: "POST",
     body: JSON.stringify({ action: "submitQuiz", hoTen, lop, baiHoc: bai[1], diemSo: diem })
   }).then(() => alert("Đã lưu kết quả lên hệ thống!"));
-}
-
-// Khởi tạo danh sách câu hỏi rỗng khi mở admin.html
-if (document.getElementById("danhSachCauHoiDaThem")) {
-  hienThiDanhSachCauHoiTam();
-}
-
-// --- QUẢN LÝ & XÓA BÀI HỌC TRÊN TRANG ADMIN ---
-function taiDanhSachBaiHocAdmin() {
-  const vungDS = document.getElementById("danhSachBaiHocAdmin");
-  if (!vungDS) return;
-
-  fetch(`${SCRIPT_URL}?action=getLessons`)
-    .then((res) => res.json())
-    .then((data) => {
-      const dsBai = data.slice(1); // Bỏ dòng tiêu đề
-      if (dsBai.length === 0) {
-        vungDS.innerHTML = "<p>Chưa có bài học nào được đăng.</p>";
-        return;
-      }
-
-      vungDS.innerHTML = dsBai
-        .map((row) => {
-          const idBai = row[0];
-          const tenBai = row[1];
-          let soCau = 0;
-          try {
-            soCau = JSON.parse(row[3] || "[]").length;
-          } catch (err) {
-            soCau = 0;
-          }
-
-          return `
-            <div class="preview-card" style="display:flex; justify-content:space-between; align-items:center; gap:12px;">
-              <div>
-                <strong>${tenBai}</strong>
-                <div style="font-size:13px; color:#555;">Số câu hỏi trắc nghiệm: ${soCau}</div>
-              </div>
-              <button type="button" class="btn-delete" onclick="xoaBaiHoc('${idBai}', '${encodeURIComponent(tenBai)}')">Xóa bài</button>
-            </div>
-          `;
-        })
-        .join("");
-    })
-    .catch(() => {
-      vungDS.innerHTML = "<p>Không tải được danh sách bài học. Vui lòng kiểm tra lại kết nối.</p>";
-    });
-}
-
-function xoaBaiHoc(idBai, tenBaiMaHoa) {
-  const tenBai = decodeURIComponent(tenBaiMaHoa);
-  if (!confirm(`Bạn có chắc muốn xóa vĩnh viễn bài học:\n"${tenBai}"?`)) return;
-
-  fetch(SCRIPT_URL, {
-    method: "POST",
-    body: JSON.stringify({ action: "deleteLesson", id: idBai })
-  })
-    .then((res) => res.text())
-    .then((kq) => {
-      if (kq === "Deleted") {
-        alert("Đã xóa bài học thành công!");
-        taiDanhSachBaiHocAdmin();
-      } else {
-        alert("Không tìm thấy bài học cần xóa hoặc chưa cập nhật Apps Script.");
-      }
-    });
 }
 
 if (document.getElementById("danhSachCauHoiDaThem")) {

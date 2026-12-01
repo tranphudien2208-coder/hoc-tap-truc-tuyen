@@ -2,37 +2,92 @@
 <html lang="vi">
 <head>
   <meta charset="UTF-8">
-  <title>Hệ thống Học tập Trực tuyến</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hệ thống Học tập & Trắc Nghiệm</title>
   <link rel="stylesheet" href="style.css">
 </head>
-<body onload="taiDanhSachBaiHoc()">
-  <div class="container">
-    <h2>Hệ Thống Học Tập & Trắc Nghiệm</h2>
-    
-    <div class="card">
-      <label>Chọn bài học:</label>
-      <select id="chonBaiHoc" onchange="hienThiBaiHoc()"></select>
-    </div>
-
-    <div id="noiDungBaiHoc" class="card" style="display:none;">
-      <h3 id="hienThiTieuDe"></h3>
-      <div class="summary-box">
-        <strong>Tóm tắt kiến thức trọng tâm:</strong>
-        <p id="hienThiTomTat"></p>
+<body class="student-page" onload="taiDanhSachBaiHoc()">
+  <header class="hero-header">
+    <div class="container hero-inner">
+      <div>
+        <span class="badge">Góc Học Tập Trực Tuyến</span>
+        <h1>Hệ Thống Học Tập & Trắc Nghiệm</h1>
+        <p class="subtitle">Ôn tập kiến thức trọng tâm và làm bài trắc nghiệm củng cố</p>
       </div>
-
-      <hr>
-      <h3>Bài tập trắc nghiệm củng cố</h3>
-      <div class="student-info">
-        <input type="text" id="hoTenHS" placeholder="Họ và tên học sinh" required>
-        <input type="text" id="lopHS" placeholder="Lớp (VD: 6A1)" required>
+      <div class="stats-bar" id="thanhThongKe" style="display:none;">
+        <div class="stat-pill">
+          <span class="stat-label">Đã làm</span>
+          <strong id="soCauDaLam">0/0</strong>
+        </div>
       </div>
-      
-      <div id="khuVucCauHoi"></div>
-      <button class="btn-primary" onclick="nopBai()">Nộp bài</button>
-      <h3 id="ketQuaThi"></h3>
     </div>
-  </div>
+  </header>
+
+  <main class="container main-content">
+    <!-- Bước 1: Chọn chủ đề & bài học -->
+    <section class="card selector-card">
+      <div class="student-info-grid" style="margin-bottom: 0; background: transparent; border: none; padding: 0;">
+        <div class="input-group">
+          <label for="chonChuDe" class="field-label">1. Chọn chủ đề:</label>
+          <select id="chonChuDe" onchange="locBaiHocTheoChuDe()">
+            <option value="">-- Đang tải chủ đề... --</option>
+          </select>
+        </div>
+        <div class="input-group">
+          <label for="chonBaiHoc" class="field-label">2. Chọn bài học:</label>
+          <div class="selector-row">
+            <select id="chonBaiHoc" onchange="hienThiBaiHoc()">
+              <option value="">-- Chọn bài học --</option>
+            </select>
+            <button type="button" class="btn-outline" onclick="taiDanhSachBaiHoc()">Làm mới</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bước 2: Nội dung bài học & Trắc nghiệm -->
+    <div id="noiDungBaiHoc" style="display:none;">
+      <section class="card lesson-card">
+        <div class="lesson-header">
+          <span class="lesson-tag" id="hienThiChuDeTag">Tóm tắt bài học</span>
+          <h2 id="hienThiTieuDe"></h2>
+        </div>
+        <div class="summary-box">
+          <div id="hienThiTomTat" class="summary-content"></div>
+        </div>
+      </section>
+
+      <section class="card quiz-card">
+        <div class="quiz-header">
+          <div>
+            <h3>Bài tập trắc nghiệm củng cố</h3>
+            <p class="hint-text">Điền đầy đủ thông tin trước khi nộp bài để hệ thống ghi nhận kết quả.</p>
+          </div>
+        </div>
+
+        <div class="student-info-grid">
+          <div class="input-group">
+            <label for="hoTenHS">Họ và tên học sinh *</label>
+            <input type="text" id="hoTenHS" placeholder="Ví dụ: Nguyễn Văn An">
+          </div>
+          <div class="input-group">
+            <label for="lopHS">Lớp *</label>
+            <input type="text" id="lopHS" placeholder="Ví dụ: 6A1">
+          </div>
+        </div>
+
+        <div id="khuVucCauHoi" class="questions-list"></div>
+
+        <div class="quiz-actions">
+          <button type="button" class="btn-primary btn-lg" onclick="nopBai()">Nộp bài & Xem điểm</button>
+          <button type="button" class="btn-secondary" onclick="lamLaiBai()">Chọn lại đáp án</button>
+        </div>
+
+        <div id="ketQuaThi" class="result-box" style="display:none;"></div>
+      </section>
+    </div>
+  </main>
+
   <script src="app.js"></script>
 </body>
 </html>
