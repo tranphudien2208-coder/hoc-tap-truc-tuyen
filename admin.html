@@ -51,7 +51,7 @@
         <input type="color" onchange="doiMauChu('tomTat', this.value)" title="Màu chữ">
         <button type="button" onclick="xoaDinhDang('tomTat')" title="Xóa định dạng">Xóa style</button>
       </div>
-      <div id="tomTat" class="rich-editor summary-editor" contenteditable="true" data-placeholder="Nhập nội dung tóm tắt bài học..."></div>
+      <div id="tomTat" class="rich-editor summary-editor" contenteditable="true" role="textbox" aria-label="Nội dung tóm tắt bài học" aria-multiline="true" tabindex="0" data-placeholder="Nhập nội dung tóm tắt bài học..."></div>
       
       <hr>
       <h4 id="tieuDeFormCauHoi">Thêm câu hỏi trắc nghiệm</h4>
@@ -80,27 +80,29 @@
       </div>
 
       <label>Nội dung câu hỏi:</label>
-      <div id="qText" class="rich-editor q-editor" contenteditable="true" data-placeholder="Nhập nội dung câu hỏi..."></div>
+      <div id="qText" class="rich-editor q-editor" contenteditable="true" role="textbox" aria-label="Nội dung câu hỏi" aria-multiline="true" tabindex="0" data-placeholder="Nhập nội dung câu hỏi..."></div>
 
       <div class="grid-2">
         <div>
           <label>Đáp án A:</label>
-          <div id="optA" class="rich-editor opt-editor" contenteditable="true" data-placeholder="Đáp án A"></div>
+          <div id="optA" class="rich-editor opt-editor" contenteditable="true" role="textbox" aria-label="Đáp án A" aria-multiline="true" tabindex="0" data-placeholder="Đáp án A"></div>
         </div>
         <div>
           <label>Đáp án B:</label>
-          <div id="optB" class="rich-editor opt-editor" contenteditable="true" data-placeholder="Đáp án B"></div>
+          <div id="optB" class="rich-editor opt-editor" contenteditable="true" role="textbox" aria-label="Đáp án B" aria-multiline="true" tabindex="0" data-placeholder="Đáp án B"></div>
         </div>
         <div>
           <label>Đáp án C:</label>
-          <div id="optC" class="rich-editor opt-editor" contenteditable="true" data-placeholder="Đáp án C"></div>
+          <div id="optC" class="rich-editor opt-editor" contenteditable="true" role="textbox" aria-label="Đáp án C" aria-multiline="true" tabindex="0" data-placeholder="Đáp án C"></div>
         </div>
         <div>
           <label>Đáp án D:</label>
-          <div id="optD" class="rich-editor opt-editor" contenteditable="true" data-placeholder="Đáp án D"></div>
+          <div id="optD" class="rich-editor opt-editor" contenteditable="true" role="textbox" aria-label="Đáp án D" aria-multiline="true" tabindex="0" data-placeholder="Đáp án D"></div>
+
         </div>
       </div>
 
+      <label for="correctOpt"><strong>Chọn đáp án đúng:</strong></label>
       <select id="correctOpt">
         <option value="0">Đáp án đúng: A</option>
         <option value="1">Đáp án đúng: B</option>
@@ -121,7 +123,10 @@
 
     <div class="card">
       <h3>2. Quản lý & Xóa bài học đã đăng</h3>
-      <div id="danhSachBaiHocAdmin">Đang tải danh sách bài học...</div>
+      <label for="timKiemBaiHocAdmin"><strong>Tìm bài học:</strong></label>
+      <input type="search" id="timKiemBaiHocAdmin" placeholder="Nhập tên bài hoặc chủ đề" oninput="locDanhSachBaiHocAdmin()">
+      <p id="trangThaiBaiHocAdmin" class="inline-status" role="status" aria-live="polite">Đang tải danh sách bài học...</p>
+      <div id="danhSachBaiHocAdmin"></div>
     </div>
 
     <div class="card">

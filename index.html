@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body class="student-page" onload="taiDanhSachBaiHoc()">
+  <a class="skip-link" href="#main-content">Bỏ qua đến nội dung chính</a>
   <header class="hero-header">
     <div class="container hero-inner">
       <div>
@@ -26,10 +27,10 @@
     </div>
   </header>
 
-  <main class="container main-content">
+  <main class="container main-content" id="main-content">
     <!-- Bước 1: Chọn chủ đề & bài học -->
     <section class="card selector-card">
-      <div class="student-info-grid" style="margin-bottom: 0; background: transparent; border: none; padding: 0;">
+      <div class="lesson-filters">
         <div class="input-group">
           <label for="chonChuDe" class="field-label">1. Chọn chủ đề:</label>
           <select id="chonChuDe" onchange="locBaiHocTheoChuDe()">
@@ -37,7 +38,11 @@
           </select>
         </div>
         <div class="input-group">
-          <label for="chonBaiHoc" class="field-label">2. Chọn bài học:</label>
+          <label for="timKiemBaiHoc" class="field-label">Tìm bài học:</label>
+          <input type="search" id="timKiemBaiHoc" placeholder="Nhập tên bài hoặc chủ đề" oninput="locBaiHocTheoChuDe()">
+        </div>
+        <div class="input-group">
+          <label for="chonBaiHoc" class="field-label">Chọn bài học:</label>
           <div class="selector-row">
             <select id="chonBaiHoc" onchange="hienThiBaiHoc()">
               <option value="">-- Chọn bài học --</option>
@@ -46,6 +51,7 @@
           </div>
         </div>
       </div>
+      <p id="trangThaiBaiHoc" class="inline-status" role="status" aria-live="polite">Đang tải danh sách bài học...</p>
     </section>
 
     <!-- Bước 2: Nội dung bài học & Trắc nghiệm -->
@@ -71,14 +77,15 @@
         <div class="student-info-grid">
           <div class="input-group">
             <label for="hoTenHS">Họ và tên học sinh *</label>
-            <input type="text" id="hoTenHS" placeholder="Ví dụ: Nguyễn Văn An">
+            <input type="text" id="hoTenHS" placeholder="Ví dụ: Nguyễn Văn An" maxlength="100" required>
           </div>
           <div class="input-group">
             <label for="lopHS">Lớp *</label>
-            <input type="text" id="lopHS" placeholder="Ví dụ: 6A1">
+            <input type="text" id="lopHS" placeholder="Ví dụ: 6A1" maxlength="30" required>
           </div>
         </div>
 
+        <p id="thongBaoTienDo" class="inline-status" role="status" aria-live="polite"></p>
         <div id="khuVucCauHoi" class="questions-list"></div>
 
         <div class="quiz-actions">
@@ -86,7 +93,11 @@
           <button type="button" class="btn-secondary" onclick="lamLaiBai()">Chọn lại đáp án</button>
         </div>
 
-        <div id="ketQuaThi" class="result-box" style="display:none;"></div>
+        <div id="ketQuaThi" class="result-box" style="display:none;" role="status" aria-live="polite">
+          <div id="ketQuaThongTin"></div>
+          <div id="ketQuaDiem" class="result-score"></div>
+          <div id="ketQuaSoCau"></div>
+        </div>
       </section>
     </div>
   </main>
