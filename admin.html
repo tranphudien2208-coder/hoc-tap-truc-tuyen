@@ -8,12 +8,67 @@
   <!-- Thư viện SheetJS xuất file Excel -->
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 </head>
-<body style="display: none;">
-  <div class="container">
-    <h2>Trang Quản Lý Của Giáo Viên</h2>
+<body class="teacher-page" style="display: none;">
+  <header class="teacher-header">
+    <div class="container teacher-header-inner">
+      <div>
+        <span class="badge">Không gian làm việc của giáo viên</span>
+        <h1>Quản lý bài học</h1>
+        <p>Soạn bài, quản lý nội dung đã đăng và tải kết quả học tập.</p>
+      </div>
+      <a class="teacher-home-link" href="index.html">Về trang học sinh</a>
+    </div>
+  </header>
+
+  <section class="container card teacher-profile-card" id="hoSoGiaoVien">
+    <h2>Chọn hồ sơ giáo viên</h2>
+    <p>Nhập tên để mở kho bài riêng trên trình duyệt này.</p>
+    <label for="tenGiaoVien"><strong>Tên giáo viên:</strong></label>
+    <div class="teacher-profile-controls">
+      <input type="text" id="tenGiaoVien" list="goiYGiaoVien" maxlength="100" placeholder="Ví dụ: Nguyễn Thị An" autocomplete="off">
+      <datalist id="goiYGiaoVien"></datalist>
+      <button type="button" class="btn-primary" onclick="chonHoSoGiaoVien()">Mở kho bài</button>
+    </div>
+    <p class="teacher-data-note">Tên hồ sơ chỉ dùng để phân loại bài, không phải tài khoản đăng nhập.</p>
+    <p id="trangThaiHoSoGiaoVien" class="inline-status" role="status" aria-live="polite"></p>
+  </section>
+
+  <nav class="teacher-nav" id="dieuHuongGiaoVien" aria-label="Điều hướng trang giáo viên" hidden>
+    <div class="container">
+      <a href="#soanBai">Soạn bài</a>
+      <a href="#quanLyBaiHoc">Bài đã đăng</a>
+      <a href="#ketQuaHocTap">Kết quả học tập</a>
+    </div>
+  </nav>
+
+  <main class="container teacher-content teacher-workspace" id="teacherWorkspace" hidden>
+    <div class="teacher-draft-tools">
+      <p class="teacher-data-note">Kho bài và bản nháp lưu trên trình duyệt này; không tự đồng bộ sang máy khác.</p>
+      <div>
+        <p class="teacher-profile-label">Kho của: <strong id="giaoVienDangChon"></strong></p>
+        <p id="trangThaiBanNhap" class="inline-status" role="status" aria-live="polite"></p>
+        <button type="button" class="btn-secondary" onclick="xoaBanNhap()">Xóa bản nháp</button>
+      </div>
+    </div>
     
-    <div class="card">
+    <section class="card" id="soanBai">
       <h3>1. Đăng bài học & Câu hỏi trắc nghiệm</h3>
+
+      <label for="monHoc"><strong>Môn học:</strong></label>
+      <input type="text" id="monHoc" list="goiYMonHoc" placeholder="Chọn hoặc nhập môn học">
+      <datalist id="goiYMonHoc">
+        <option value="Toán">
+        <option value="Ngữ văn">
+        <option value="Tiếng Anh">
+        <option value="Tin học">
+        <option value="Khoa học tự nhiên">
+        <option value="Lịch sử và Địa lý">
+        <option value="Giáo dục công dân">
+        <option value="Công nghệ">
+        <option value="Âm nhạc">
+        <option value="Mỹ thuật">
+        <option value="Giáo dục thể chất">
+      </datalist>
 
       <label for="chuDe"><strong>Chủ đề bài học:</strong></label>
       <input type="text" id="chuDe" list="goiYChuDe" placeholder="Nhập hoặc chọn chủ đề (VD: Chủ đề 1: Máy tính và cộng đồng)">
@@ -118,22 +173,22 @@
       <!-- Danh sách câu hỏi đã thêm để xem lại / sửa / xóa -->
       <div id="danhSachCauHoiDaThem" class="question-preview-list"></div>
       
-      <button type="button" class="btn-primary" onclick="luuBaiHoc()">Đăng bài học lên hệ thống</button>
-    </div>
+      <button type="button" class="btn-primary" onclick="luuBaiHoc()">Lưu bài vào kho của tôi</button>
+    </section>
 
-    <div class="card">
+    <section class="card" id="quanLyBaiHoc">
       <h3>2. Quản lý & Xóa bài học đã đăng</h3>
       <label for="timKiemBaiHocAdmin"><strong>Tìm bài học:</strong></label>
       <input type="search" id="timKiemBaiHocAdmin" placeholder="Nhập tên bài hoặc chủ đề" oninput="locDanhSachBaiHocAdmin()">
       <p id="trangThaiBaiHocAdmin" class="inline-status" role="status" aria-live="polite">Đang tải danh sách bài học...</p>
       <div id="danhSachBaiHocAdmin"></div>
-    </div>
+    </section>
 
-    <div class="card">
+    <section class="card" id="ketQuaHocTap">
       <h3>3. Xuất kết quả làm bài của học sinh</h3>
       <button type="button" class="btn-success" onclick="xuatExcel()">Tải file Excel kết quả (.xlsx)</button>
-    </div>
-  </div>
+    </section>
+  </main>
   <script src="app.js"></script>
 </body>
 </html>

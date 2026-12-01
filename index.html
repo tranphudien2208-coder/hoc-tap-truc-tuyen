@@ -32,17 +32,23 @@
     <section class="card selector-card">
       <div class="lesson-filters">
         <div class="input-group">
-          <label for="chonChuDe" class="field-label">1. Chọn chủ đề:</label>
+          <label for="chonMonHoc" class="field-label">1. Chọn môn học:</label>
+          <select id="chonMonHoc" onchange="locBaiHocTheoChuDe()">
+            <option value="">-- Đang tải môn học... --</option>
+          </select>
+        </div>
+        <div class="input-group">
+          <label for="chonChuDe" class="field-label">2. Chọn chủ đề:</label>
           <select id="chonChuDe" onchange="locBaiHocTheoChuDe()">
             <option value="">-- Đang tải chủ đề... --</option>
           </select>
         </div>
         <div class="input-group">
-          <label for="timKiemBaiHoc" class="field-label">Tìm bài học:</label>
-          <input type="search" id="timKiemBaiHoc" placeholder="Nhập tên bài hoặc chủ đề" oninput="locBaiHocTheoChuDe()">
+          <label for="timKiemBaiHoc" class="field-label">3. Tìm bài học:</label>
+          <input type="search" id="timKiemBaiHoc" placeholder="Tên bài, môn hoặc chủ đề" oninput="locBaiHocTheoChuDe()">
         </div>
         <div class="input-group">
-          <label for="chonBaiHoc" class="field-label">Chọn bài học:</label>
+          <label for="chonBaiHoc" class="field-label">4. Chọn bài học:</label>
           <div class="selector-row">
             <select id="chonBaiHoc" onchange="hienThiBaiHoc()">
               <option value="">-- Chọn bài học --</option>
@@ -58,8 +64,10 @@
     <div id="noiDungBaiHoc" style="display:none;">
       <section class="card lesson-card">
         <div class="lesson-header">
+          <span class="subject-tag" id="hienThiMonHocTag"></span>
           <span class="lesson-tag" id="hienThiChuDeTag">Tóm tắt bài học</span>
           <h2 id="hienThiTieuDe"></h2>
+          <p id="hienThiGiaoVien" class="lesson-author"></p>
         </div>
         <div class="summary-box">
           <div id="hienThiTomTat" class="summary-content"></div>
