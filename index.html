@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <title>Hệ thống Học tập Trực tuyến</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body onload="taiDanhSachBaiHoc()">
+  <div class="container">
+    <h2>Hệ Thống Học Tập & Trắc Nghiệm</h2>
+    
+    <div class="card">
+      <label>Chọn bài học:</label>
+      <select id="chonBaiHoc" onchange="hienThiBaiHoc()"></select>
+    </div>
+
+    <div id="noiDungBaiHoc" class="card" style="display:none;">
+      <h3 id="hienThiTieuDe"></h3>
+      <div class="summary-box">
+        <strong>Tóm tắt kiến thức trọng tâm:</strong>
+        <p id="hienThiTomTat"></p>
+      </div>
+
+      <hr>
+      <h3>Bài tập trắc nghiệm củng cố</h3>
+      <div class="student-info">
+        <input type="text" id="hoTenHS" placeholder="Họ và tên học sinh" required>
+        <input type="text" id="lopHS" placeholder="Lớp (VD: 6A1)" required>
+      </div>
+      
+      <div id="khuVucCauHoi"></div>
+      <button class="btn-primary" onclick="nopBai()">Nộp bài</button>
+      <h3 id="ketQuaThi"></h3>
+    </div>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>

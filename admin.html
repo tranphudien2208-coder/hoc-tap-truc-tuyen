@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <title>Quản lý bài học - Giáo viên</title>
+  <link rel="stylesheet" href="style.css">
+  <!-- Thư viện SheetJS xuất file Excel -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+  <div class="container">
+    <h2>Trang Quản Lý Của Giáo Viên</h2>
+    
+    <div class="card">
+      <h3>1. Đăng bài học & Câu hỏi trắc nghiệm</h3>
+      <input type="text" id="tieuDe" placeholder="Tên bài học (VD: Bài 1: Thông tin và dữ liệu)">
+      <textarea id="tomTat" rows="4" placeholder="Nội dung tóm tắt bài học..."></textarea>
+      
+      <h4>Thêm câu hỏi trắc nghiệm</h4>
+      <input type="text" id="qText" placeholder="Nội dung câu hỏi">
+      <input type="text" id="optA" placeholder="Đáp án A">
+      <input type="text" id="optB" placeholder="Đáp án B">
+      <input type="text" id="optC" placeholder="Đáp án C">
+      <input type="text" id="optD" placeholder="Đáp án D">
+      <select id="correctOpt">
+        <option value="0">Đáp án đúng: A</option>
+        <option value="1">Đáp án đúng: B</option>
+        <option value="2">Đáp án đúng: C</option>
+        <option value="3">Đáp án đúng: D</option>
+      </select>
+      <button onclick="themCauHoiTam()">+ Thêm câu hỏi vào bài</button>
+      <p id="soCauHoi">Số câu hỏi đã thêm: 0</p>
+      
+      <button class="btn-primary" onclick="luuBaiHoc()">Đăng bài học lên hệ thống</button>
+    </div>
+
+    <div class="card">
+      <h3>2. Xuất kết quả làm bài của học sinh</h3>
+      <button class="btn-success" onclick="xuatExcel()">Tải file Excel kết quả (.xlsx)</button>
+    </div>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>
