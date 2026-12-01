@@ -271,3 +271,71 @@ function nopBai() {
 if (document.getElementById("danhSachCauHoiDaThem")) {
   hienThiDanhSachCauHoiTam();
 }
+
+// --- QUẢN LÝ & XÓA BÀI HỌC TRÊN TRANG ADMIN ---
+function taiDanhSachBaiHocAdmin() {
+  const vungDS = document.getElementById("danhSachBaiHocAdmin");
+  if (!vungDS) return;
+
+  fetch(`${SCRIPT_URL}?action=getLessons`)
+    .then((res) => res.json())
+    .then((data) => {
+      const dsBai = data.slice(1); // Bỏ dòng tiêu đề
+      if (dsBai.length === 0) {
+        vungDS.innerHTML = "<p>Chưa có bài học nào được đăng.</p>";
+        return;
+      }
+
+      vungDS.innerHTML = dsBai
+        .map((row) => {
+          const idBai = row[0];
+          const tenBai = row[1];
+          let soCau = 0;
+          try {
+            soCau = JSON.parse(row[3] || "[]").length;
+          } catch (err) {
+            soCau = 0;
+          }
+
+          return `
+            <div class="preview-card" style="display:flex; justify-content:space-between; align-items:center; gap:12px;">
+              <div>
+                <strong>${tenBai}</strong>
+                <div style="font-size:13px; color:#555;">Số câu hỏi trắc nghiệm: ${soCau}</div>
+              </div>
+              <button type="button" class="btn-delete" onclick="xoaBaiHoc('${idBai}', '${encodeURIComponent(tenBai)}')">Xóa bài</button>
+            </div>
+          `;
+        })
+        .join("");
+    })
+    .catch(() => {
+      vungDS.innerHTML = "<p>Không tải được danh sách bài học. Vui lòng kiểm tra lại kết nối.</p>";
+    });
+}
+
+function xoaBaiHoc(idBai, tenBaiMaHoa) {
+  const tenBai = decodeURIComponent(tenBaiMaHoa);
+  if (!confirm(`Bạn có chắc muốn xóa vĩnh viễn bài học:\n"${tenBai}"?`)) return;
+
+  fetch(SCRIPT_URL, {
+    method: "POST",
+    body: JSON.stringify({ action: "deleteLesson", id: idBai })
+  })
+    .then((res) => res.text())
+    .then((kq) => {
+      if (kq === "Deleted") {
+        alert("Đã xóa bài học thành công!");
+        taiDanhSachBaiHocAdmin();
+      } else {
+        alert("Không tìm thấy bài học cần xóa hoặc chưa cập nhật Apps Script.");
+      }
+    });
+}
+
+if (document.getElementById("danhSachCauHoiDaThem")) {
+  hienThiDanhSachCauHoiTam();
+}
+if (document.getElementById("danhSachBaiHocAdmin")) {
+  taiDanhSachBaiHocAdmin();
+}
