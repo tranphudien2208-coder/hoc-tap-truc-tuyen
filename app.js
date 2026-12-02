@@ -29,7 +29,8 @@ async function postAuthenticatedApi(action, payload = {}) {
   }
 
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 30000);
+  const timeoutMs = action === "login" ? 300000 : 30000;
+  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const response = await fetch(SCRIPT_URL, {
       method: "POST",
@@ -53,6 +54,9 @@ async function postAuthenticatedApi(action, payload = {}) {
     return data;
   } catch (error) {
     if (error.name === "AbortError") {
+      if (action === "login") {
+        throw new Error("Đăng nhập chưa hoàn tất sau 5 phút. Kiểm tra Apps Script → Executions trước khi thử lại.");
+      }
       throw new Error("Máy chủ xác thực phản hồi quá lâu. Hãy kiểm tra Apps Script đã được triển khai và thử lại.");
     }
     if (error instanceof TypeError) {
@@ -117,7 +121,7 @@ async function xuLyDangNhapGiaoVien(event) {
   hienThiTrangThaiDangNhap("Đang kiểm tra máy chủ...");
   try {
     await kiemTraPhienBanBackend();
-    hienThiTrangThaiDangNhap("Đang xác minh tài khoản...");
+    hienThiTrangThaiDangNhap("Đang xác minh tài khoản. Lần đăng nhập đầu có thể mất thêm thời gian...");
     const result = await postAuthenticatedApi("login", { username, password });
     if (!result.user || !result.sessionToken) {
       throw new Error("Máy chủ trả về phiên đăng nhập không hợp lệ.");

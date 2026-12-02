@@ -129,6 +129,7 @@ Bài cũ chưa có chủ sở hữu được gán tự động khi tên giáo vi
 |---|---|
 | Vẫn thấy đăng nhập Google | Giao diện GitHub Pages chưa được cập nhật hoặc trình duyệt đang giữ cache. Kiểm tra đã đẩy `admin.html`, `app.js`, `style.css` đúng nhánh và thử **Ctrl+F5**. |
 | Báo Apps Script phiên bản cũ / URL chưa đúng | Mở URL Web App với `?action=health`. Phản hồi cần có `"version":"teacher-auth-v2.1"`; nếu sai, cập nhật đúng project Apps Script, triển khai **New version** và kiểm tra `SCRIPT_URL`. |
+| Đăng nhập chờ lâu hoặc timeout dù phiên bản đúng | Mật khẩu được xác minh bằng PBKDF2 100.000 vòng; giao diện hiện chờ tối đa 5 phút cho yêu cầu đăng nhập. Nếu vẫn timeout, mở **Apps Script → Executions**, kiểm tra thời lượng và lỗi của lần chạy `login`; tránh bấm đăng nhập liên tục. |
 | `Tài khoản quản trị chưa được khởi tạo` | Trong Apps Script, thêm `INITIAL_ADMIN_PASSWORD` vào **Project Settings → Script Properties** (12–128 ký tự), triển khai **New version** của Web App, rồi đăng nhập bằng `INITIAL_ADMIN_USERNAME` (mặc định `admin`) và mật khẩu đó. |
 | `Tên đăng nhập hoặc mật khẩu không đúng` khi đăng nhập lần đầu | Kiểm tra `INITIAL_ADMIN_USERNAME` (mặc định `admin`), `INITIAL_ADMIN_PASSWORD`, độ dài mật khẩu và đảm bảo đã triển khai backend mới. Nếu thuộc tính mật khẩu đã bị xóa, lần đăng nhập trước có thể đã thành công; hãy thử mật khẩu tài khoản hiện tại. |
 | `Chưa cấu hình Google Sheet` | Kiểm tra `LESSON_SPREADSHEET_ID` trong Script Properties; giá trị chỉ là ID, không phải toàn bộ URL. |
