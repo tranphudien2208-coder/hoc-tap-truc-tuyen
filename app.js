@@ -877,6 +877,7 @@ function luuBaiHoc() {
   }
 
   const laDangSua = Boolean(idBaiHocDangSua);
+  let baiMoi;
   try {
     const danhSachBai = docKhoBaiGiaoVien(tenGiaoVienHienTai);
     const viTriBaiCu = laDangSua
@@ -889,7 +890,7 @@ function luuBaiHoc() {
 
     const baiCu = viTriBaiCu >= 0 ? danhSachBai[viTriBaiCu] : null;
     const thoiGianHienTai = new Date().toISOString();
-    const baiMoi = {
+    baiMoi = {
       id: baiCu ? baiCu.id : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`,
       giaoVien: tenGiaoVienHienTai,
       monHoc,
