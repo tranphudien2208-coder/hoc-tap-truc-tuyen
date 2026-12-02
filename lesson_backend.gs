@@ -29,7 +29,7 @@ const TEACHER_ACCOUNT_HEADERS = [
 ];
 const PASSWORD_HASH_ITERATIONS = 100000;
 const SESSION_LIFETIME_SECONDS = 8 * 60 * 60;
-const LESSON_BACKEND_VERSION = "teacher-auth-v2.1";
+const LESSON_BACKEND_VERSION = "teacher-auth-v2.2";
 
 function doGet(e) {
   try {
@@ -62,9 +62,21 @@ function doPost(e) {
     request = JSON.parse(e && e.postData && e.postData.contents ? e.postData.contents : "{}");
 
     if (request.action === "login") {
-      const login = loginTeacher(request.username, request.password);
+      const login = loginTeacher(
+        request.username,
+        request.password,
+        request.passwordProof,
+        request.passwordSalt
+      );
       const user = login.user;
       return jsonOutput({ success: true, user, sessionToken: login.sessionToken });
+    }
+
+    if (request.action === "getLoginSalt") {
+      return jsonOutput({
+        success: true,
+        salt: getLoginSalt(request.username)
+      });
     }
 
     if (request.action === "migrateLegacyLessonOwners") {
@@ -74,6 +86,13 @@ function doPost(e) {
         success: true,
         migrated: migrateLegacyLessonOwnersOnce()
       });
+    }
+
+    if (request.action === "importLegacyLessons") {
+      const user = authenticateSession(request.sessionToken);
+      requireAdmin(user);
+      const result = withScriptLock(importLegacyLessonsFromConfiguredSheet);
+      return jsonOutput({ success: true, ...result });
     }
 
     if (request.action === "listTeacherAccounts") {
@@ -140,11 +159,13 @@ function doPost(e) {
     console.error("Lesson backend failed:", error);
     if ([
       "login",
+      "getLoginSalt",
       "listTeacherAccounts",
       "saveTeacherAccount",
       "setTeacherAccountActive",
       "deleteTeacherAccount",
       "migrateLegacyLessonOwners",
+      "importLegacyLessons",
       "getResults"
     ].includes(request.action)) {
       return jsonOutput({
@@ -232,6 +253,24 @@ function isValidPassword(password) {
   return typeof password === "string" && password.length >= 12 && password.length <= 128;
 }
 
+function isValidPasswordProof(passwordProof) {
+  return typeof passwordProof === "string" && /^[A-Za-z0-9_-]{43}$/.test(passwordProof);
+}
+
+function isValidPasswordSalt(passwordSalt) {
+  return typeof passwordSalt === "string" && /^[A-Za-z0-9_-]{43}$/.test(passwordSalt);
+}
+
+function getLoginSalt(usernameValue) {
+  const username = normalizeUsername(usernameValue);
+  if (!isValidUsername(username)) return null;
+
+  const account = findTeacherAccountRow(getTeacherAccountSheet(), username);
+  if (!account || !accountIsActive(account.values[3])) return null;
+  const salt = String(account.values[7] || "");
+  return salt || null;
+}
+
 function checkLoginRateLimit(username) {
   const cache = CacheService.getScriptCache();
   const cacheKey = `teacher-login:${username}`;
@@ -278,7 +317,7 @@ function constantTimeEquals(left, right) {
   return difference === 0;
 }
 
-function initializeConfiguredAdmin(username, password, config) {
+function initializeConfiguredAdmin(username, password, config, suppliedPasswordRecord) {
   if (
     username !== config.initialAdminUsername
     || !config.initialAdminPassword
@@ -287,7 +326,11 @@ function initializeConfiguredAdmin(username, password, config) {
     return null;
   }
 
-  const passwordRecord = createPasswordRecord(password);
+  const passwordRecord = suppliedPasswordRecord
+    && isValidPasswordSalt(suppliedPasswordRecord.salt)
+    && isValidPasswordProof(suppliedPasswordRecord.hash)
+    ? suppliedPasswordRecord
+    : createPasswordRecord(password);
   return withScriptLock(() => {
     const properties = PropertiesService.getScriptProperties();
     if (properties.getProperty("INITIAL_ADMIN_PASSWORD") !== password) return null;
@@ -326,9 +369,11 @@ function initializeConfiguredAdmin(username, password, config) {
   });
 }
 
-function loginTeacher(usernameValue, password) {
+function loginTeacher(usernameValue, password, passwordProof, passwordSalt) {
   const username = normalizeUsername(usernameValue);
-  if (!isValidUsername(username) || !isValidPassword(password)) {
+  const hasPassword = isValidPassword(password);
+  const hasPasswordProof = isValidPasswordProof(passwordProof);
+  if (!isValidUsername(username) || (!hasPassword && !hasPasswordProof)) {
     throw new Error("Tên đăng nhập hoặc mật khẩu không đúng");
   }
   checkLoginRateLimit(username);
@@ -337,8 +382,21 @@ function loginTeacher(usernameValue, password) {
   const sheet = getTeacherAccountSheet();
   let account = findTeacherAccountRow(sheet, username);
   let usedBootstrapPassword = false;
-  if (username === config.initialAdminUsername && config.initialAdminPassword) {
-    const initialized = initializeConfiguredAdmin(username, password, config);
+  const hasStoredPassword = account && account.values[7] && account.values[8];
+  if (
+    username === config.initialAdminUsername
+    && config.initialAdminPassword
+    && !hasStoredPassword
+  ) {
+    const suppliedPasswordRecord = isValidPasswordSalt(passwordSalt) && hasPasswordProof
+      ? { salt: passwordSalt, hash: passwordProof }
+      : null;
+    const initialized = initializeConfiguredAdmin(
+      username,
+      password,
+      config,
+      suppliedPasswordRecord
+    );
     if (initialized) {
       account = initialized;
       usedBootstrapPassword = true;
@@ -360,10 +418,12 @@ function loginTeacher(usernameValue, password) {
     || !accountIsActive(account.values[3])
     || !account.values[7]
     || !account.values[8]
-    || (!usedBootstrapPassword && !constantTimeEquals(
-      derivePasswordHash(password, String(account.values[7])),
-      String(account.values[8])
-    ))
+    || (!usedBootstrapPassword && !(hasPasswordProof
+      ? constantTimeEquals(passwordProof, String(account.values[8]))
+      : hasPassword && constantTimeEquals(
+        derivePasswordHash(password, String(account.values[7])),
+        String(account.values[8])
+      )))
   ) {
     throw new Error("Tên đăng nhập hoặc mật khẩu không đúng");
   }
@@ -378,6 +438,13 @@ function loginTeacher(usernameValue, password) {
   }
 
   clearLoginRateLimit(username);
+  if (
+    username === config.initialAdminUsername
+    && String(currentAccount.values[2]) === "admin"
+    && config.initialAdminPassword
+  ) {
+    PropertiesService.getScriptProperties().deleteProperty("INITIAL_ADMIN_PASSWORD");
+  }
   const user = {
     username,
     name: String(currentAccount.values[1] || "").trim() || username,
@@ -659,6 +726,67 @@ function migrateLegacyLessonOwnersOnce() {
     properties.setProperty(migrationKey, "1");
     return true;
   });
+}
+
+function importLegacyLessonsFromConfiguredSheet() {
+  const legacySpreadsheetId = String(
+    PropertiesService.getScriptProperties().getProperty("LEGACY_LESSON_SPREADSHEET_ID") || ""
+  ).trim();
+  if (!legacySpreadsheetId) {
+    throw new Error("Chưa cấu hình LEGACY_LESSON_SPREADSHEET_ID trong Script Properties");
+  }
+
+  const destinationSpreadsheet = openSpreadsheet();
+  if (legacySpreadsheetId === destinationSpreadsheet.getId()) {
+    throw new Error("Sheet cũ phải khác LESSON_SPREADSHEET_ID hiện tại");
+  }
+
+  const legacySpreadsheet = SpreadsheetApp.openById(legacySpreadsheetId);
+  const legacySheet = legacySpreadsheet.getSheets().find(
+    (sheet) => sheet.getName().trim().toLowerCase() === LESSONS_SHEET.toLowerCase()
+  );
+  if (!legacySheet) {
+    throw new Error("Không tìm thấy tab Lessons trong Google Sheet cũ");
+  }
+
+  const legacyRows = legacySheet.getDataRange().getValues();
+  if (!legacyRows.length || String(legacyRows[0][0] || "").trim().toLowerCase() !== "id") {
+    throw new Error("Tab Lessons cũ không có cột ID ở vị trí đầu tiên");
+  }
+
+  const destinationSheet = getLessonSheet();
+  const destinationRows = destinationSheet.getDataRange().getValues();
+  const knownIds = new Set(destinationRows.slice(1).map((row) => String(row[0] || "").trim()));
+  const rowsToImport = [];
+  let skipped = 0;
+  legacyRows.slice(1).forEach((row) => {
+    const id = String(row[0] || "").trim();
+    if (!id) return;
+    if (knownIds.has(id)) {
+      skipped += 1;
+      return;
+    }
+
+    const lessonRow = Array(LESSON_HEADERS.length).fill("");
+    row.slice(0, LESSON_HEADERS.length).forEach((value, index) => {
+      lessonRow[index] = value;
+    });
+    lessonRow[0] = id;
+    rowsToImport.push(lessonRow);
+    knownIds.add(id);
+  });
+
+  if (rowsToImport.length) {
+    destinationSheet.getRange(
+      destinationSheet.getLastRow() + 1,
+      1,
+      rowsToImport.length,
+      LESSON_HEADERS.length
+    ).setValues(rowsToImport);
+    migrateLegacyLessonOwners();
+  }
+
+  return { imported: rowsToImport.length, skipped };
 }
 
 function ensureAnotherActiveAdmin(sheet, username) {

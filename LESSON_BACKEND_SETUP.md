@@ -40,6 +40,7 @@ Trong Apps Script:
 | Property | Giá trị |
 |---|---|
 | `LESSON_SPREADSHEET_ID` | ID Google Sheet ở bước 1 |
+| `LEGACY_LESSON_SPREADSHEET_ID` | Không bắt buộc; ID Sheet cũ có tab `Lessons` cần nhập dữ liệu |
 | `INITIAL_ADMIN_USERNAME` | Không bắt buộc; mặc định là `admin` |
 | `INITIAL_ADMIN_PASSWORD` | Mật khẩu khởi tạo bí mật, dài từ 12 ký tự trở lên |
 
@@ -48,6 +49,8 @@ Trong Apps Script:
 Đặt một mật khẩu mạnh mà bạn chưa dùng ở nơi khác. `INITIAL_ADMIN_USERNAME` phải giữ nguyên sau khi khởi tạo. Lần đăng nhập quản trị đầu tiên sẽ tạo tài khoản trong Sheet `TeacherAccounts`, lưu mật khẩu dạng hash có muối, rồi tự xóa thuộc tính `INITIAL_ADMIN_PASSWORD`. Biến ký phiên `TEACHER_SESSION_SECRET` được tạo tự động; không cần tự thêm.
 
 Nếu thuộc tính mật khẩu chưa được xóa sau lần đăng nhập đầu tiên, không chia sẻ hoặc chụp màn hình trang Script Properties. Hãy kiểm tra **Executions** trong Apps Script để biết lần đăng nhập có hoàn tất hay không.
+
+Khi cần khôi phục bài học từ Sheet cũ, giữ nguyên `LESSON_SPREADSHEET_ID` hiện tại để không chuyển tài khoản/kết quả sang nơi khác. Thêm `LEGACY_LESSON_SPREADSHEET_ID` bằng ID của Sheet cũ; sau khi triển khai backend mới, đăng nhập trang quản trị và chọn **Nhập bài từ Sheet cũ**. Hệ thống chỉ sao chép hàng có ID, bỏ qua ID trùng và không sửa/xóa Sheet nguồn.
 
 ## 4. Triển khai Web App
 
@@ -64,7 +67,7 @@ Apps Script cần được triển khai để website gọi được backend:
 
 `Anyone` là cần thiết để trang học sinh tải bài công khai. Các thao tác quản trị và lưu/sửa/xóa bài giáo viên vẫn cần phiên đăng nhập hợp lệ được kiểm tra ở máy chủ. Hạn chế quyền chỉnh sửa Apps Script và Sheet cho người quản trị tin cậy.
 
-Để xác nhận đúng phiên bản backend, mở URL Web App trong trình duyệt và thêm `?action=health`. Phản hồi cần có `"version":"teacher-auth-v2.1"`. Nếu không có trường `version` hoặc phiên bản khác, hãy kiểm tra đúng project/deployment và chọn **New version**.
+Để xác nhận đúng phiên bản backend, mở URL Web App trong trình duyệt và thêm `?action=health`. Phản hồi cần có `"version":"teacher-auth-v2.2"`. Nếu không có trường `version` hoặc phiên bản khác, hãy kiểm tra đúng project/deployment và chọn **New version**.
 
 ### Cập nhật `SCRIPT_URL`
 
@@ -128,8 +131,10 @@ Bài cũ chưa có chủ sở hữu được gán tự động khi tên giáo vi
 | Triệu chứng | Cách kiểm tra |
 |---|---|
 | Vẫn thấy đăng nhập Google | Giao diện GitHub Pages chưa được cập nhật hoặc trình duyệt đang giữ cache. Kiểm tra đã đẩy `admin.html`, `app.js`, `style.css` đúng nhánh và thử **Ctrl+F5**. |
-| Báo Apps Script phiên bản cũ / URL chưa đúng | Mở URL Web App với `?action=health`. Phản hồi cần có `"version":"teacher-auth-v2.1"`; nếu sai, cập nhật đúng project Apps Script, triển khai **New version** và kiểm tra `SCRIPT_URL`. |
-| Đăng nhập chờ lâu hoặc timeout dù phiên bản đúng | Mật khẩu được xác minh bằng PBKDF2 100.000 vòng; giao diện hiện chờ tối đa 5 phút cho yêu cầu đăng nhập. Nếu vẫn timeout, mở **Apps Script → Executions**, kiểm tra thời lượng và lỗi của lần chạy `login`; tránh bấm đăng nhập liên tục. |
+| Báo Apps Script phiên bản cũ / URL chưa đúng | Mở URL Web App với `?action=health`. Phản hồi cần có `"version":"teacher-auth-v2.2"`; nếu sai, cập nhật đúng project Apps Script, triển khai **New version** và kiểm tra `SCRIPT_URL`. |
+| Đăng nhập chờ lâu hoặc timeout dù phiên bản đúng | Backend và giao diện phải cùng phiên bản `teacher-auth-v2.2`. Phiên bản này giữ PBKDF2 100.000 vòng nhưng xác minh bằng Web Crypto trên trình duyệt; kiểm tra **Apps Script → Executions** nếu lần đăng nhập vẫn quá 30 giây. |
+| Không thấy bài đã lưu trước đây | Bài đồng bộ chung phải nằm trong tab `Lessons` của đúng Google Sheet. Bài chỉ lưu cục bộ chỉ có trên cùng trình duyệt và cùng nguồn trang (ví dụ `file://` và GitHub Pages có kho riêng); hãy mở đúng trang/trình duyệt đã lưu hoặc khôi phục từ Sheet cũ. |
+| Không nhập được bài từ Sheet cũ | Kiểm tra `LEGACY_LESSON_SPREADSHEET_ID` chỉ chứa ID Sheet, tài khoản chủ sở hữu Apps Script có quyền đọc Sheet đó, và tab tên `Lessons` có cột `ID` ở cột đầu tiên. Không thay `LESSON_SPREADSHEET_ID` hiện tại khi chỉ muốn khôi phục bài. |
 | `Tài khoản quản trị chưa được khởi tạo` | Trong Apps Script, thêm `INITIAL_ADMIN_PASSWORD` vào **Project Settings → Script Properties** (12–128 ký tự), triển khai **New version** của Web App, rồi đăng nhập bằng `INITIAL_ADMIN_USERNAME` (mặc định `admin`) và mật khẩu đó. |
 | `Tên đăng nhập hoặc mật khẩu không đúng` khi đăng nhập lần đầu | Kiểm tra `INITIAL_ADMIN_USERNAME` (mặc định `admin`), `INITIAL_ADMIN_PASSWORD`, độ dài mật khẩu và đảm bảo đã triển khai backend mới. Nếu thuộc tính mật khẩu đã bị xóa, lần đăng nhập trước có thể đã thành công; hãy thử mật khẩu tài khoản hiện tại. |
 | `Chưa cấu hình Google Sheet` | Kiểm tra `LESSON_SPREADSHEET_ID` trong Script Properties; giá trị chỉ là ID, không phải toàn bộ URL. |
