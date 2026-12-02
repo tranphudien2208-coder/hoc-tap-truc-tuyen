@@ -1014,7 +1014,7 @@ function taiDanhSachBaiHocAdmin() {
         bai[7] = "shared";
         return bai;
       });
-      duLieuBaiHocAdmin = loaiBoBaiHocTrungLap(baiHocDungChung.concat(baiHocCuaGiaoVien));
+      duLieuBaiHocAdmin = loaiBoBaiHocTrungLap(baiHocCuaGiaoVien.concat(baiHocDungChung));
       locDanhSachBaiHocAdmin();
       if (loiKhoCuaGiaoVien) {
         const trangThai = document.getElementById("trangThaiBaiHocAdmin");
