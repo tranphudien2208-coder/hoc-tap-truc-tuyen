@@ -52,7 +52,7 @@
     </div>
     
     <section class="card" id="soanBai">
-      <h3>1. Đăng bài học & Câu hỏi trắc nghiệm</h3>
+      <h3>1. Đăng bài học & Soạn câu hỏi</h3>
 
       <label for="monHoc"><strong>Môn học:</strong></label>
       <input type="text" id="monHoc" list="goiYMonHoc" placeholder="Chọn hoặc nhập môn học">
@@ -109,7 +109,7 @@
       <div id="tomTat" class="rich-editor summary-editor" contenteditable="true" role="textbox" aria-label="Nội dung tóm tắt bài học" aria-multiline="true" tabindex="0" data-placeholder="Nhập nội dung tóm tắt bài học..."></div>
       
       <hr>
-      <h4 id="tieuDeFormCauHoi">Thêm câu hỏi trắc nghiệm</h4>
+      <h4 id="tieuDeFormCauHoi">Thêm câu hỏi</h4>
 
       <!-- Thanh công cụ định dạng cho câu hỏi & đáp án -->
       <div class="toolbar active-q-toolbar">
@@ -137,33 +137,77 @@
       <label>Nội dung câu hỏi:</label>
       <div id="qText" class="rich-editor q-editor" contenteditable="true" role="textbox" aria-label="Nội dung câu hỏi" aria-multiline="true" tabindex="0" data-placeholder="Nhập nội dung câu hỏi..."></div>
 
-      <div class="grid-2">
-        <div>
-          <label>Đáp án A:</label>
-          <div id="optA" class="rich-editor opt-editor" contenteditable="true" role="textbox" aria-label="Đáp án A" aria-multiline="true" tabindex="0" data-placeholder="Đáp án A"></div>
-        </div>
-        <div>
-          <label>Đáp án B:</label>
-          <div id="optB" class="rich-editor opt-editor" contenteditable="true" role="textbox" aria-label="Đáp án B" aria-multiline="true" tabindex="0" data-placeholder="Đáp án B"></div>
-        </div>
-        <div>
-          <label>Đáp án C:</label>
-          <div id="optC" class="rich-editor opt-editor" contenteditable="true" role="textbox" aria-label="Đáp án C" aria-multiline="true" tabindex="0" data-placeholder="Đáp án C"></div>
-        </div>
-        <div>
-          <label>Đáp án D:</label>
-          <div id="optD" class="rich-editor opt-editor" contenteditable="true" role="textbox" aria-label="Đáp án D" aria-multiline="true" tabindex="0" data-placeholder="Đáp án D"></div>
+      <label for="loaiCauHoi"><strong>Loại câu hỏi:</strong></label>
+      <select id="loaiCauHoi" onchange="doiLoaiCauHoi()">
+        <option value="multiple">Trắc nghiệm một đáp án</option>
+        <option value="trueFalse">Đúng/Sai (4 ý)</option>
+        <option value="essay">Tự luận (chấm theo barem)</option>
+      </select>
 
+      <div id="mcqQuestionFields">
+        <div class="grid-2">
+          <div>
+            <label>Đáp án A:</label>
+            <div id="optA" class="rich-editor opt-editor" contenteditable="true" role="textbox" aria-label="Đáp án A" aria-multiline="true" tabindex="0" data-placeholder="Đáp án A"></div>
+          </div>
+          <div>
+            <label>Đáp án B:</label>
+            <div id="optB" class="rich-editor opt-editor" contenteditable="true" role="textbox" aria-label="Đáp án B" aria-multiline="true" tabindex="0" data-placeholder="Đáp án B"></div>
+          </div>
+          <div>
+            <label>Đáp án C:</label>
+            <div id="optC" class="rich-editor opt-editor" contenteditable="true" role="textbox" aria-label="Đáp án C" aria-multiline="true" tabindex="0" data-placeholder="Đáp án C"></div>
+          </div>
+          <div>
+            <label>Đáp án D:</label>
+            <div id="optD" class="rich-editor opt-editor" contenteditable="true" role="textbox" aria-label="Đáp án D" aria-multiline="true" tabindex="0" data-placeholder="Đáp án D"></div>
+          </div>
         </div>
+
+        <label for="correctOpt"><strong>Chọn đáp án đúng:</strong></label>
+        <select id="correctOpt">
+          <option value="0">Đáp án đúng: A</option>
+          <option value="1">Đáp án đúng: B</option>
+          <option value="2">Đáp án đúng: C</option>
+          <option value="3">Đáp án đúng: D</option>
+        </select>
       </div>
 
-      <label for="correctOpt"><strong>Chọn đáp án đúng:</strong></label>
-      <select id="correctOpt">
-        <option value="0">Đáp án đúng: A</option>
-        <option value="1">Đáp án đúng: B</option>
-        <option value="2">Đáp án đúng: C</option>
-        <option value="3">Đáp án đúng: D</option>
-      </select>
+      <fieldset id="trueFalseQuestionFields" class="tf-authoring-list" hidden>
+        <legend><strong>Nội dung và đáp án từng ý</strong></legend>
+        <div class="tf-authoring-item">
+          <label for="tfA">Ý a:</label>
+          <div id="tfA" class="rich-editor opt-editor" contenteditable="true" role="textbox" aria-label="Nội dung ý a" aria-multiline="true" tabindex="0" data-placeholder="Nhập nội dung ý a"></div>
+          <label for="tfAnsA">Đáp án ý a:</label>
+          <select id="tfAnsA"><option value="true">Đúng</option><option value="false">Sai</option></select>
+        </div>
+        <div class="tf-authoring-item">
+          <label for="tfB">Ý b:</label>
+          <div id="tfB" class="rich-editor opt-editor" contenteditable="true" role="textbox" aria-label="Nội dung ý b" aria-multiline="true" tabindex="0" data-placeholder="Nhập nội dung ý b"></div>
+          <label for="tfAnsB">Đáp án ý b:</label>
+          <select id="tfAnsB"><option value="true">Đúng</option><option value="false">Sai</option></select>
+        </div>
+        <div class="tf-authoring-item">
+          <label for="tfC">Ý c:</label>
+          <div id="tfC" class="rich-editor opt-editor" contenteditable="true" role="textbox" aria-label="Nội dung ý c" aria-multiline="true" tabindex="0" data-placeholder="Nhập nội dung ý c"></div>
+          <label for="tfAnsC">Đáp án ý c:</label>
+          <select id="tfAnsC"><option value="true">Đúng</option><option value="false">Sai</option></select>
+        </div>
+        <div class="tf-authoring-item">
+          <label for="tfD">Ý d:</label>
+          <div id="tfD" class="rich-editor opt-editor" contenteditable="true" role="textbox" aria-label="Nội dung ý d" aria-multiline="true" tabindex="0" data-placeholder="Nhập nội dung ý d"></div>
+          <label for="tfAnsD">Đáp án ý d:</label>
+          <select id="tfAnsD"><option value="true">Đúng</option><option value="false">Sai</option></select>
+        </div>
+      </fieldset>
+
+      <fieldset id="essayQuestionFields" class="essay-authoring-list" hidden>
+        <legend><strong>Barem chấm điểm</strong></legend>
+        <p class="teacher-data-note">Mỗi tiêu chí có mô tả và điểm tối đa. Tổng barem tối đa 100; điểm tự luận được quy đổi theo tỷ lệ đạt và mỗi câu hỏi có trọng số ngang nhau trong điểm tổng kết.</p>
+        <div id="rubricCriteria"></div>
+        <button type="button" class="btn-secondary" onclick="themTieuChiBarem()">+ Thêm tiêu chí</button>
+        <p id="rubricTotal" class="inline-status" role="status" aria-live="polite">Tổng điểm barem: 0</p>
+      </fieldset>
 
       <div class="btn-group">
         <button type="button" id="btnLuuCauHoi" onclick="luuCauHoiTam()">+ Thêm câu hỏi vào bài</button>

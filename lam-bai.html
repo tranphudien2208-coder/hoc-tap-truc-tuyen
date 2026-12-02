@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Làm bài tập</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="student-page" data-page="quiz" onload="taiDanhSachBaiHoc()">
+  <a class="skip-link" href="#main-content">Bỏ qua đến nội dung chính</a>
+  <header class="hero-header">
+    <div class="container hero-inner">
+      <div>
+        <span class="badge">Góc Học Tập Trực Tuyến</span>
+        <h1>Trang làm bài</h1>
+        <p class="subtitle">Hoàn thành câu hỏi để xem kết quả</p>
+      </div>
+      <div class="header-right-group">
+        <div class="stats-bar" id="thanhThongKe" style="display:none;">
+          <div class="stat-pill">
+            <span class="stat-label">Đã làm</span>
+            <strong id="soCauDaLam">0/0</strong>
+          </div>
+        </div>
+        <a id="linkOnTap" class="btn-admin-link button-link" href="index.html">Quay lại ôn tập</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content" id="main-content">
+    <select id="chonBaiHoc" hidden aria-hidden="true">
+      <option value="">-- Chọn bài học --</option>
+    </select>
+    <p id="trangThaiBaiHoc" class="inline-status" role="status" aria-live="polite">Đang tải bài học...</p>
+
+    <div id="noiDungBaiHoc" style="display:none;">
+      <section class="card quiz-card">
+        <div class="lesson-header">
+          <span class="subject-tag" id="hienThiMonHocTag"></span>
+          <span class="lesson-tag" id="hienThiChuDeTag"></span>
+          <h2 id="hienThiTieuDe"></h2>
+          <p id="hienThiGiaoVien" class="lesson-author"></p>
+        </div>
+
+        <div class="quiz-header">
+          <div>
+            <h3>Bài tập củng cố</h3>
+            <p class="hint-text">Điền đầy đủ thông tin trước khi nộp bài để hệ thống ghi nhận kết quả.</p>
+          </div>
+        </div>
+
+        <div class="student-info-grid">
+          <div class="input-group">
+            <label for="hoTenHS">Họ và tên học sinh *</label>
+            <input type="text" id="hoTenHS" placeholder="Ví dụ: Nguyễn Văn An" maxlength="100" required>
+          </div>
+          <div class="input-group">
+            <label for="lopHS">Lớp *</label>
+            <input type="text" id="lopHS" placeholder="Ví dụ: 6A1" maxlength="30" required>
+          </div>
+        </div>
+
+        <p id="thongBaoTienDo" class="inline-status" role="status" aria-live="polite"></p>
+        <div id="khuVucCauHoi" class="questions-list"></div>
+        <div id="aiEssayConsent" class="essay-consent" hidden>
+          <label for="dongYChamAI">
+            <input type="checkbox" id="dongYChamAI">
+            Tôi đồng ý gửi nội dung câu trả lời tự luận và barem đến Google Gemini để chấm điểm. Tên và lớp không gửi cho Gemini; bài làm và kết quả sẽ được lưu trong bảng tính của nhà trường.
+          </label>
+          <p class="hint-text">Không ghi thông tin cá nhân nhạy cảm trong câu trả lời. AI chấm sơ bộ theo barem; giáo viên nên rà soát kết quả. Nếu không đồng ý, bạn chưa thể nộp bài có câu tự luận.</p>
+          <p id="trangThaiChamAI" class="inline-status" role="status" aria-live="polite"></p>
+        </div>
+
+        <div class="quiz-actions">
+          <button type="button" class="btn-primary btn-lg" onclick="nopBai()">Nộp bài & Xem điểm</button>
+          <button type="button" class="btn-secondary" onclick="lamLaiBai()">Chọn lại đáp án</button>
+        </div>
+
+        <div id="ketQuaThi" class="result-box" style="display:none;" role="status" aria-live="polite">
+          <div id="ketQuaThongTin"></div>
+          <div id="ketQuaDiem" class="result-score"></div>
+          <div id="ketQuaSoCau"></div>
+          <div id="ketQuaTuLuan" class="essay-results"></div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

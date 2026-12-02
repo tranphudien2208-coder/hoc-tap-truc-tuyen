@@ -73,6 +73,16 @@ button:disabled {
   color: white;
 }
 
+.button-link {
+  display: inline-block;
+  text-align: center;
+  text-decoration: none;
+}
+
+.study-actions {
+  margin: 16px 0;
+}
+
 .btn-success {
   background: #28a745;
   color: white;
@@ -628,6 +638,127 @@ button:disabled {
   min-width: 0;
   margin: 0;
   padding: 0;
+}
+
+.tf-authoring-list {
+  margin: 14px 0;
+  padding: 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+}
+
+.tf-authoring-list legend {
+  padding: 0 6px;
+}
+
+.tf-authoring-item + .tf-authoring-item {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid #e2e8f0;
+}
+
+.tf-question {
+  border-top: 1px solid #e2e8f0;
+}
+
+.tf-statement {
+  padding: 12px 0;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.tf-statement-text {
+  margin-bottom: 8px;
+}
+
+.tf-choice-row {
+  display: flex;
+  gap: 10px;
+}
+
+.tf-choice {
+  width: auto;
+  min-width: 90px;
+  margin: 0 !important;
+}
+
+.essay-authoring-list {
+  margin: 14px 0;
+  padding: 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+}
+
+.rubric-row {
+  display: grid;
+  grid-template-columns: minmax(140px, 1fr) minmax(180px, 2fr) 120px auto;
+  gap: 8px;
+  align-items: start;
+  margin: 10px 0;
+}
+
+.rubric-row input,
+.rubric-row textarea {
+  margin: 0;
+}
+
+.rubric-remove {
+  margin: 0;
+}
+
+.essay-question {
+  padding-top: 12px;
+  border-top: 1px solid #e2e8f0;
+}
+
+.essay-rubric-list {
+  padding-left: 22px;
+}
+
+.essay-answer {
+  display: block;
+  min-height: 130px;
+  resize: vertical;
+}
+
+.essay-consent {
+  margin: 16px 0;
+  padding: 14px;
+  border: 1px solid #f59e0b;
+  border-radius: 8px;
+  background: #fffbeb;
+}
+
+.essay-consent label {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  line-height: 1.5;
+}
+
+.essay-consent input[type="checkbox"] {
+  width: auto;
+  flex: 0 0 auto;
+  margin: 4px 0 0;
+}
+
+.essay-results {
+  margin-top: 14px;
+}
+
+.essay-result {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid #cbd5e1;
+}
+
+.essay-result h4 {
+  margin: 0 0 8px;
+}
+
+@media (max-width: 650px) {
+  .rubric-row {
+    grid-template-columns: 1fr;
+  }
 }
 
 .q-title {
