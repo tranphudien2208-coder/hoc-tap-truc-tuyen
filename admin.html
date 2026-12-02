@@ -144,6 +144,10 @@
         <option value="essay">Tự luận (chấm theo barem)</option>
       </select>
 
+      <label for="diemToiDaCauHoi"><strong>Điểm tối đa của câu hỏi:</strong></label>
+      <input type="number" id="diemToiDaCauHoi" min="0.01" max="100" step="0.01" value="0.25" oninput="capNhatGoiYDiemCauHoi()">
+      <p id="goiYDiemCauHoi" class="teacher-data-note">Đúng toàn bộ được 0,25 điểm.</p>
+
       <div id="mcqQuestionFields">
         <div class="grid-2">
           <div>
@@ -203,7 +207,7 @@
 
       <fieldset id="essayQuestionFields" class="essay-authoring-list" hidden>
         <legend><strong>Barem chấm điểm</strong></legend>
-        <p class="teacher-data-note">Mỗi tiêu chí có mô tả và điểm tối đa. Tổng barem tối đa 100; điểm tự luận được quy đổi theo tỷ lệ đạt và mỗi câu hỏi có trọng số ngang nhau trong điểm tổng kết.</p>
+        <p class="teacher-data-note">Mỗi tiêu chí có mô tả và điểm tối đa. Điểm barem được quy đổi theo tỷ lệ đạt sang điểm tối đa của câu hỏi; tổng bài sau đó được quy đổi về thang 10.</p>
         <div id="rubricCriteria"></div>
         <button type="button" class="btn-secondary" onclick="themTieuChiBarem()">+ Thêm tiêu chí</button>
         <p id="rubricTotal" class="inline-status" role="status" aria-live="polite">Tổng điểm barem: 0</p>
@@ -217,11 +221,13 @@
       <!-- Danh sách câu hỏi đã thêm để xem lại / sửa / xóa -->
       <div id="danhSachCauHoiDaThem" class="question-preview-list"></div>
       
-      <button type="button" class="btn-primary" onclick="luuBaiHoc()">Lưu bài vào kho của tôi</button>
+      <button type="button" id="btnLuuBaiHoc" class="btn-primary" onclick="luuBaiHoc()">Lưu bài vào kho của tôi</button>
+      <button type="button" id="btnHuySuaBaiHoc" class="btn-secondary" onclick="huySuaBaiHoc()" style="display:none">Hủy sửa</button>
     </section>
 
     <section class="card" id="quanLyBaiHoc">
-      <h3>2. Quản lý & Xóa bài học đã đăng</h3>
+      <h3>2. Quản lý bài học đã đăng</h3>
+      <p class="inline-status">Bài trong kho riêng có thể sửa và xóa. Bài dùng chung chỉ hỗ trợ xóa.</p>
       <label for="timKiemBaiHocAdmin"><strong>Tìm bài học:</strong></label>
       <input type="search" id="timKiemBaiHocAdmin" placeholder="Nhập tên bài hoặc chủ đề" oninput="locDanhSachBaiHocAdmin()">
       <p id="trangThaiBaiHocAdmin" class="inline-status" role="status" aria-live="polite">Đang tải danh sách bài học...</p>
