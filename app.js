@@ -27,25 +27,40 @@ async function postAuthenticatedApi(action, payload = {}) {
     throw new Error("Phiên đăng nhập đã hết. Hãy đăng nhập lại.");
   }
 
-  const response = await fetch(SCRIPT_URL, {
-    method: "POST",
-    body: JSON.stringify({
-      action,
-      ...payload,
-      ...(sessionToken ? { sessionToken } : {})
-    })
-  });
-  const responseText = await response.text();
-  let data;
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 30000);
   try {
-    data = JSON.parse(responseText);
+    const response = await fetch(SCRIPT_URL, {
+      method: "POST",
+      body: JSON.stringify({
+        action,
+        ...payload,
+        ...(sessionToken ? { sessionToken } : {})
+      }),
+      signal: controller.signal
+    });
+    const responseText = await response.text();
+    let data;
+    try {
+      data = JSON.parse(responseText);
+    } catch (error) {
+      throw new Error(responseText.replace(/^Error:\s*/, "") || `Máy chủ trả về HTTP ${response.status}`);
+    }
+    if (!response.ok || data.success !== true) {
+      throw new Error(data.error || `Máy chủ trả về HTTP ${response.status}`);
+    }
+    return data;
   } catch (error) {
-    throw new Error(responseText.replace(/^Error:\s*/, "") || `Máy chủ trả về HTTP ${response.status}`);
+    if (error.name === "AbortError") {
+      throw new Error("Máy chủ xác thực phản hồi quá lâu. Hãy kiểm tra Apps Script đã được triển khai và thử lại.");
+    }
+    if (error instanceof TypeError) {
+      throw new Error("Không kết nối được Apps Script. Hãy kiểm tra URL triển khai, quyền truy cập và kết nối mạng.");
+    }
+    throw error;
+  } finally {
+    clearTimeout(timeoutId);
   }
-  if (!response.ok || data.success !== true) {
-    throw new Error(data.error || `Máy chủ trả về HTTP ${response.status}`);
-  }
-  return data;
 }
 
 function hienThiTrangThaiDangNhap(message, isError = false) {

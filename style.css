@@ -403,6 +403,10 @@ button:disabled {
   background: #eff6ff;
 }
 
+.signed-in-account[hidden] {
+  display: none !important;
+}
+
 .signed-in-account > div {
   min-width: 0;
 }

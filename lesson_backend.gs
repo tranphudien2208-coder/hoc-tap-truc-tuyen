@@ -332,6 +332,16 @@ function loginTeacher(usernameValue, password) {
   }
 
   if (
+    username === config.initialAdminUsername
+    && !config.initialAdminPassword
+    && (!account || !account.values[7] || !account.values[8])
+  ) {
+    throw new Error(
+      "Tài khoản quản trị chưa được khởi tạo. Hãy đặt INITIAL_ADMIN_PASSWORD trong Script Properties rồi thử lại."
+    );
+  }
+
+  if (
     !account
     || !accountIsActive(account.values[3])
     || !account.values[7]
