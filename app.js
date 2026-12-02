@@ -1,4 +1,4 @@
-const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwAYI1IrlNp9L3Qf0Ay1Jjion1UFtbehU9W3_9HIlXCXc4-WkUhKlqMtWL_gcQ8dPf7vA/exec";
+const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbykn0f2a2kQWns0sSPRGlaIvGY96GdfYHUoxv4Tf4DLDw4oSyqDbTrHF5gmXW7IbMd3vg/exec";
 const ESSAY_API_URL = "https://script.google.com/macros/s/AKfycbwyuJYw7w-clcvLnwO1fbDARWsvWVY05xgL8LI5jpICqRq_wdahMeYoE7km_RPuS0kTVw/exec";
 const MAT_KHAU_ADMIN = "GiaoVien!2026";
 const KHOA_XAC_THUC_ADMIN = "adminAuthenticated";
@@ -921,12 +921,56 @@ function luuBaiHoc() {
 
   datLaiFormBaiHoc();
   taiDanhSachBaiHocAdmin();
-  alert(laDangSua
+  const thongDiepDaLuuLocal = laDangSua
     ? `Đã cập nhật bài "${tieuDe}" trong kho của ${tenGiaoVienHienTai} trên trình duyệt này.`
-    : `Đã lưu bài "${tieuDe}" vào kho ${monHoc} của ${tenGiaoVienHienTai} trên trình duyệt này.`);
+    : `Đã lưu bài "${tieuDe}" vào kho ${monHoc} của ${tenGiaoVienHienTai} trên trình duyệt này.`;
+
+  fetch(SCRIPT_URL, {
+    method: "POST",
+    body: JSON.stringify({
+      action: "saveLesson",
+      lesson: baiMoi,
+      row: [
+        baiMoi.id,
+        baiMoi.tieuDe,
+        baiMoi.tomTat,
+        JSON.stringify(baiMoi.cauHoi),
+        baiMoi.chuDe,
+        baiMoi.monHoc,
+        baiMoi.giaoVien
+      ]
+    })
+  })
+    .then((res) => {
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return res.text();
+    })
+    .then((result) => {
+      if (String(result).trim().toLowerCase() === "updated") {
+        alert(`${thongDiepDaLuuLocal}\n\nĐã đồng bộ bài học để các thiết bị khác có thể tìm thấy.`);
+      } else {
+        console.warn("Máy chủ không xác nhận lưu bài:", result);
+        alert(`${thongDiepDaLuuLocal}\n\nBài chưa được xác nhận đồng bộ sang điện thoại.`);
+      }
+    })
+    .catch((error) => {
+      console.error("Không thể đồng bộ bài học dùng chung:", error);
+      alert(`${thongDiepDaLuuLocal}\n\nKhông thể đồng bộ bài này sang điện thoại. Hãy kiểm tra kết nối và cấu hình máy chủ.`);
+    });
 }
 
 // --- QUẢN LÝ & XÓA BÀI HỌC TRÊN ADMIN ---
+function loaiBoBaiHocTrungLap(danhSachBai) {
+  const daCo = new Set();
+  return danhSachBai.filter((bai) => {
+    const khoa = String(bai && (bai[0] || bai[1]) ? (bai[0] || bai[1]) : "").trim();
+    if (!khoa) return true;
+    if (daCo.has(khoa)) return false;
+    daCo.add(khoa);
+    return true;
+  });
+}
+
 function taiDanhSachBaiHocAdmin() {
   const vungDS = document.getElementById("danhSachBaiHocAdmin");
   if (!vungDS) return;
@@ -969,7 +1013,7 @@ function taiDanhSachBaiHocAdmin() {
         bai[7] = "shared";
         return bai;
       });
-      duLieuBaiHocAdmin = baiHocCuaGiaoVien.concat(baiHocDungChung);
+      duLieuBaiHocAdmin = loaiBoBaiHocTrungLap(baiHocDungChung.concat(baiHocCuaGiaoVien));
       locDanhSachBaiHocAdmin();
       if (loiKhoCuaGiaoVien) {
         const trangThai = document.getElementById("trangThaiBaiHocAdmin");
@@ -1249,7 +1293,9 @@ function taiDanhSachBaiHoc() {
     })
     .then((data) => {
       if (!Array.isArray(data)) throw new Error("Dữ liệu bài học không hợp lệ");
-      duLieuBaiHoc = data.slice(1).concat(baiHocDiaPhuong);
+      duLieuBaiHoc = loaiBoBaiHocTrungLap(
+        data.slice(1).concat(baiHocDiaPhuong)
+      );
       capNhatBoLocBaiHoc();
       locBaiHocTheoChuDe();
       chonBaiHocTuUrl();
