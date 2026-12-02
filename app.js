@@ -1,7 +1,5 @@
-const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbykn0f2a2kQWns0sSPRGlaIvGY96GdfYHUoxv4Tf4DLDw4oSyqDbTrHF5gmXW7IbMd3vg/exec";
+const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyN3hayn0VN9sSkx6ljeG-YmSiSMmBnRxhVKdliORshdaeFPQbjpOlXuqaRduN33fIu3w/exec";
 const ESSAY_API_URL = "https://script.google.com/macros/s/AKfycbwyuJYw7w-clcvLnwO1fbDARWsvWVY05xgL8LI5jpICqRq_wdahMeYoE7km_RPuS0kTVw/exec";
-const MAT_KHAU_ADMIN = "GiaoVien!2026";
-const KHOA_XAC_THUC_ADMIN = "adminAuthenticated";
 const KHOA_DANH_SACH_GIAO_VIEN = "schoolTeacherProfiles";
 const TIEN_TO_KHO_BAI = "schoolTeacherLessons:";
 const TIEN_TO_BAN_NHAP = "teacherLessonDraft:";
@@ -15,38 +13,360 @@ let idBaiHocDangSua = null;
 let oDangChon = "qText";
 let dangNopBai = false;
 let daNopBai = false;
-
-function xacThucAdmin(luuVeTruyCap = true) {
-  const matKhau = window.prompt("Nhập mật khẩu giáo viên:");
-  if (matKhau === MAT_KHAU_ADMIN) {
-    if (luuVeTruyCap) {
-      sessionStorage.setItem(KHOA_XAC_THUC_ADMIN, "true");
-    }
-    return true;
-  }
-
-  if (matKhau !== null) {
-    alert("Mật khẩu không đúng.");
-  }
-  return false;
-}
+let taiKhoanDangNhap = null;
+let danhSachTaiKhoanGiaoVien = [];
+let tenDangNhapTaiKhoanDangSua = null;
 
 function moTrangAdmin() {
-  if (xacThucAdmin()) {
-    window.location.href = "admin.html";
+  window.location.href = "admin.html";
+}
+
+async function postAuthenticatedApi(action, payload = {}) {
+  const sessionToken = taiKhoanDangNhap && taiKhoanDangNhap.sessionToken;
+  if (action !== "login" && !sessionToken) {
+    throw new Error("Phiên đăng nhập đã hết. Hãy đăng nhập lại.");
+  }
+
+  const response = await fetch(SCRIPT_URL, {
+    method: "POST",
+    body: JSON.stringify({
+      action,
+      ...payload,
+      ...(sessionToken ? { sessionToken } : {})
+    })
+  });
+  const responseText = await response.text();
+  let data;
+  try {
+    data = JSON.parse(responseText);
+  } catch (error) {
+    throw new Error(responseText.replace(/^Error:\s*/, "") || `Máy chủ trả về HTTP ${response.status}`);
+  }
+  if (!response.ok || data.success !== true) {
+    throw new Error(data.error || `Máy chủ trả về HTTP ${response.status}`);
+  }
+  return data;
+}
+
+function hienThiTrangThaiDangNhap(message, isError = false) {
+  const status = document.getElementById("trangThaiHoSoGiaoVien");
+  if (!status) return;
+  status.textContent = message;
+  status.classList.toggle("error", isError);
+}
+
+async function xuLyDangNhapGiaoVien(event) {
+  event.preventDefault();
+  const usernameInput = document.getElementById("tenDangNhap");
+  const passwordInput = document.getElementById("matKhauDangNhap");
+  const submitButton = event.currentTarget.querySelector('button[type="submit"]');
+  const username = usernameInput.value.trim().toLowerCase();
+  const password = passwordInput.value;
+  submitButton.disabled = true;
+  hienThiTrangThaiDangNhap("Đang xác minh tài khoản...");
+  try {
+    const result = await postAuthenticatedApi("login", { username, password });
+    if (!result.user || !result.sessionToken) {
+      throw new Error("Máy chủ trả về phiên đăng nhập không hợp lệ.");
+    }
+    taiKhoanDangNhap = { ...result.user, sessionToken: result.sessionToken };
+    tenGiaoVienHienTai = result.user.name;
+    chuyenKhoDuLieuTheoTenTaiKhoan(result.user.previousNames, result.user.name);
+    moKhoGiaoVienSauDangNhap();
+  } catch (error) {
+    console.error("Đăng nhập giáo viên thất bại:", error);
+    hienThiTrangThaiDangNhap(error.message, true);
+  } finally {
+    passwordInput.value = "";
+    submitButton.disabled = false;
   }
 }
 
-function kiemTraQuyenAdmin() {
-  const daXacThuc = sessionStorage.getItem(KHOA_XAC_THUC_ADMIN) === "true";
-  sessionStorage.removeItem(KHOA_XAC_THUC_ADMIN);
-  if (daXacThuc || xacThucAdmin(false)) {
-    document.body.style.display = "";
-    return true;
+function chuyenKhoDuLieuTheoTenTaiKhoan(previousNames, currentName) {
+  if (!Array.isArray(previousNames)) return;
+  previousNames.forEach((previousName) => {
+    if (typeof previousName !== "string" || previousName.toLowerCase() === currentName.toLowerCase()) return;
+
+    try {
+      const oldLessonKey = layKhoaKhoBai(previousName);
+      const oldLessonsRaw = localStorage.getItem(oldLessonKey);
+      const currentLessons = docKhoBaiGiaoVien(currentName);
+      const previousLessons = docKhoBaiGiaoVien(previousName);
+      const knownIds = new Set(currentLessons.map((lesson) => String(lesson.id)));
+      const migratedLessons = previousLessons
+        .filter((lesson) => !knownIds.has(String(lesson.id)))
+        .map((lesson) => ({ ...lesson, giaoVien: currentName }));
+      if (migratedLessons.length > 0) {
+        luuKhoBaiGiaoVien(currentName, currentLessons.concat(migratedLessons));
+      }
+      if (oldLessonsRaw) localStorage.removeItem(oldLessonKey);
+
+      const oldDraftKey = `${TIEN_TO_BAN_NHAP}${khoaTheoTenGiaoVien(previousName)}`;
+      const newDraftKey = layKhoaBanNhap();
+      const oldDraft = localStorage.getItem(oldDraftKey);
+      if (oldDraft && !localStorage.getItem(newDraftKey)) localStorage.setItem(newDraftKey, oldDraft);
+      if (oldDraft) localStorage.removeItem(oldDraftKey);
+    } catch (error) {
+      console.error(`Không thể chuyển dữ liệu cục bộ từ hồ sơ "${previousName}":`, error);
+    }
+  });
+}
+
+function moKhoGiaoVienSauDangNhap() {
+  try {
+    const danhSach = docDanhSachHoSoGiaoVien();
+    if (!danhSach.some((name) => name.toLowerCase() === tenGiaoVienHienTai.toLowerCase())) {
+      danhSach.push(tenGiaoVienHienTai);
+      localStorage.setItem(KHOA_DANH_SACH_GIAO_VIEN, JSON.stringify({ version: 1, names: danhSach }));
+    }
+  } catch (error) {
+    console.error("Không thể cập nhật danh sách hồ sơ cục bộ:", error);
   }
 
-  window.location.replace("index.html");
-  return false;
+  document.getElementById("teacherLoginForm").hidden = true;
+  document.getElementById("taiKhoanGiaoVienDangNhap").hidden = false;
+  document.getElementById("tenTaiKhoanDangNhap").textContent = tenGiaoVienHienTai;
+  document.getElementById("tenDangNhapDangNhap").textContent = `Tên đăng nhập: ${taiKhoanDangNhap.username}`;
+  document.getElementById("vaiTroTaiKhoanDangNhap").textContent = taiKhoanDangNhap.role === "admin"
+    ? "Quản trị viên"
+    : "Giáo viên";
+  document.getElementById("giaoVienDangChon").textContent = tenGiaoVienHienTai;
+  document.getElementById("teacherWorkspace").hidden = false;
+  document.getElementById("dieuHuongGiaoVien").hidden = false;
+
+  const laQuanTriVien = taiKhoanDangNhap.role === "admin";
+  document.getElementById("linkQuanLyTaiKhoan").hidden = !laQuanTriVien;
+  document.getElementById("quanLyTaiKhoan").hidden = !laQuanTriVien;
+  document.getElementById("linkKetQuaHocTap").hidden = !laQuanTriVien;
+  document.getElementById("ketQuaHocTap").hidden = !laQuanTriVien;
+  document.getElementById("timKiemBaiHocAdmin").value = "";
+
+  hienThiTrangThaiDangNhap(`Đã đăng nhập với tên ${taiKhoanDangNhap.username}.`);
+  datLaiFormBaiHoc();
+  khoiPhucBanNhap();
+  taiDanhSachBaiHocAdmin();
+  if (laQuanTriVien) taiDanhSachTaiKhoanGiaoVien();
+}
+
+function dangXuatGiaoVien() {
+  taiKhoanDangNhap = null;
+  tenGiaoVienHienTai = "";
+  document.getElementById("teacherWorkspace").hidden = true;
+  document.getElementById("dieuHuongGiaoVien").hidden = true;
+  document.getElementById("taiKhoanGiaoVienDangNhap").hidden = true;
+  document.getElementById("teacherLoginForm").hidden = false;
+  document.getElementById("linkQuanLyTaiKhoan").hidden = true;
+  document.getElementById("quanLyTaiKhoan").hidden = true;
+  document.getElementById("linkKetQuaHocTap").hidden = true;
+  document.getElementById("ketQuaHocTap").hidden = true;
+  hienThiTrangThaiDangNhap("Đã đăng xuất khỏi không gian giáo viên.");
+}
+
+function thongBaoTaiKhoanGiaoVien(message, isError = false) {
+  const status = document.getElementById("trangThaiTaiKhoanGiaoVien");
+  if (!status) return;
+  status.textContent = message;
+  status.classList.toggle("error", isError);
+}
+
+function batDauSuaTaiKhoanGiaoVien(account) {
+  tenDangNhapTaiKhoanDangSua = account.username;
+  document.getElementById("tenDangNhapForm").value = account.username;
+  document.getElementById("tenDangNhapForm").disabled = true;
+  document.getElementById("tenTaiKhoanForm").value = account.name;
+  const isCurrentAccount = account.username === taiKhoanDangNhap.username;
+  const roleInput = document.getElementById("vaiTroTaiKhoanForm");
+  roleInput.value = account.role;
+  roleInput.disabled = isCurrentAccount;
+  const passwordInput = document.getElementById("matKhauTaiKhoanForm");
+  passwordInput.required = !account.passwordSet;
+  passwordInput.value = "";
+  document.getElementById("goiYMatKhauTaiKhoan").textContent =
+    account.passwordSet
+      ? "Để trống nếu không muốn đổi mật khẩu. Mật khẩu mới cần ít nhất 12 ký tự."
+      : "Tài khoản này chưa có mật khẩu. Hãy đặt mật khẩu mới, ít nhất 12 ký tự.";
+  document.getElementById("btnLuuTaiKhoan").textContent = "Lưu thay đổi";
+  document.getElementById("btnHuySuaTaiKhoan").hidden = false;
+  document.getElementById("tenTaiKhoanForm").focus();
+}
+
+function huySuaTaiKhoanGiaoVien() {
+  tenDangNhapTaiKhoanDangSua = null;
+  const form = document.getElementById("teacherAccountForm");
+  form.reset();
+  document.getElementById("tenDangNhapForm").disabled = false;
+  document.getElementById("vaiTroTaiKhoanForm").disabled = false;
+  document.getElementById("matKhauTaiKhoanForm").required = true;
+  document.getElementById("goiYMatKhauTaiKhoan").textContent =
+    "Ít nhất 12 ký tự; khi sửa, để trống nếu không đổi.";
+  document.getElementById("btnLuuTaiKhoan").textContent = "Tạo tài khoản";
+  document.getElementById("btnHuySuaTaiKhoan").hidden = true;
+}
+
+function hienThiDanhSachTaiKhoanGiaoVien() {
+  const container = document.getElementById("danhSachTaiKhoanGiaoVien");
+  if (!container) return;
+  container.replaceChildren();
+
+  if (danhSachTaiKhoanGiaoVien.length === 0) {
+    const emptyState = document.createElement("p");
+    emptyState.textContent = "Chưa có tài khoản giáo viên nào được cấp quyền.";
+    container.appendChild(emptyState);
+    return;
+  }
+
+  const wrapper = document.createElement("div");
+  wrapper.className = "table-scroll";
+  const table = document.createElement("table");
+  table.className = "teacher-account-table";
+  const head = document.createElement("thead");
+  const headingRow = document.createElement("tr");
+  ["Giáo viên", "Tên đăng nhập", "Vai trò", "Trạng thái", "Thao tác"].forEach((label) => {
+    const cell = document.createElement("th");
+    cell.scope = "col";
+    cell.textContent = label;
+    headingRow.appendChild(cell);
+  });
+  head.appendChild(headingRow);
+  const body = document.createElement("tbody");
+
+  danhSachTaiKhoanGiaoVien
+    .slice()
+    .sort((a, b) => a.username.localeCompare(b.username))
+    .forEach((account) => {
+      const row = document.createElement("tr");
+      [
+        account.name,
+        account.username,
+        account.role === "admin" ? "Quản trị viên" : "Giáo viên",
+        account.active ? "Đang hoạt động" : "Đã khóa"
+      ].forEach((value) => {
+        const cell = document.createElement("td");
+        cell.textContent = value;
+        row.appendChild(cell);
+      });
+
+      const actions = document.createElement("td");
+      const actionGroup = document.createElement("div");
+      actionGroup.className = "account-row-actions";
+      const laTaiKhoanHienTai = account.username === taiKhoanDangNhap.username;
+      const editButton = document.createElement("button");
+      editButton.type = "button";
+      editButton.className = "btn-edit";
+      editButton.textContent = "Sửa";
+      editButton.addEventListener("click", () => batDauSuaTaiKhoanGiaoVien(account));
+      actionGroup.appendChild(editButton);
+
+      if (!laTaiKhoanHienTai) {
+        const activeButton = document.createElement("button");
+        activeButton.type = "button";
+        activeButton.className = account.active ? "btn-secondary" : "btn-success";
+        activeButton.textContent = account.active ? "Khóa" : "Mở khóa";
+        activeButton.addEventListener("click", () => doiTrangThaiTaiKhoanGiaoVien(account));
+        actionGroup.appendChild(activeButton);
+
+        const deleteButton = document.createElement("button");
+        deleteButton.type = "button";
+        deleteButton.className = "btn-delete";
+        deleteButton.textContent = "Xóa";
+        deleteButton.addEventListener("click", () => xoaTaiKhoanGiaoVien(account));
+        actionGroup.appendChild(deleteButton);
+      }
+
+      actions.appendChild(actionGroup);
+      row.appendChild(actions);
+      body.appendChild(row);
+    });
+
+  table.append(head, body);
+  wrapper.appendChild(table);
+  container.appendChild(wrapper);
+}
+
+async function taiDanhSachTaiKhoanGiaoVien() {
+  thongBaoTaiKhoanGiaoVien("Đang tải danh sách tài khoản...");
+  try {
+    const result = await postAuthenticatedApi("listTeacherAccounts");
+    danhSachTaiKhoanGiaoVien = result.accounts;
+    hienThiDanhSachTaiKhoanGiaoVien();
+    thongBaoTaiKhoanGiaoVien(`Có ${danhSachTaiKhoanGiaoVien.length} tài khoản được cấp quyền.`);
+  } catch (error) {
+    console.error("Không tải được tài khoản giáo viên:", error);
+    thongBaoTaiKhoanGiaoVien(error.message, true);
+  }
+}
+
+async function luuTaiKhoanGiaoVien(event) {
+  event.preventDefault();
+  const username = document.getElementById("tenDangNhapForm").value.trim().toLowerCase();
+  const name = document.getElementById("tenTaiKhoanForm").value.trim();
+  const role = document.getElementById("vaiTroTaiKhoanForm").value;
+  const password = document.getElementById("matKhauTaiKhoanForm").value;
+  if (!username || !name || (!tenDangNhapTaiKhoanDangSua && !password)) {
+    thongBaoTaiKhoanGiaoVien("Vui lòng nhập tên đăng nhập, tên hiển thị và mật khẩu.", true);
+    return;
+  }
+
+  const isChangingOwnPassword = Boolean(
+    password
+    && taiKhoanDangNhap
+    && username === taiKhoanDangNhap.username
+  );
+  try {
+    const payload = { username, name, role };
+    if (password) payload.password = password;
+    const result = await postAuthenticatedApi("saveTeacherAccount", payload);
+    if (result.account.username === taiKhoanDangNhap.username) {
+      const previousName = tenGiaoVienHienTai;
+      taiKhoanDangNhap.name = result.account.name;
+      tenGiaoVienHienTai = result.account.name;
+      if (previousName !== result.account.name) {
+        chuyenKhoDuLieuTheoTenTaiKhoan(result.account.previousNames, result.account.name);
+      }
+      document.getElementById("tenTaiKhoanDangNhap").textContent = result.account.name;
+      document.getElementById("giaoVienDangChon").textContent = result.account.name;
+    }
+    huySuaTaiKhoanGiaoVien();
+    if (isChangingOwnPassword) {
+      dangXuatGiaoVien();
+      hienThiTrangThaiDangNhap("Mật khẩu đã đổi. Hãy đăng nhập lại bằng mật khẩu mới.");
+      return;
+    }
+    await taiDanhSachTaiKhoanGiaoVien();
+    thongBaoTaiKhoanGiaoVien(`Đã lưu tài khoản ${result.account.username}.`);
+  } catch (error) {
+    console.error("Không thể lưu tài khoản giáo viên:", error);
+    thongBaoTaiKhoanGiaoVien(error.message, true);
+  } finally {
+    document.getElementById("matKhauTaiKhoanForm").value = "";
+  }
+}
+
+async function doiTrangThaiTaiKhoanGiaoVien(account) {
+  const actionText = account.active ? "khóa" : "mở khóa";
+  if (!confirm(`Bạn có chắc muốn ${actionText} tài khoản ${account.username}?`)) return;
+  try {
+    await postAuthenticatedApi("setTeacherAccountActive", {
+      username: account.username,
+      active: !account.active
+    });
+    await taiDanhSachTaiKhoanGiaoVien();
+  } catch (error) {
+    console.error("Không thể đổi trạng thái tài khoản:", error);
+    thongBaoTaiKhoanGiaoVien(error.message, true);
+  }
+}
+
+async function xoaTaiKhoanGiaoVien(account) {
+  if (!confirm(`Xóa tài khoản ${account.username} khỏi ứng dụng?`)) return;
+  try {
+    await postAuthenticatedApi("deleteTeacherAccount", { username: account.username });
+    if (tenDangNhapTaiKhoanDangSua === account.username) huySuaTaiKhoanGiaoVien();
+    await taiDanhSachTaiKhoanGiaoVien();
+  } catch (error) {
+    console.error("Không thể xóa quyền truy cập tài khoản:", error);
+    thongBaoTaiKhoanGiaoVien(error.message, true);
+  }
 }
 
 function chuanHoaTimKiem(giaTri) {
@@ -189,18 +509,6 @@ function thongBaoBanNhap(noiDung, laLoi = false) {
   thongBao.classList.toggle("error", laLoi);
 }
 
-function capNhatGoiYGiaoVien() {
-  const danhSachGoiY = document.getElementById("goiYGiaoVien");
-  if (!danhSachGoiY) return;
-  const danhSach = docDanhSachHoSoGiaoVien();
-  danhSachGoiY.innerHTML = "";
-  danhSach.forEach((ten) => {
-    const option = document.createElement("option");
-    option.value = ten;
-    danhSachGoiY.appendChild(option);
-  });
-}
-
 function datLaiFormBaiHoc() {
   document.getElementById("monHoc").value = "";
   document.getElementById("chuDe").value = "";
@@ -219,54 +527,6 @@ function capNhatTrangThaiSuaBaiHoc() {
   const nutHuy = document.getElementById("btnHuySuaBaiHoc");
   if (nutLuu) nutLuu.textContent = idBaiHocDangSua ? "Cập nhật bài đã đăng" : "Lưu bài vào kho của tôi";
   if (nutHuy) nutHuy.style.display = idBaiHocDangSua ? "inline-block" : "none";
-}
-
-function chonHoSoGiaoVien() {
-  let tenGiaoVien = document.getElementById("tenGiaoVien").value.trim();
-  const thongBao = document.getElementById("trangThaiHoSoGiaoVien");
-  if (!tenGiaoVien) {
-    if (thongBao) {
-      thongBao.textContent = "Vui lòng nhập tên giáo viên.";
-      thongBao.classList.add("error");
-    }
-    document.getElementById("tenGiaoVien").focus();
-    return;
-  }
-
-  if (tenGiaoVienHienTai) luuBanNhap();
-  try {
-    const danhSach = docDanhSachHoSoGiaoVien();
-    const tenDaCo = danhSach.find((ten) => ten.toLowerCase() === tenGiaoVien.toLowerCase());
-    if (tenDaCo) {
-      tenGiaoVien = tenDaCo;
-    } else {
-      danhSach.push(tenGiaoVien);
-    }
-    localStorage.setItem(KHOA_DANH_SACH_GIAO_VIEN, JSON.stringify({ version: 1, names: danhSach }));
-    capNhatGoiYGiaoVien();
-  } catch (error) {
-    console.error("Không thể mở hồ sơ giáo viên:", error);
-    if (thongBao) {
-      thongBao.textContent = "Không thể lưu hồ sơ trên trình duyệt này.";
-      thongBao.classList.add("error");
-    }
-    return;
-  }
-
-  tenGiaoVienHienTai = tenGiaoVien;
-  document.getElementById("tenGiaoVien").value = tenGiaoVien;
-  document.getElementById("giaoVienDangChon").textContent = tenGiaoVien;
-  document.getElementById("teacherWorkspace").hidden = false;
-  document.getElementById("dieuHuongGiaoVien").hidden = false;
-  if (thongBao) {
-    thongBao.textContent = `Đang dùng kho bài của ${tenGiaoVien}.`;
-    thongBao.classList.remove("error");
-  }
-  document.getElementById("timKiemBaiHocAdmin").value = "";
-
-  datLaiFormBaiHoc();
-  khoiPhucBanNhap();
-  taiDanhSachBaiHocAdmin();
 }
 
 function layDuLieuBanNhap() {
@@ -860,7 +1120,7 @@ function hienThiDanhSachCauHoiTam() {
 
 function luuBaiHoc() {
   if (!tenGiaoVienHienTai) {
-    return alert("Vui lòng mở hồ sơ giáo viên trước khi lưu bài.");
+    return alert("Vui lòng đăng nhập bằng tài khoản giáo viên trước khi lưu bài.");
   }
 
   const monHoc = document.getElementById("monHoc").value.trim();
@@ -930,6 +1190,7 @@ function luuBaiHoc() {
     method: "POST",
     body: JSON.stringify({
       action: "saveLesson",
+      sessionToken: taiKhoanDangNhap && taiKhoanDangNhap.sessionToken,
       lesson: baiMoi,
       row: [
         baiMoi.id,
@@ -1011,7 +1272,10 @@ function taiDanhSachBaiHocAdmin() {
         const bai = row.slice();
         bai[5] = bai[5] || "Chưa phân loại";
         bai[6] = bai[6] || "Dữ liệu chung";
-        bai[7] = "shared";
+        bai[7] = taiKhoanDangNhap
+          && String(bai[9] || "").trim().toLowerCase() === taiKhoanDangNhap.username
+          ? "owned"
+          : "shared";
         return bai;
       });
       duLieuBaiHocAdmin = loaiBoBaiHocTrungLap(baiHocCuaGiaoVien.concat(baiHocDungChung));
@@ -1041,7 +1305,7 @@ function taiDanhSachBaiHocAdmin() {
 
 function suaBaiHoc(idBai) {
   if (!tenGiaoVienHienTai) {
-    return alert("Vui lòng mở hồ sơ giáo viên trước khi sửa bài.");
+    return alert("Vui lòng đăng nhập bằng tài khoản giáo viên trước khi sửa bài.");
   }
 
   const id = String(idBai);
@@ -1063,13 +1327,40 @@ function suaBaiHoc(idBai) {
   try {
     baiCanSua = docKhoBaiGiaoVien(tenGiaoVienHienTai)
       .find((bai) => String(bai.id) === id);
+    if (!baiCanSua) {
+      const baiChung = duLieuBaiHocAdmin.find((row) => (
+        String(row[0]) === id
+        && row[7] === "owned"
+        && taiKhoanDangNhap
+        && String(row[9] || "").trim().toLowerCase() === taiKhoanDangNhap.username
+      ));
+      if (baiChung) {
+        const cauHoi = JSON.parse(baiChung[3] || "[]");
+        if (!Array.isArray(cauHoi) || !cauHoi.every(laCauHoiHopLe)) {
+          throw new Error("Dữ liệu câu hỏi của bài đã đăng không hợp lệ");
+        }
+        baiCanSua = {
+          id: String(baiChung[0]),
+          tieuDe: String(baiChung[1] || ""),
+          tomTat: String(baiChung[2] || ""),
+          cauHoi,
+          chuDe: String(baiChung[4] || "Chủ đề chung"),
+          monHoc: String(baiChung[5] || "Chưa phân loại"),
+          giaoVien: tenGiaoVienHienTai,
+          ngayTao: new Date().toISOString()
+        };
+        const danhSachBai = docKhoBaiGiaoVien(tenGiaoVienHienTai);
+        danhSachBai.push(baiCanSua);
+        luuKhoBaiGiaoVien(tenGiaoVienHienTai, danhSachBai);
+      }
+    }
   } catch (error) {
     console.error("Không thể đọc bài học cần sửa:", error);
     alert("Không thể mở bài học trong kho của giáo viên hiện tại.");
     return;
   }
   if (!baiCanSua) {
-    alert("Không tìm thấy bài học trong kho của giáo viên hiện tại.");
+    alert("Không tìm thấy bài học trong kho của tài khoản đang đăng nhập.");
     return;
   }
 
@@ -1162,7 +1453,7 @@ function locDanhSachBaiHocAdmin() {
     details.append(subjectTag, title, meta);
     const actions = document.createElement("div");
     actions.className = "preview-actions";
-    if ((row[7] || "local") === "local") {
+    if ((row[7] || "local") === "local" || row[7] === "owned") {
       const editButton = document.createElement("button");
       editButton.type = "button";
       editButton.className = "btn-edit";
@@ -1170,14 +1461,20 @@ function locDanhSachBaiHocAdmin() {
       editButton.addEventListener("click", () => suaBaiHoc(idBai));
       actions.appendChild(editButton);
     }
-    const deleteButton = document.createElement("button");
-    deleteButton.type = "button";
-    deleteButton.className = "btn-delete";
-    deleteButton.textContent = "Xóa bài";
-    deleteButton.addEventListener("click", () => {
-      xoaBaiHoc(idBai, encodeURIComponent(tenBai), row[7] || "local");
-    });
-    actions.appendChild(deleteButton);
+    if (
+      (row[7] || "local") === "local"
+      || row[7] === "owned"
+      || (taiKhoanDangNhap && taiKhoanDangNhap.role === "admin")
+    ) {
+      const deleteButton = document.createElement("button");
+      deleteButton.type = "button";
+      deleteButton.className = "btn-delete";
+      deleteButton.textContent = "Xóa bài";
+      deleteButton.addEventListener("click", () => {
+        xoaBaiHoc(idBai, encodeURIComponent(tenBai), row[7] || "local");
+      });
+      actions.appendChild(deleteButton);
+    }
 
     card.append(details, actions);
     return card;
@@ -1185,42 +1482,35 @@ function locDanhSachBaiHocAdmin() {
   vungDS.replaceChildren(...cards);
 }
 
-function xoaBaiHoc(idBai, tenBaiMaHoa, loaiKho = "local") {
+async function xoaBaiHoc(idBai, tenBaiMaHoa, loaiKho = "local") {
   const tenBai = decodeURIComponent(tenBaiMaHoa);
   if (!confirm(`Bạn có chắc muốn xóa vĩnh viễn bài học:\n"${tenBai}"?`)) return;
 
-  if (loaiKho === "shared") {
-    fetch(SCRIPT_URL, {
-      method: "POST",
-      body: JSON.stringify({ action: "deleteLesson", id: String(idBai) })
-    })
-      .then((res) => {
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        return res.text();
-      })
-      .then((result) => {
-        if (result.includes("Deleted")) {
-          alert("Đã xóa bài dùng chung.");
-          taiDanhSachBaiHocAdmin();
-        } else {
-          alert(`Không thể xóa bài dùng chung: ${result}`);
-        }
-      })
-      .catch((error) => {
-        console.error("Không thể xóa bài dùng chung:", error);
-        alert("Không thể xóa bài dùng chung. Vui lòng kiểm tra kết nối.");
-      });
-    return;
-  }
-
   try {
+    const response = await fetch(SCRIPT_URL, {
+      method: "POST",
+      body: JSON.stringify({
+        action: "deleteLesson",
+        id: String(idBai),
+        sessionToken: taiKhoanDangNhap && taiKhoanDangNhap.sessionToken
+      })
+    });
+    const result = (await response.text()).trim();
+    if (!response.ok || result.startsWith("Error:")) {
+      throw new Error(result.replace(/^Error:\s*/, "") || `HTTP ${response.status}`);
+    }
+    if (result !== "Deleted" && result !== "Not found") {
+      throw new Error("Máy chủ trả về kết quả xóa không hợp lệ");
+    }
+    if (result === "Not found" && loaiKho !== "local") {
+      throw new Error("Không tìm thấy bài học dùng chung để xóa");
+    }
+
     const danhSachBai = docKhoBaiGiaoVien(tenGiaoVienHienTai);
     const danhSachMoi = danhSachBai.filter((bai) => bai.id !== String(idBai));
-    if (danhSachMoi.length === danhSachBai.length) {
-      alert("Không tìm thấy bài trong kho của giáo viên hiện tại.");
-      return;
+    if (danhSachMoi.length !== danhSachBai.length) {
+      luuKhoBaiGiaoVien(tenGiaoVienHienTai, danhSachMoi);
     }
-    luuKhoBaiGiaoVien(tenGiaoVienHienTai, danhSachMoi);
     if (idBaiHocDangSua === String(idBai)) {
       let daXoaBanNhap = true;
       try {
@@ -1234,46 +1524,38 @@ function xoaBaiHoc(idBai, tenBaiMaHoa, loaiKho = "local") {
         ? "Bài đang sửa đã bị xóa khỏi kho."
         : "Bài đã xóa nhưng không thể xóa bản nháp trên trình duyệt này.", !daXoaBanNhap);
     }
+    alert(result === "Deleted" ? "Đã xóa bài học." : "Đã xóa bài lưu trên thiết bị này.");
     taiDanhSachBaiHocAdmin();
   } catch (error) {
-    console.error("Không thể xóa bài khỏi kho giáo viên:", error);
-    alert("Không thể xóa bài trên trình duyệt này.");
+    console.error("Không thể xóa bài học:", error);
+    alert(`Không thể xóa bài học: ${error.message}`);
   }
 }
 
-function xuatExcel() {
-  fetch(`${SCRIPT_URL}?action=getResults`)
-    .then((res) => {
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      return res.json();
-    })
-    .then((data) => {
-      if (typeof XLSX === "undefined") throw new Error("Thư viện xuất Excel chưa tải");
-      if (!Array.isArray(data)) {
-        const cacKhoaDuLieu = ["data", "results", "ketQua", "ketQuaHocSinh"];
-        const khoaDuLieu = cacKhoaDuLieu.find((key) => Array.isArray(data && data[key]));
-        if (!khoaDuLieu) throw new Error("Dữ liệu kết quả không hợp lệ");
-        data = data[khoaDuLieu];
-      }
-      if (data.length === 0) {
-        alert("Chưa có kết quả học tập để xuất.");
-        return;
-      }
+async function xuatExcel() {
+  try {
+    const result = await postAuthenticatedApi("getResults");
+    const data = result.data;
+    if (typeof XLSX === "undefined") throw new Error("Thư viện xuất Excel chưa tải");
+    if (!Array.isArray(data)) throw new Error("Dữ liệu kết quả không hợp lệ");
+    if (data.length === 0) {
+      alert("Chưa có kết quả học tập để xuất.");
+      return;
+    }
 
-      const ws = Array.isArray(data[0])
-        ? XLSX.utils.aoa_to_sheet(data)
-        : data[0] && typeof data[0] === "object"
-          ? XLSX.utils.json_to_sheet(data)
-          : null;
-      if (!ws) throw new Error("Định dạng dữ liệu kết quả không hợp lệ");
-      const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, "KetQuaHocSinh");
-      XLSX.writeFile(wb, "KetQua_TracNghiem.xlsx");
-    })
-    .catch((error) => {
-      console.error("Không thể xuất kết quả:", error);
-      alert("Không thể tải kết quả. Vui lòng kiểm tra kết nối rồi thử lại.");
-    });
+    const ws = Array.isArray(data[0])
+      ? XLSX.utils.aoa_to_sheet(data)
+      : data[0] && typeof data[0] === "object"
+        ? XLSX.utils.json_to_sheet(data)
+        : null;
+    if (!ws) throw new Error("Định dạng dữ liệu kết quả không hợp lệ");
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "KetQuaHocSinh");
+    XLSX.writeFile(wb, "KetQua_TracNghiem.xlsx");
+  } catch (error) {
+    console.error("Không thể xuất kết quả:", error);
+    alert(`Không thể tải kết quả: ${error.message}`);
+  }
 }
 
 // --- PHẦN HỌC SINH ---
@@ -1461,9 +1743,11 @@ function luuTienDoBaiHoc(baiHoc, cauHoi) {
 function capNhatTienDo(luuTienDo = true) {
   const thanhThongKe = document.getElementById("thanhThongKe");
   const soCauDaLamEl = document.getElementById("soCauDaLam");
+  const thanhTienDoBai = document.getElementById("thanhTienDoBai");
+  const vungTienDoBai = document.getElementById("vungTienDoBai");
   const idx = document.getElementById("chonBaiHoc")?.value;
 
-  if (!thanhThongKe || !soCauDaLamEl || idx === "" || !duLieuBaiHoc[idx]) {
+  if (!thanhThongKe || !soCauDaLamEl || !thanhTienDoBai || !vungTienDoBai || idx === "" || !duLieuBaiHoc[idx]) {
     if (thanhThongKe) thanhThongKe.style.display = "none";
     return;
   }
@@ -1489,6 +1773,9 @@ function capNhatTienDo(luuTienDo = true) {
 
   thanhThongKe.style.display = "flex";
   soCauDaLamEl.innerText = `${daLam}/${cauHoi.length}`;
+  thanhTienDoBai.setAttribute("aria-valuemax", String(cauHoi.length));
+  thanhTienDoBai.setAttribute("aria-valuenow", String(daLam));
+  vungTienDoBai.style.width = `${cauHoi.length ? (daLam / cauHoi.length) * 100 : 0}%`;
   if (luuTienDo) luuTienDoBaiHoc(baiHoc, cauHoi);
 }
 
@@ -1953,19 +2240,11 @@ if (document.getElementById("danhSachCauHoiDaThem")) {
   hienThiDanhSachCauHoiTam();
 }
 if (document.getElementById("danhSachBaiHocAdmin")) {
-  if (kiemTraQuyenAdmin()) {
-    try {
-      capNhatGoiYGiaoVien();
-    } catch (error) {
-      console.error("Không thể đọc danh sách hồ sơ giáo viên:", error);
-      const thongBao = document.getElementById("trangThaiHoSoGiaoVien");
-      if (thongBao) {
-        thongBao.textContent = "Không đọc được danh sách hồ sơ đã lưu.";
-        thongBao.classList.add("error");
-      }
-    }
-    const formBaiHoc = document.getElementById("soanBai");
-    formBaiHoc.addEventListener("input", luuBanNhap);
-    formBaiHoc.addEventListener("change", luuBanNhap);
-  }
+  const formBaiHoc = document.getElementById("soanBai");
+  formBaiHoc.addEventListener("input", luuBanNhap);
+  formBaiHoc.addEventListener("change", luuBanNhap);
+  document.getElementById("teacherLoginForm").addEventListener("submit", xuLyDangNhapGiaoVien);
+  document.getElementById("teacherAccountForm").addEventListener("submit", luuTaiKhoanGiaoVien);
+  document.getElementById("btnHuySuaTaiKhoan").addEventListener("click", huySuaTaiKhoanGiaoVien);
+  hienThiTrangThaiDangNhap("Đăng nhập bằng tài khoản do quản trị viên cấp.");
 }

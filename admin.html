@@ -8,7 +8,7 @@
   <!-- Thư viện SheetJS xuất file Excel -->
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 </head>
-<body class="teacher-page" style="display: none;">
+<body class="teacher-page">
   <header class="teacher-header">
     <div class="container teacher-header-inner">
       <div>
@@ -21,15 +21,28 @@
   </header>
 
   <section class="container card teacher-profile-card" id="hoSoGiaoVien">
-    <h2>Chọn hồ sơ giáo viên</h2>
-    <p>Nhập tên để mở kho bài riêng trên trình duyệt này.</p>
-    <label for="tenGiaoVien"><strong>Tên giáo viên:</strong></label>
-    <div class="teacher-profile-controls">
-      <input type="text" id="tenGiaoVien" list="goiYGiaoVien" maxlength="100" placeholder="Ví dụ: Nguyễn Thị An" autocomplete="off">
-      <datalist id="goiYGiaoVien"></datalist>
-      <button type="button" class="btn-primary" onclick="chonHoSoGiaoVien()">Mở kho bài</button>
+    <h2>Đăng nhập giáo viên</h2>
+    <p>Dùng tên đăng nhập và mật khẩu do quản trị viên cấp.</p>
+    <form id="teacherLoginForm" class="teacher-login-form">
+      <div class="input-group">
+        <label for="tenDangNhap">Tên đăng nhập</label>
+        <input type="text" id="tenDangNhap" maxlength="30" autocomplete="username" required>
+      </div>
+      <div class="input-group">
+        <label for="matKhauDangNhap">Mật khẩu</label>
+        <input type="password" id="matKhauDangNhap" minlength="12" maxlength="128" autocomplete="current-password" required>
+      </div>
+      <button type="submit" class="btn-primary">Đăng nhập</button>
+    </form>
+    <div id="taiKhoanGiaoVienDangNhap" class="signed-in-account" hidden>
+      <div>
+        <strong id="tenTaiKhoanDangNhap"></strong>
+        <span id="tenDangNhapDangNhap" class="account-email"></span>
+        <span id="vaiTroTaiKhoanDangNhap" class="account-role"></span>
+      </div>
+      <button type="button" class="btn-secondary" onclick="dangXuatGiaoVien()">Đăng xuất</button>
     </div>
-    <p class="teacher-data-note">Tên hồ sơ chỉ dùng để phân loại bài, không phải tài khoản đăng nhập.</p>
+    <p class="teacher-data-note">Tài khoản này chỉ dùng cho trang học tập; không cần tài khoản Google Workspace.</p>
     <p id="trangThaiHoSoGiaoVien" class="inline-status" role="status" aria-live="polite"></p>
   </section>
 
@@ -37,7 +50,8 @@
     <div class="container">
       <a href="#soanBai">Soạn bài</a>
       <a href="#quanLyBaiHoc">Bài đã đăng</a>
-      <a href="#ketQuaHocTap">Kết quả học tập</a>
+      <a id="linkKetQuaHocTap" href="#ketQuaHocTap" hidden>Kết quả học tập</a>
+      <a id="linkQuanLyTaiKhoan" href="#quanLyTaiKhoan" hidden>Quản lý tài khoản</a>
     </div>
   </nav>
 
@@ -50,6 +64,43 @@
         <button type="button" class="btn-secondary" onclick="xoaBanNhap()">Xóa bản nháp</button>
       </div>
     </div>
+
+    <section class="card teacher-account-panel" id="quanLyTaiKhoan" hidden>
+      <h3>Quản lý tài khoản giáo viên</h3>
+      <p class="teacher-data-note">Tạo tên đăng nhập và mật khẩu cho giáo viên, cập nhật vai trò hoặc khóa quyền truy cập. Để trống mật khẩu khi sửa nếu không muốn đổi.</p>
+      <form id="teacherAccountForm">
+        <div class="grid-2">
+          <div class="input-group">
+            <label for="tenDangNhapForm">Tên đăng nhập</label>
+            <input type="text" id="tenDangNhapForm" minlength="3" maxlength="30" pattern="[A-Za-z0-9][A-Za-z0-9._\-]{2,29}" autocomplete="off" required>
+          </div>
+          <div class="input-group">
+            <label for="tenTaiKhoanForm">Tên hiển thị</label>
+            <input type="text" id="tenTaiKhoanForm" maxlength="100" required>
+          </div>
+        </div>
+        <div class="account-form-actions">
+          <div class="input-group">
+            <label for="vaiTroTaiKhoanForm">Vai trò</label>
+            <select id="vaiTroTaiKhoanForm">
+              <option value="teacher">Giáo viên</option>
+              <option value="admin">Quản trị viên</option>
+            </select>
+          </div>
+          <div class="input-group">
+            <label for="matKhauTaiKhoanForm">Mật khẩu ban đầu / mật khẩu mới</label>
+            <input type="password" id="matKhauTaiKhoanForm" minlength="12" maxlength="128" autocomplete="new-password" required>
+            <small id="goiYMatKhauTaiKhoan">Ít nhất 12 ký tự; khi sửa, để trống nếu không đổi.</small>
+          </div>
+          <div>
+            <button type="submit" class="btn-primary" id="btnLuuTaiKhoan">Tạo tài khoản</button>
+            <button type="button" class="btn-secondary" id="btnHuySuaTaiKhoan" hidden>Hủy sửa</button>
+          </div>
+        </div>
+      </form>
+      <p id="trangThaiTaiKhoanGiaoVien" class="inline-status" role="status" aria-live="polite"></p>
+      <div id="danhSachTaiKhoanGiaoVien" class="teacher-account-list"></div>
+    </section>
     
     <section class="card" id="soanBai">
       <h3>1. Đăng bài học & Soạn câu hỏi</h3>
@@ -227,14 +278,14 @@
 
     <section class="card" id="quanLyBaiHoc">
       <h3>2. Quản lý bài học đã đăng</h3>
-      <p class="inline-status">Bài trong kho riêng có thể sửa và xóa. Bài dùng chung chỉ hỗ trợ xóa.</p>
+      <p class="inline-status">Bài của bạn có thể sửa và xóa. Bài của giáo viên khác chỉ quản trị viên mới được xóa.</p>
       <label for="timKiemBaiHocAdmin"><strong>Tìm bài học:</strong></label>
       <input type="search" id="timKiemBaiHocAdmin" placeholder="Nhập tên bài hoặc chủ đề" oninput="locDanhSachBaiHocAdmin()">
       <p id="trangThaiBaiHocAdmin" class="inline-status" role="status" aria-live="polite">Đang tải danh sách bài học...</p>
       <div id="danhSachBaiHocAdmin"></div>
     </section>
 
-    <section class="card" id="ketQuaHocTap">
+    <section class="card" id="ketQuaHocTap" hidden>
       <h3>3. Xuất kết quả làm bài của học sinh</h3>
       <button type="button" class="btn-success" onclick="xuatExcel()">Tải file Excel kết quả (.xlsx)</button>
     </section>

@@ -17,9 +17,22 @@
       </div>
       <div class="header-right-group">
         <div class="stats-bar" id="thanhThongKe" style="display:none;">
-          <div class="stat-pill">
-            <span class="stat-label">Đã làm</span>
-            <strong id="soCauDaLam">0/0</strong>
+          <div class="stat-pill quiz-progress">
+            <div class="quiz-progress-label">
+              <span class="stat-label">Đã làm</span>
+              <strong id="soCauDaLam">0/0</strong>
+            </div>
+            <div
+              class="quiz-progress-track"
+              id="thanhTienDoBai"
+              role="progressbar"
+              aria-label="Tiến độ hoàn thành bài"
+              aria-valuemin="0"
+              aria-valuemax="0"
+              aria-valuenow="0"
+            >
+              <span id="vungTienDoBai"></span>
+            </div>
           </div>
         </div>
         <a id="linkOnTap" class="btn-admin-link button-link" href="index.html">Quay lại ôn tập</a>

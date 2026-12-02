@@ -1,6 +1,8 @@
 body {
-  font-family: Arial, sans-serif;
+  font-family: "Segoe UI", Arial, sans-serif;
   background: #f4f6f9;
+  color: #1e293b;
+  line-height: 1.5;
   margin: 0;
   padding: 20px;
 }
@@ -27,6 +29,17 @@ select {
   border: 1px solid #ccc;
   border-radius: 4px;
   box-sizing: border-box;
+  color: inherit;
+  font: inherit;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible,
+[contenteditable="true"]:focus-visible {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
 }
 
 button {
@@ -36,6 +49,11 @@ button {
   cursor: pointer;
   font-weight: bold;
   margin-top: 10px;
+  transition: filter 0.15s ease, box-shadow 0.15s ease;
+}
+
+button:hover:not(:disabled) {
+  filter: brightness(0.95);
 }
 
 button:focus-visible,
@@ -69,7 +87,7 @@ button:disabled {
 }
 
 .btn-primary {
-  background: #007bff;
+  background: #1d4ed8;
   color: white;
 }
 
@@ -262,13 +280,13 @@ button:disabled {
 
 /* Giao diện nâng cấp cho trang học sinh */
 .student-page {
-  background: #f0f4f8;
+  background: linear-gradient(180deg, #eaf2ff 0, #f8fafc 260px, #f0f4f8 100%);
   color: #1e293b;
   padding: 0 0 40px 0;
 }
 
 .teacher-page {
-  background: #f0f4f8;
+  background: linear-gradient(180deg, #eaf2ff 0, #f8fafc 260px, #f0f4f8 100%);
   color: #1e293b;
   padding: 0 0 40px;
 }
@@ -357,6 +375,56 @@ button:disabled {
   color: #475569;
 }
 
+.teacher-login-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+  align-items: end;
+  gap: 12px;
+  max-width: 760px;
+}
+
+.teacher-login-form[hidden] {
+  display: none !important;
+}
+
+.teacher-login-form button {
+  margin: 0;
+  white-space: nowrap;
+}
+
+.signed-in-account {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 14px;
+  border: 1px solid #bfdbfe;
+  border-radius: 10px;
+  background: #eff6ff;
+}
+
+.signed-in-account > div {
+  min-width: 0;
+}
+
+.account-email,
+.account-role {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.account-email {
+  color: #475569;
+  font-size: 14px;
+}
+
+.account-role {
+  margin-top: 4px;
+  color: #1d4ed8;
+  font-size: 12px;
+  font-weight: 700;
+}
+
 .teacher-profile-controls {
   display: flex;
   align-items: center;
@@ -409,6 +477,78 @@ button:disabled {
 .teacher-data-note {
   color: #1e3a8a;
   font-size: 14px;
+}
+
+.account-form-actions {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.account-form-actions > .input-group {
+  flex: 1 1 220px;
+}
+
+.teacher-account-panel small {
+  display: block;
+  margin-top: 6px;
+  color: #64748b;
+  font-size: 13px;
+}
+
+.account-form-actions > div:last-child {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.account-form-actions button {
+  margin: 0;
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+.teacher-account-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.teacher-account-table th,
+.teacher-account-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid #e2e8f0;
+  text-align: left;
+  vertical-align: middle;
+}
+
+.teacher-account-table th {
+  background: #f8fafc;
+  color: #334155;
+  font-size: 13px;
+}
+
+.teacher-account-table td {
+  overflow-wrap: anywhere;
+}
+
+.account-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 180px;
+}
+
+.account-row-actions button {
+  margin: 0;
+}
+
+.account-self-label {
+  color: #64748b;
+  font-size: 13px;
+  white-space: nowrap;
 }
 
 .hero-header {
@@ -483,6 +623,36 @@ button:disabled {
 
 .stat-pill strong {
   font-size: 20px;
+}
+
+.quiz-progress {
+  min-width: 180px;
+  padding: 8px 12px;
+  text-align: left;
+}
+
+.quiz-progress-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.quiz-progress-track {
+  height: 6px;
+  margin-top: 7px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.28);
+}
+
+.quiz-progress-track span {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: inherit;
+  background: #fff;
+  transition: width 0.18s ease;
 }
 
 .main-content {
@@ -759,6 +929,29 @@ button:disabled {
   .rubric-row {
     grid-template-columns: 1fr;
   }
+
+  .signed-in-account,
+  .account-form-actions,
+  .teacher-login-form {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .teacher-login-form {
+    display: flex;
+  }
+
+  .teacher-account-table {
+    min-width: 680px;
+  }
+
+  .tf-choice-row {
+    flex-wrap: wrap;
+  }
+
+  .tf-choice {
+    flex: 1 1 90px;
+  }
 }
 
 .q-title {
@@ -901,6 +1094,18 @@ button:disabled {
     padding: 10px;
   }
 
+  .header-right-group {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .stats-bar,
+  .quiz-progress {
+    box-sizing: border-box;
+    width: 100%;
+  }
+
   .hero-header h1 {
     font-size: 22px;
   }
@@ -935,6 +1140,10 @@ button:disabled {
 
   .teacher-profile-label {
     white-space: normal;
+  }
+
+  .quiz-progress {
+    min-width: 0;
   }
 }
 

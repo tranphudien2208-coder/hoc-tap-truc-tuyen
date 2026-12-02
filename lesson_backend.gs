@@ -1,5 +1,34 @@
 const LESSONS_SHEET = "Lessons";
 const QUIZ_RESULTS_SHEET = "QuizResults";
+const TEACHER_ACCOUNTS_SHEET = "TeacherAccounts";
+const LESSON_HEADERS = [
+  "ID",
+  "TieuDe",
+  "TomTat",
+  "CauHoiJSON",
+  "ChuDe",
+  "MonHoc",
+  "GiaoVien",
+  "NgayTao",
+  "NgayCapNhat",
+  "GiaoVienTaiKhoan"
+];
+const TEACHER_ACCOUNT_HEADERS = [
+  "TenDangNhap",
+  "TenHienThi",
+  "VaiTro",
+  "TrangThai",
+  "NgayTao",
+  "NgayCapNhat",
+  "TenCuJSON",
+  "MatKhauSalt",
+  "MatKhauHash",
+  "EmailCu",
+  "PhienBanPhien",
+  "MaTaiKhoan"
+];
+const PASSWORD_HASH_ITERATIONS = 100000;
+const SESSION_LIFETIME_SECONDS = 8 * 60 * 60;
 
 function doGet(e) {
   try {
@@ -10,41 +39,114 @@ function doGet(e) {
     }
 
     if (action === "getResults") {
-      return jsonOutput(getResultRows());
+      throw new Error("Cần đăng nhập quản trị viên để xem kết quả học tập");
     }
 
     return jsonOutput({ error: "Hành động không hợp lệ" });
   } catch (error) {
-    return jsonOutput({ error: error && error.message ? error.message : "Không thể xử lý yêu cầu" });
+    return jsonOutput({
+      success: false,
+      error: error && error.message ? error.message : "Không thể xử lý yêu cầu"
+    });
   }
 }
 
 function doPost(e) {
-  const lock = LockService.getScriptLock();
-
+  let request = {};
   try {
-    lock.waitLock(10000);
-    const request = JSON.parse(e && e.postData && e.postData.contents ? e.postData.contents : "{}");
+    request = JSON.parse(e && e.postData && e.postData.contents ? e.postData.contents : "{}");
+
+    if (request.action === "login") {
+      const login = loginTeacher(request.username, request.password);
+      const user = login.user;
+      if (user.role === "admin") withScriptLock(migrateLegacyLessonOwners);
+      return jsonOutput({ success: true, user, sessionToken: login.sessionToken });
+    }
+
+    if (request.action === "listTeacherAccounts") {
+      const user = authenticateSession(request.sessionToken);
+      requireAdmin(user);
+      return jsonOutput({ success: true, accounts: getTeacherAccounts() });
+    }
+
+    if (request.action === "saveTeacherAccount") {
+      const user = authenticateSession(request.sessionToken);
+      requireAdmin(user);
+      const password = request.password === undefined || request.password === null
+        ? ""
+        : String(request.password);
+      if (password && !isValidPassword(password)) {
+        throw new Error("Mật khẩu phải có từ 12 đến 128 ký tự");
+      }
+      const passwordRecord = password ? createPasswordRecord(password) : null;
+      return jsonOutput({
+        success: true,
+        account: withScriptLock(() => saveTeacherAccount(request, user, passwordRecord))
+      });
+    }
+
+    if (request.action === "setTeacherAccountActive") {
+      const user = authenticateSession(request.sessionToken);
+      requireAdmin(user);
+      withScriptLock(() => setTeacherAccountActive(request.username, request.active, user));
+      return jsonOutput({ success: true });
+    }
+
+    if (request.action === "deleteTeacherAccount") {
+      const user = authenticateSession(request.sessionToken);
+      requireAdmin(user);
+      withScriptLock(() => deleteTeacherAccount(request.username, user));
+      return jsonOutput({ success: true });
+    }
+
+    if (request.action === "getResults") {
+      const user = authenticateSession(request.sessionToken);
+      requireAdmin(user);
+      return jsonOutput({ success: true, data: getResultRows() });
+    }
 
     if (request.action === "saveLesson") {
-      saveLesson(request);
+      const user = requireTeacher(request.sessionToken);
+      withScriptLock(() => saveLesson(request, user));
       return textOutput("Updated");
     }
 
     if (request.action === "deleteLesson") {
-      const deleted = deleteLesson(request.id);
+      const user = requireTeacher(request.sessionToken);
+      const deleted = withScriptLock(() => deleteLesson(request.id, user));
       return textOutput(deleted ? "Deleted" : "Not found");
     }
 
     if (request.action === "submitQuiz") {
-      submitQuiz(request);
+      withScriptLock(() => submitQuiz(request));
       return textOutput("Saved");
     }
 
     return textOutput("Unknown action");
   } catch (error) {
     console.error("Lesson backend failed:", error);
+    if ([
+      "login",
+      "listTeacherAccounts",
+      "saveTeacherAccount",
+      "setTeacherAccountActive",
+      "deleteTeacherAccount",
+      "getResults"
+    ].includes(request.action)) {
+      return jsonOutput({
+        success: false,
+        error: error && error.message ? error.message : "Không thể xử lý yêu cầu"
+      });
+    }
     return textOutput(`Error: ${error && error.message ? error.message : "Không thể xử lý yêu cầu"}`);
+  }
+}
+
+function withScriptLock(callback) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    return callback();
   } finally {
     lock.releaseLock();
   }
@@ -85,18 +187,554 @@ function getOrCreateSheet(name, headers) {
   return sheet;
 }
 
-function getLessonSheet() {
-  return getOrCreateSheet(LESSONS_SHEET, [
-    "ID",
-    "TieuDe",
-    "TomTat",
-    "CauHoiJSON",
-    "ChuDe",
-    "MonHoc",
-    "GiaoVien",
-    "NgayTao",
-    "NgayCapNhat"
+function getAuthConfiguration() {
+  const properties = PropertiesService.getScriptProperties();
+  const initialAdminUsername = normalizeUsername(
+    properties.getProperty("INITIAL_ADMIN_USERNAME") || "admin"
+  );
+  const initialAdminPassword = properties.getProperty("INITIAL_ADMIN_PASSWORD") || "";
+
+  if (!isValidUsername(initialAdminUsername)) {
+    throw new Error("INITIAL_ADMIN_USERNAME không hợp lệ");
+  }
+  if (initialAdminPassword && !isValidPassword(initialAdminPassword)) {
+    throw new Error("INITIAL_ADMIN_PASSWORD phải có từ 12 đến 128 ký tự");
+  }
+  return { initialAdminUsername, initialAdminPassword };
+}
+
+function normalizeUsername(value) {
+  return String(value || "").trim().toLowerCase();
+}
+
+function isValidUsername(username) {
+  return typeof username === "string"
+    && username.length >= 3
+    && username.length <= 30
+    && /^[a-z0-9][a-z0-9._-]{2,29}$/.test(username);
+}
+
+function isValidPassword(password) {
+  return typeof password === "string" && password.length >= 12 && password.length <= 128;
+}
+
+function checkLoginRateLimit(username) {
+  const cache = CacheService.getScriptCache();
+  const cacheKey = `teacher-login:${username}`;
+  const attempts = Number(cache.get(cacheKey) || 0);
+  if (attempts >= 10) {
+    throw new Error("Đăng nhập thất bại quá nhiều lần. Vui lòng thử lại sau một phút.");
+  }
+  cache.put(cacheKey, String(attempts + 1), 60);
+}
+
+function clearLoginRateLimit(username) {
+  CacheService.getScriptCache().remove(`teacher-login:${username}`);
+}
+
+function createPasswordRecord(password) {
+  const salt = `${Utilities.getUuid()}${Utilities.getUuid()}`;
+  return { salt, hash: derivePasswordHash(password, salt) };
+}
+
+function derivePasswordHash(password, salt) {
+  const passwordBytes = Utilities.newBlob(password).getBytes();
+  const firstBlock = Utilities.newBlob(salt).getBytes().concat([0, 0, 0, 1]);
+  let current = Utilities.computeHmacSha256Signature(firstBlock, passwordBytes);
+  const derivedKey = current.slice();
+
+  for (let iteration = 1; iteration < PASSWORD_HASH_ITERATIONS; iteration += 1) {
+    current = Utilities.computeHmacSha256Signature(current, passwordBytes);
+    for (let index = 0; index < derivedKey.length; index += 1) {
+      derivedKey[index] ^= current[index];
+    }
+  }
+
+  return Utilities.base64EncodeWebSafe(derivedKey).replace(/=+$/g, "");
+}
+
+function constantTimeEquals(left, right) {
+  if (typeof left !== "string" || typeof right !== "string" || left.length !== right.length) {
+    return false;
+  }
+  let difference = 0;
+  for (let index = 0; index < left.length; index += 1) {
+    difference |= left.charCodeAt(index) ^ right.charCodeAt(index);
+  }
+  return difference === 0;
+}
+
+function initializeConfiguredAdmin(username, password, config) {
+  if (
+    username !== config.initialAdminUsername
+    || !config.initialAdminPassword
+    || password !== config.initialAdminPassword
+  ) {
+    return null;
+  }
+
+  const passwordRecord = createPasswordRecord(password);
+  return withScriptLock(() => {
+    const properties = PropertiesService.getScriptProperties();
+    if (properties.getProperty("INITIAL_ADMIN_PASSWORD") !== password) return null;
+    const sheet = getTeacherAccountSheet();
+    const existing = findTeacherAccountRow(sheet, username);
+    const now = new Date();
+    let rowNumber;
+
+    if (existing) {
+      rowNumber = existing.rowNumber;
+      const displayName = String(existing.values[1] || "").trim() || username;
+      sheet.getRange(rowNumber, 2, 1, 3).setValues([[displayName, "admin", true]]);
+      sheet.getRange(rowNumber, 6).setValue(now);
+      sheet.getRange(rowNumber, 11).setValue(Number(existing.values[10] || 0) + 1);
+    } else {
+      sheet.appendRow([
+        username,
+        username,
+        "admin",
+        true,
+        now,
+        now,
+        "[]",
+        "",
+        "",
+        "",
+        0,
+        Utilities.getUuid()
+      ]);
+      rowNumber = sheet.getLastRow();
+    }
+
+    sheet.getRange(rowNumber, 8, 1, 2).setValues([[passwordRecord.salt, passwordRecord.hash]]);
+    properties.deleteProperty("INITIAL_ADMIN_PASSWORD");
+    return findTeacherAccountRow(sheet, username);
+  });
+}
+
+function loginTeacher(usernameValue, password) {
+  const username = normalizeUsername(usernameValue);
+  if (!isValidUsername(username) || !isValidPassword(password)) {
+    throw new Error("Tên đăng nhập hoặc mật khẩu không đúng");
+  }
+  checkLoginRateLimit(username);
+
+  const config = getAuthConfiguration();
+  const sheet = getTeacherAccountSheet();
+  let account = findTeacherAccountRow(sheet, username);
+  let usedBootstrapPassword = false;
+  if (username === config.initialAdminUsername && config.initialAdminPassword) {
+    const initialized = initializeConfiguredAdmin(username, password, config);
+    if (initialized) {
+      account = initialized;
+      usedBootstrapPassword = true;
+    } else account = findTeacherAccountRow(sheet, username);
+  }
+
+  if (
+    !account
+    || !accountIsActive(account.values[3])
+    || !account.values[7]
+    || !account.values[8]
+    || (!usedBootstrapPassword && !constantTimeEquals(
+      derivePasswordHash(password, String(account.values[7])),
+      String(account.values[8])
+    ))
+  ) {
+    throw new Error("Tên đăng nhập hoặc mật khẩu không đúng");
+  }
+
+  const currentAccount = findTeacherAccountRow(sheet, username);
+  if (
+    !currentAccount
+    || !accountIsActive(currentAccount.values[3])
+    || !["admin", "teacher"].includes(String(currentAccount.values[2]))
+  ) {
+    throw new Error("Tên đăng nhập hoặc mật khẩu không đúng");
+  }
+
+  clearLoginRateLimit(username);
+  const user = {
+    username,
+    name: String(currentAccount.values[1] || "").trim() || username,
+    role: String(currentAccount.values[2]),
+    active: true,
+    previousNames: parsePreviousTeacherNames(currentAccount.values[6])
+  };
+  return {
+    user,
+    sessionToken: createSessionToken(
+      username,
+      String(currentAccount.values[11]),
+      Number(currentAccount.values[10] || 0)
+    )
+  };
+}
+
+function getSessionSecret() {
+  const properties = PropertiesService.getScriptProperties();
+  let secret = properties.getProperty("TEACHER_SESSION_SECRET");
+  if (secret) return secret;
+
+  return withScriptLock(() => {
+    secret = properties.getProperty("TEACHER_SESSION_SECRET");
+    if (!secret) {
+      secret = `${Utilities.getUuid()}${Utilities.getUuid()}${Utilities.getUuid()}`;
+      properties.setProperty("TEACHER_SESSION_SECRET", secret);
+    }
+    return secret;
+  });
+}
+
+function createSessionToken(username, accountId, sessionVersion) {
+  const payload = Utilities.base64EncodeWebSafe(JSON.stringify({
+    username,
+    accountId,
+    sessionVersion,
+    expiresAt: Math.floor(Date.now() / 1000) + SESSION_LIFETIME_SECONDS,
+    nonce: Utilities.getUuid()
+  })).replace(/=+$/g, "");
+  const signature = Utilities.base64EncodeWebSafe(
+    Utilities.computeHmacSha256Signature(payload, getSessionSecret())
+  ).replace(/=+$/g, "");
+  return `${payload}.${signature}`;
+}
+
+function authenticateSession(sessionToken) {
+  if (typeof sessionToken !== "string" || sessionToken.length > 2048) {
+    throw new Error("Phiên đăng nhập không hợp lệ. Hãy đăng nhập lại.");
+  }
+
+  try {
+    const parts = sessionToken.split(".");
+    if (parts.length !== 2) throw new Error("Invalid session token");
+    const expectedSignature = Utilities.base64EncodeWebSafe(
+      Utilities.computeHmacSha256Signature(parts[0], getSessionSecret())
+    ).replace(/=+$/g, "");
+    if (!constantTimeEquals(parts[1], expectedSignature)) throw new Error("Invalid session signature");
+
+    const payload = JSON.parse(
+      Utilities.newBlob(Utilities.base64DecodeWebSafe(parts[0])).getDataAsString()
+    );
+    if (
+      !isValidUsername(payload.username)
+      || typeof payload.accountId !== "string"
+      || !Number.isFinite(Number(payload.expiresAt))
+      || Number(payload.expiresAt) <= Math.floor(Date.now() / 1000)
+    ) {
+      throw new Error("Expired session");
+    }
+
+    const account = findTeacherAccountRow(getTeacherAccountSheet(), payload.username);
+    if (!account || !accountIsActive(account.values[3])) {
+      throw new Error("Inactive account");
+    }
+    if (
+      String(account.values[11] || "") !== payload.accountId
+      || Number(account.values[10] || 0) !== Number(payload.sessionVersion)
+    ) {
+      throw new Error("Session revoked");
+    }
+    if (!["admin", "teacher"].includes(String(account.values[2]))) {
+      throw new Error("Invalid account role");
+    }
+    return {
+      username: normalizeUsername(payload.username),
+      name: String(account.values[1] || "").trim() || normalizeUsername(payload.username),
+      role: String(account.values[2]),
+      active: true
+    };
+  } catch (error) {
+    throw new Error("Phiên đăng nhập đã hết hoặc không hợp lệ. Hãy đăng nhập lại.");
+  }
+}
+
+function getTeacherAccountSheet() {
+  const sheet = getOrCreateSheet(TEACHER_ACCOUNTS_SHEET, TEACHER_ACCOUNT_HEADERS);
+  const headers = sheet.getRange(1, 1, 1, TEACHER_ACCOUNT_HEADERS.length).getValues()[0];
+
+  if (String(headers[0] || "").trim() === "Email") {
+    headers[0] = "TenDangNhap";
+    headers[9] = "EmailCu";
+    sheet.getRange(1, 1, 1, TEACHER_ACCOUNT_HEADERS.length).setValues([headers]);
+    migrateLegacyTeacherUsernames(sheet);
+  }
+  TEACHER_ACCOUNT_HEADERS.forEach((header, index) => {
+    if (!headers[index]) sheet.getRange(1, index + 1).setValue(header);
+  });
+  ensureTeacherAccountSessionMetadata(sheet);
+  return sheet;
+}
+
+function ensureTeacherAccountSessionMetadata(sheet) {
+  const lastRow = sheet.getLastRow();
+  if (lastRow < 2) return;
+
+  const metadata = sheet.getRange(2, 11, lastRow - 1, 2).getValues();
+  let changed = false;
+  for (let index = 0; index < metadata.length; index += 1) {
+    if (metadata[index][0] === "" || metadata[index][0] === null) {
+      metadata[index][0] = 0;
+      changed = true;
+    }
+    if (!metadata[index][1]) {
+      metadata[index][1] = Utilities.getUuid();
+      changed = true;
+    }
+  }
+  if (changed) sheet.getRange(2, 11, metadata.length, 2).setValues(metadata);
+}
+
+function migrateLegacyTeacherUsernames(sheet) {
+  const rows = sheet.getDataRange().getValues();
+  const usedUsernames = new Set();
+  const usernames = [];
+  const legacyEmails = [];
+
+  for (let index = 1; index < rows.length; index += 1) {
+    const legacyEmail = String(rows[index][0] || "").trim().toLowerCase();
+    if (!legacyEmail) {
+      usernames.push([""]);
+      legacyEmails.push([""]);
+      continue;
+    }
+    const localPart = legacyEmail.split("@")[0];
+    let base = localPart.replace(/[^a-z0-9._-]/g, "_").replace(/^[._-]+/, "");
+    if (base.length < 3) base = `gv${base}`.padEnd(3, "0");
+    base = base.slice(0, 30);
+    let username = base;
+    let suffix = 2;
+    while (usedUsernames.has(username)) {
+      const ending = `-${suffix}`;
+      username = `${base.slice(0, 30 - ending.length)}${ending}`;
+      suffix += 1;
+    }
+    usedUsernames.add(username);
+    usernames.push([username]);
+    legacyEmails.push([legacyEmail]);
+  }
+
+  if (usernames.length) {
+    sheet.getRange(2, 1, usernames.length, 1).setValues(usernames);
+    sheet.getRange(2, 10, legacyEmails.length, 1).setValues(legacyEmails);
+  }
+}
+
+function findTeacherAccountRow(sheet, username) {
+  const normalizedUsername = normalizeUsername(username);
+  const rows = sheet.getDataRange().getValues();
+  for (let index = 1; index < rows.length; index += 1) {
+    if (normalizeUsername(rows[index][0]) === normalizedUsername) {
+      return { rowNumber: index + 1, values: rows[index] };
+    }
+  }
+  return null;
+}
+
+function accountIsActive(value) {
+  return value === true || String(value).trim().toLowerCase() === "true";
+}
+
+function parsePreviousTeacherNames(value) {
+  if (!value) return [];
+  try {
+    const names = JSON.parse(String(value));
+    return Array.isArray(names)
+      ? names.filter((name) => typeof name === "string" && name.trim()).slice(0, 20)
+      : [];
+  } catch (error) {
+    console.error("Teacher account name history is invalid:", error);
+    return [];
+  }
+}
+
+function requireTeacher(sessionToken) {
+  const user = authenticateSession(sessionToken);
+  if (!["admin", "teacher"].includes(user.role)) throw new Error("Tài khoản không có quyền giáo viên");
+  return user;
+}
+
+function requireAdmin(user) {
+  if (!user || user.role !== "admin") throw new Error("Chỉ quản trị viên mới được thực hiện thao tác này");
+}
+
+function getTeacherAccounts() {
+  const sheet = getTeacherAccountSheet();
+  const rows = sheet.getDataRange().getValues();
+  return rows.slice(1).filter((row) => row[0]).map((row) => ({
+    username: normalizeUsername(row[0]),
+    name: String(row[1] || ""),
+    role: String(row[2] || ""),
+    active: accountIsActive(row[3]),
+    passwordSet: Boolean(row[8]),
+    createdAt: row[4] instanceof Date ? row[4].toISOString() : String(row[4] || ""),
+    updatedAt: row[5] instanceof Date ? row[5].toISOString() : String(row[5] || ""),
+    previousNames: parsePreviousTeacherNames(row[6])
+  }));
+}
+
+function migrateLegacyLessonOwners() {
+  const usernameByTeacherName = new Map();
+  const ambiguousNames = new Set();
+  const accounts = getTeacherAccounts();
+  accounts.forEach((account) => {
+    [account.name].concat(account.previousNames).forEach((name) => {
+      const key = String(name || "").trim().toLowerCase();
+      if (!key || ambiguousNames.has(key)) return;
+      const currentUsername = usernameByTeacherName.get(key);
+      if (currentUsername && currentUsername !== account.username) {
+        usernameByTeacherName.delete(key);
+        ambiguousNames.add(key);
+        return;
+      }
+      usernameByTeacherName.set(key, account.username);
+    });
+  });
+
+  const accountRows = getTeacherAccountSheet().getDataRange().getValues();
+  const usernameByLegacyEmail = new Map();
+  accountRows.slice(1).forEach((row) => {
+    const legacyEmail = String(row[9] || "").trim().toLowerCase();
+    if (legacyEmail) usernameByLegacyEmail.set(legacyEmail, normalizeUsername(row[0]));
+  });
+
+  const sheet = getLessonSheet();
+  const rows = sheet.getDataRange().getValues();
+  for (let index = 1; index < rows.length; index += 1) {
+    const currentOwner = String(rows[index][9] || "").trim().toLowerCase();
+    if (currentOwner) {
+      const migratedOwner = usernameByLegacyEmail.get(currentOwner);
+      if (migratedOwner) sheet.getRange(index + 1, 10).setValue(migratedOwner);
+      continue;
+    }
+    const teacherName = String(rows[index][6] || "").trim().toLowerCase();
+    const username = usernameByTeacherName.get(teacherName);
+    if (username) sheet.getRange(index + 1, 10).setValue(username);
+  }
+}
+
+function ensureAnotherActiveAdmin(sheet, username) {
+  const rows = sheet.getDataRange().getValues();
+  const otherAdminExists = rows.slice(1).some((row) => (
+    normalizeUsername(row[0]) !== username
+    && row[2] === "admin"
+    && accountIsActive(row[3])
+  ));
+  if (!otherAdminExists) throw new Error("Không thể khóa, xóa hoặc hạ quyền quản trị viên cuối cùng");
+}
+
+function saveTeacherAccount(request, currentUser, passwordRecord) {
+  const config = getAuthConfiguration();
+  const username = normalizeUsername(request.username);
+  const name = String(request.name || "").trim();
+  const role = String(request.role || "");
+  const password = request.password === undefined || request.password === null
+    ? ""
+    : String(request.password);
+  if (!isValidUsername(username)) throw new Error("Tên đăng nhập phải có 3-30 ký tự: chữ, số, dấu chấm, gạch ngang hoặc gạch dưới");
+  if (!name || name.length > 100) throw new Error("Tên hiển thị phải có từ 1 đến 100 ký tự");
+  if (!["admin", "teacher"].includes(role)) throw new Error("Vai trò tài khoản không hợp lệ");
+  if (password && !isValidPassword(password)) throw new Error("Mật khẩu phải có từ 12 đến 128 ký tự");
+  if (password && !passwordRecord) throw new Error("Không thể tạo mã bảo vệ mật khẩu");
+  if (username === config.initialAdminUsername && role !== "admin") {
+    throw new Error("Không thể hạ quyền quản trị viên khởi tạo");
+  }
+
+  const sheet = getTeacherAccountSheet();
+  const existing = findTeacherAccountRow(sheet, username);
+  const now = new Date();
+  if (existing) {
+    if (username === currentUser.username && role !== String(existing.values[2])) {
+      throw new Error("Không thể thay đổi vai trò của tài khoản đang đăng nhập");
+    }
+    const wasActiveAdmin = existing.values[2] === "admin" && accountIsActive(existing.values[3]);
+    if (wasActiveAdmin && role !== "admin") ensureAnotherActiveAdmin(sheet, username);
+    if (!existing.values[8] && !password) {
+      throw new Error("Hãy đặt mật khẩu mới cho tài khoản chưa có mật khẩu");
+    }
+    const previousNames = parsePreviousTeacherNames(existing.values[6]);
+    const oldName = String(existing.values[1] || "").trim();
+    if (oldName && oldName !== name && !previousNames.some((value) => value.toLowerCase() === oldName.toLowerCase())) {
+      previousNames.push(oldName);
+    }
+    sheet.getRange(existing.rowNumber, 2, 1, 2).setValues([[name, role]]);
+    sheet.getRange(existing.rowNumber, 6).setValue(now);
+    sheet.getRange(existing.rowNumber, 7).setValue(JSON.stringify(previousNames.slice(-20)));
+    if (password) {
+      sheet.getRange(existing.rowNumber, 8, 1, 2).setValues([[passwordRecord.salt, passwordRecord.hash]]);
+      sheet.getRange(existing.rowNumber, 11).setValue(Number(existing.values[10] || 0) + 1);
+    }
+    return {
+      username,
+      name,
+      role,
+      active: accountIsActive(existing.values[3]),
+      previousNames
+    };
+  }
+
+  if (!password) throw new Error("Cần đặt mật khẩu cho tài khoản mới");
+  sheet.appendRow([
+    username,
+    name,
+    role,
+    true,
+    now,
+    now,
+    "[]",
+    passwordRecord.salt,
+    passwordRecord.hash,
+    "",
+    0,
+    Utilities.getUuid()
   ]);
+  return { username, name, role, active: true, previousNames: [] };
+}
+
+function setTeacherAccountActive(usernameValue, active, currentUser) {
+  if (typeof active !== "boolean") throw new Error("Trạng thái tài khoản không hợp lệ");
+  const username = normalizeUsername(usernameValue);
+  const config = getAuthConfiguration();
+  if (username === config.initialAdminUsername && !active) {
+    throw new Error("Không thể khóa tài khoản quản trị viên khởi tạo");
+  }
+  if (username === currentUser.username && !active) throw new Error("Không thể tự khóa tài khoản đang đăng nhập");
+
+  const sheet = getTeacherAccountSheet();
+  const account = findTeacherAccountRow(sheet, username);
+  if (!account) throw new Error("Không tìm thấy tài khoản giáo viên");
+  if (!active && account.values[2] === "admin" && accountIsActive(account.values[3])) {
+    ensureAnotherActiveAdmin(sheet, username);
+  }
+  if (accountIsActive(account.values[3]) !== active) {
+    sheet.getRange(account.rowNumber, 4, 1, 1).setValue(active);
+    sheet.getRange(account.rowNumber, 11).setValue(Number(account.values[10] || 0) + 1);
+  }
+  sheet.getRange(account.rowNumber, 6).setValue(new Date());
+}
+
+function deleteTeacherAccount(usernameValue, currentUser) {
+  const username = normalizeUsername(usernameValue);
+  const config = getAuthConfiguration();
+  if (username === config.initialAdminUsername) throw new Error("Không thể xóa quản trị viên khởi tạo");
+  if (username === currentUser.username) throw new Error("Không thể tự xóa tài khoản đang đăng nhập");
+
+  const sheet = getTeacherAccountSheet();
+  const account = findTeacherAccountRow(sheet, username);
+  if (!account) throw new Error("Không tìm thấy tài khoản giáo viên");
+  if (account.values[2] === "admin" && accountIsActive(account.values[3])) {
+    ensureAnotherActiveAdmin(sheet, username);
+  }
+  sheet.deleteRow(account.rowNumber);
+}
+
+function getLessonSheet() {
+  const sheet = getOrCreateSheet(LESSONS_SHEET, LESSON_HEADERS);
+  const ownerHeader = sheet.getRange(1, LESSON_HEADERS.length);
+  if (!ownerHeader.getValue() || ownerHeader.getValue() === "GiaoVienEmail") {
+    sheet.getRange(1, LESSON_HEADERS.length).setValue(LESSON_HEADERS[LESSON_HEADERS.length - 1]);
+  }
+  return sheet;
 }
 
 function getResultSheet() {
@@ -114,20 +752,8 @@ function getLessonRows() {
   if (sheet.getLastRow() < 1) return [];
 
   const values = sheet.getDataRange().getDisplayValues();
-  const header = [
-    "ID",
-    "TieuDe",
-    "TomTat",
-    "CauHoiJSON",
-    "ChuDe",
-    "MonHoc",
-    "GiaoVien",
-    "NgayTao",
-    "NgayCapNhat"
-  ];
-
   if (values.length === 0 || values[0][0] !== "ID") {
-    values.unshift(header);
+    values.unshift(LESSON_HEADERS);
   }
 
   return values;
@@ -149,7 +775,7 @@ function getResultRows() {
   return values;
 }
 
-function saveLesson(request) {
+function saveLesson(request, user) {
   if (!request.lesson || typeof request.lesson !== "object") {
     throw new Error("Thiếu dữ liệu bài học");
   }
@@ -158,14 +784,36 @@ function saveLesson(request) {
   if (!lesson.id || !lesson.tieuDe || !lesson.cauHoi) {
     throw new Error("Dữ liệu bài học không hợp lệ");
   }
+  if (String(lesson.giaoVien || "").trim() !== user.name) {
+    throw new Error("Bài học phải được lưu dưới hồ sơ giáo viên đang đăng nhập");
+  }
 
   const sheet = getLessonSheet();
   const rows = sheet.getDataRange().getValues();
   let targetRow = -1;
+  let ownerUsername = user.username;
 
   for (let index = 1; index < rows.length; index += 1) {
     if (String(rows[index][0]) === String(lesson.id)) {
       targetRow = index + 1;
+      const existingOwnerUsername = String(rows[index][9] || "").trim().toLowerCase();
+      const existingTeacher = String(rows[index][6] || "").trim();
+      if (
+        existingOwnerUsername
+        && existingOwnerUsername !== user.username
+        && user.role !== "admin"
+      ) {
+        throw new Error("Bạn không có quyền sửa bài học của giáo viên khác");
+      }
+      if (
+        !existingOwnerUsername
+        && existingTeacher
+        && existingTeacher !== user.name
+        && user.role !== "admin"
+      ) {
+        throw new Error("Bài học cũ chưa được gán cho tài khoản giáo viên này");
+      }
+      ownerUsername = existingOwnerUsername || user.username;
       break;
     }
   }
@@ -180,7 +828,8 @@ function saveLesson(request) {
     String(lesson.monHoc || ""),
     String(lesson.giaoVien || ""),
     String(lesson.ngayTao || now.toISOString()),
-    now.toISOString()
+    now.toISOString(),
+    ownerUsername
   ];
 
   if (targetRow > 0) {
@@ -190,7 +839,7 @@ function saveLesson(request) {
   }
 }
 
-function deleteLesson(id) {
+function deleteLesson(id, user) {
   if (!id) return false;
 
   const sheet = getLessonSheet();
@@ -198,6 +847,15 @@ function deleteLesson(id) {
 
   for (let index = 1; index < rows.length; index += 1) {
     if (String(rows[index][0]) === String(id)) {
+      const ownerUsername = String(rows[index][9] || "").trim().toLowerCase();
+      const teacherName = String(rows[index][6] || "").trim();
+      if (
+        user.role !== "admin"
+        && ownerUsername !== user.username
+        && !(ownerUsername === "" && teacherName === user.name)
+      ) {
+        throw new Error("Bạn không có quyền xóa bài học của giáo viên khác");
+      }
       sheet.deleteRow(index + 1);
       return true;
     }
