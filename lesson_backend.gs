@@ -59,8 +59,16 @@ function doPost(e) {
     if (request.action === "login") {
       const login = loginTeacher(request.username, request.password);
       const user = login.user;
-      if (user.role === "admin") withScriptLock(migrateLegacyLessonOwners);
       return jsonOutput({ success: true, user, sessionToken: login.sessionToken });
+    }
+
+    if (request.action === "migrateLegacyLessonOwners") {
+      const user = authenticateSession(request.sessionToken);
+      requireAdmin(user);
+      return jsonOutput({
+        success: true,
+        migrated: migrateLegacyLessonOwnersOnce()
+      });
     }
 
     if (request.action === "listTeacherAccounts") {
@@ -131,6 +139,7 @@ function doPost(e) {
       "saveTeacherAccount",
       "setTeacherAccountActive",
       "deleteTeacherAccount",
+      "migrateLegacyLessonOwners",
       "getResults"
     ].includes(request.action)) {
       return jsonOutput({
@@ -610,17 +619,41 @@ function migrateLegacyLessonOwners() {
 
   const sheet = getLessonSheet();
   const rows = sheet.getDataRange().getValues();
+  if (rows.length <= 1) return;
+
+  const ownerValues = rows.slice(1).map((row) => [row[9] || ""]);
+  let hasChanges = false;
   for (let index = 1; index < rows.length; index += 1) {
     const currentOwner = String(rows[index][9] || "").trim().toLowerCase();
     if (currentOwner) {
       const migratedOwner = usernameByLegacyEmail.get(currentOwner);
-      if (migratedOwner) sheet.getRange(index + 1, 10).setValue(migratedOwner);
+      if (migratedOwner && migratedOwner !== currentOwner) {
+        ownerValues[index - 1][0] = migratedOwner;
+        hasChanges = true;
+      }
       continue;
     }
     const teacherName = String(rows[index][6] || "").trim().toLowerCase();
     const username = usernameByTeacherName.get(teacherName);
-    if (username) sheet.getRange(index + 1, 10).setValue(username);
+    if (username) {
+      ownerValues[index - 1][0] = username;
+      hasChanges = true;
+    }
   }
+  if (hasChanges) sheet.getRange(2, 10, ownerValues.length, 1).setValues(ownerValues);
+}
+
+function migrateLegacyLessonOwnersOnce() {
+  const properties = PropertiesService.getScriptProperties();
+  const migrationKey = "LESSON_OWNER_MIGRATION_VERSION";
+  if (properties.getProperty(migrationKey) === "1") return false;
+
+  return withScriptLock(() => {
+    if (properties.getProperty(migrationKey) === "1") return false;
+    migrateLegacyLessonOwners();
+    properties.setProperty(migrationKey, "1");
+    return true;
+  });
 }
 
 function ensureAnotherActiveAdmin(sheet, username) {

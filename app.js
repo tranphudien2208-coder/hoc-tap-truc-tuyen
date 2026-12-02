@@ -1,4 +1,4 @@
-const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyN3hayn0VN9sSkx6ljeG-YmSiSMmBnRxhVKdliORshdaeFPQbjpOlXuqaRduN33fIu3w/exec";
+const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzA_uQtgCA00crnKRT1WtezU86gewU7Bi9xRS-va9228_evoPMbCEy5RzyMzTltcO3WDA/exec";
 const ESSAY_API_URL = "https://script.google.com/macros/s/AKfycbwyuJYw7w-clcvLnwO1fbDARWsvWVY05xgL8LI5jpICqRq_wdahMeYoE7km_RPuS0kTVw/exec";
 const KHOA_DANH_SACH_GIAO_VIEN = "schoolTeacherProfiles";
 const TIEN_TO_KHO_BAI = "schoolTeacherLessons:";
@@ -160,7 +160,31 @@ function moKhoGiaoVienSauDangNhap() {
   datLaiFormBaiHoc();
   khoiPhucBanNhap();
   taiDanhSachBaiHocAdmin();
-  if (laQuanTriVien) taiDanhSachTaiKhoanGiaoVien();
+  if (laQuanTriVien) {
+    taiDanhSachTaiKhoanGiaoVien();
+    capNhatQuyenSoHuuBaiHocCu();
+  }
+}
+
+async function capNhatQuyenSoHuuBaiHocCu() {
+  const sessionToken = taiKhoanDangNhap && taiKhoanDangNhap.sessionToken;
+  if (!sessionToken) return;
+
+  try {
+    const result = await postAuthenticatedApi("migrateLegacyLessonOwners");
+    if (!taiKhoanDangNhap || taiKhoanDangNhap.sessionToken !== sessionToken) return;
+    if (result.migrated) {
+      taiDanhSachBaiHocAdmin();
+      hienThiTrangThaiDangNhap("Đã đăng nhập; quyền sở hữu bài học cũ đã được cập nhật.");
+    }
+  } catch (error) {
+    if (!taiKhoanDangNhap || taiKhoanDangNhap.sessionToken !== sessionToken) return;
+    console.error("Không thể cập nhật quyền sở hữu bài học cũ:", error);
+    hienThiTrangThaiDangNhap(
+      `Đã đăng nhập nhưng không thể cập nhật quyền sở hữu bài học cũ: ${error.message}`,
+      true
+    );
+  }
 }
 
 function dangXuatGiaoVien() {
