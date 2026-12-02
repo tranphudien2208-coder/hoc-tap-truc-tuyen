@@ -11,6 +11,8 @@ let tenGiaoVienHienTai = "";
 let lanTaiDanhSachBaiHocAdmin = 0;
 let viTriDangSua = -1;
 let idBaiHocDangSua = null;
+let idBaiHocChoLuu = null;
+let dangLuuBaiHoc = false;
 let oDangChon = "qText";
 let dangNopBai = false;
 let daNopBai = false;
@@ -700,6 +702,7 @@ function datLaiFormBaiHoc() {
   danhSachCauHoiTam = [];
   viTriDangSua = -1;
   idBaiHocDangSua = null;
+  idBaiHocChoLuu = null;
   capNhatTrangThaiSuaBaiHoc();
   xoaFormCauHoi();
   hienThiDanhSachCauHoiTam();
@@ -708,7 +711,7 @@ function datLaiFormBaiHoc() {
 function capNhatTrangThaiSuaBaiHoc() {
   const nutLuu = document.getElementById("btnLuuBaiHoc");
   const nutHuy = document.getElementById("btnHuySuaBaiHoc");
-  if (nutLuu) nutLuu.textContent = idBaiHocDangSua ? "Cập nhật bài đã đăng" : "Lưu bài vào kho của tôi";
+  if (nutLuu) nutLuu.textContent = idBaiHocDangSua ? "Cập nhật bài ở kho chung" : "Lưu lên kho chung";
   if (nutHuy) nutHuy.style.display = idBaiHocDangSua ? "inline-block" : "none";
 }
 
@@ -748,7 +751,8 @@ function layDuLieuBanNhap() {
     cauHoiDangSoan,
     danhSachCauHoiTam,
     viTriDangSua,
-    baiHocDangSuaId: idBaiHocDangSua
+    baiHocDangSuaId: idBaiHocDangSua,
+    baiHocChoLuuId: idBaiHocChoLuu
   };
 }
 
@@ -788,6 +792,10 @@ function khoiPhucBanNhap() {
       || (banNhap.baiHocDangSuaId !== undefined
         && banNhap.baiHocDangSuaId !== null
         && typeof banNhap.baiHocDangSuaId !== "string")
+      || (banNhap.baiHocChoLuuId !== undefined
+        && banNhap.baiHocChoLuuId !== null
+        && (typeof banNhap.baiHocChoLuuId !== "string"
+          || !/^[a-z0-9-]{1,64}$/.test(banNhap.baiHocChoLuuId)))
       || !Array.isArray(banNhap.danhSachCauHoiTam)
       || !banNhap.danhSachCauHoiTam.every((item) => laCauHoiHopLe(item, true))
       || !cauHoiDangSoanHopLe
@@ -826,6 +834,7 @@ function khoiPhucBanNhap() {
     danhSachCauHoiTam = banNhap.danhSachCauHoiTam;
     viTriDangSua = Number.isInteger(banNhap.viTriDangSua) ? banNhap.viTriDangSua : -1;
     idBaiHocDangSua = typeof banNhap.baiHocDangSuaId === "string" ? banNhap.baiHocDangSuaId : null;
+    idBaiHocChoLuu = typeof banNhap.baiHocChoLuuId === "string" ? banNhap.baiHocChoLuuId : null;
     capNhatTrangThaiSuaBaiHoc();
     if (viTriDangSua < 0 || viTriDangSua >= danhSachCauHoiTam.length) viTriDangSua = -1;
 
@@ -1301,10 +1310,14 @@ function hienThiDanhSachCauHoiTam() {
     .join("");
 }
 
-function luuBaiHoc() {
+async function luuBaiHoc() {
   if (!tenGiaoVienHienTai) {
     return alert("Vui lòng đăng nhập bằng tài khoản giáo viên trước khi lưu bài.");
   }
+  if (!taiKhoanDangNhap || !taiKhoanDangNhap.sessionToken) {
+    return alert("Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại trước khi lưu bài.");
+  }
+  if (dangLuuBaiHoc) return;
 
   const monHoc = document.getElementById("monHoc").value.trim();
   const chuDe = document.getElementById("chuDe").value.trim() || "Chủ đề chung";
@@ -1322,19 +1335,20 @@ function luuBaiHoc() {
   const laDangSua = Boolean(idBaiHocDangSua);
   let baiMoi;
   try {
-    const danhSachBai = docKhoBaiGiaoVien(tenGiaoVienHienTai);
-    const viTriBaiCu = laDangSua
-      ? danhSachBai.findIndex((bai) => String(bai.id) === idBaiHocDangSua)
-      : -1;
-    if (laDangSua && viTriBaiCu < 0) {
-      alert("Không tìm thấy bài đang sửa trong kho hiện tại. Bài chưa được lưu để tránh tạo bản trùng.");
-      return;
+    let baiCu = null;
+    if (laDangSua) {
+      baiCu = docKhoBaiGiaoVien(tenGiaoVienHienTai)
+        .find((bai) => String(bai.id) === idBaiHocDangSua);
+      if (!baiCu) {
+        throw new Error("Không tìm thấy bản gốc đang sửa trong kho của thiết bị này.");
+      }
+    } else if (!idBaiHocChoLuu) {
+      idBaiHocChoLuu = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
     }
 
-    const baiCu = viTriBaiCu >= 0 ? danhSachBai[viTriBaiCu] : null;
     const thoiGianHienTai = new Date().toISOString();
     baiMoi = {
-      id: baiCu ? baiCu.id : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`,
+      id: baiCu ? baiCu.id : idBaiHocChoLuu,
       giaoVien: tenGiaoVienHienTai,
       monHoc,
       chuDe,
@@ -1343,65 +1357,68 @@ function luuBaiHoc() {
       cauHoi: danhSachCauHoiTam,
       ngayTao: baiCu ? baiCu.ngayTao : thoiGianHienTai
     };
-    if (baiCu) {
-      baiMoi.ngayCapNhat = thoiGianHienTai;
-      danhSachBai[viTriBaiCu] = baiMoi;
-    } else {
-      danhSachBai.push(baiMoi);
-    }
-    luuKhoBaiGiaoVien(tenGiaoVienHienTai, danhSachBai);
+    if (baiCu) baiMoi.ngayCapNhat = thoiGianHienTai;
   } catch (error) {
     console.error("Không thể lưu bài học vào kho của giáo viên:", error);
-    alert("Không thể lưu bài học trên trình duyệt này. Bài chưa được đăng hoặc cập nhật.");
+    alert(`Không thể chuẩn bị bài để lưu vào kho dùng chung: ${error.message}`);
     return;
   }
 
-  try {
-    localStorage.removeItem(layKhoaBanNhap());
-  } catch (error) {
-    console.error("Không thể xóa bản nháp sau khi lưu bài:", error);
-    thongBaoBanNhap("Bài đã lưu nhưng không thể xóa bản nháp.");
+  const saveButton = document.getElementById("btnLuuBaiHoc");
+  dangLuuBaiHoc = true;
+  if (saveButton) {
+    saveButton.disabled = true;
+    saveButton.textContent = "Đang lưu lên kho chung...";
   }
-
-  datLaiFormBaiHoc();
-  taiDanhSachBaiHocAdmin();
-  const thongDiepDaLuuLocal = laDangSua
-    ? `Đã cập nhật bài "${tieuDe}" trong kho của ${tenGiaoVienHienTai} trên trình duyệt này.`
-    : `Đã lưu bài "${tieuDe}" vào kho ${monHoc} của ${tenGiaoVienHienTai} trên trình duyệt này.`;
-
-  fetch(SCRIPT_URL, {
-    method: "POST",
-    body: JSON.stringify({
-      action: "saveLesson",
-      sessionToken: taiKhoanDangNhap && taiKhoanDangNhap.sessionToken,
-      lesson: baiMoi,
-      row: [
-        baiMoi.id,
-        baiMoi.tieuDe,
-        baiMoi.tomTat,
-        JSON.stringify(baiMoi.cauHoi),
-        baiMoi.chuDe,
-        baiMoi.monHoc,
-        baiMoi.giaoVien
-      ]
-    })
-  })
-    .then((res) => {
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      return res.text();
-    })
-    .then((result) => {
-      if (String(result).trim().toLowerCase() === "updated") {
-        alert(`${thongDiepDaLuuLocal}\n\nĐã đồng bộ bài học để các thiết bị khác có thể tìm thấy.`);
-      } else {
-        console.warn("Máy chủ không xác nhận lưu bài:", result);
-        alert(`${thongDiepDaLuuLocal}\n\nBài chưa được xác nhận đồng bộ sang điện thoại.`);
-      }
-    })
-    .catch((error) => {
-      console.error("Không thể đồng bộ bài học dùng chung:", error);
-      alert(`${thongDiepDaLuuLocal}\n\nKhông thể đồng bộ bài này sang điện thoại. Hãy kiểm tra kết nối và cấu hình máy chủ.`);
+  try {
+    luuBanNhap();
+    const response = await fetch(SCRIPT_URL, {
+      method: "POST",
+      body: JSON.stringify({
+        action: "saveLesson",
+        sessionToken: taiKhoanDangNhap && taiKhoanDangNhap.sessionToken,
+        lesson: baiMoi
+      })
     });
+    const result = (await response.text()).trim();
+    if (!response.ok || result.toLowerCase() !== "updated") {
+      throw new Error(result.replace(/^Error:\s*/, "") || `Máy chủ trả về HTTP ${response.status}`);
+    }
+
+    let thongBaoPhu = "";
+    try {
+      const danhSachBai = docKhoBaiGiaoVien(tenGiaoVienHienTai);
+      const danhSachMoi = danhSachBai.filter((bai) => String(bai.id) !== String(baiMoi.id));
+      if (danhSachMoi.length !== danhSachBai.length) {
+        luuKhoBaiGiaoVien(tenGiaoVienHienTai, danhSachMoi);
+      }
+    } catch (error) {
+      console.error("Không thể dọn bản cục bộ sau khi đã đồng bộ:", error);
+      thongBaoPhu = "\nKhông xóa được bản cục bộ cũ trên thiết bị này.";
+    }
+
+    try {
+      localStorage.removeItem(layKhoaBanNhap());
+    } catch (error) {
+      console.error("Không thể xóa bản nháp sau khi lưu bài:", error);
+      thongBaoPhu += "\nKhông xóa được bản nháp cục bộ.";
+    }
+    datLaiFormBaiHoc();
+    taiDanhSachBaiHocAdmin();
+    thongBaoBanNhap("Bài đã được lưu vào kho dùng chung.");
+    alert(`Đã lưu bài "${tieuDe}" vào kho dùng chung. Các thiết bị khác có thể tải lại để xem.${thongBaoPhu}`);
+  } catch (error) {
+    console.error("Không thể lưu bài học vào kho dùng chung:", error);
+    luuBanNhap();
+    thongBaoBanNhap(`Chưa đồng bộ bài lên kho dùng chung. Nội dung vẫn còn trên màn hình: ${error.message}`, true);
+    alert(`Không thể lưu bài lên kho dùng chung: ${error.message}\n\nNội dung vẫn còn trên màn hình; bài chưa được đăng trên thiết bị khác.`);
+  } finally {
+    dangLuuBaiHoc = false;
+    if (saveButton) {
+      saveButton.disabled = false;
+      capNhatTrangThaiSuaBaiHoc();
+    }
+  }
 }
 
 // --- QUẢN LÝ & XÓA BÀI HỌC TRÊN ADMIN ---
@@ -1454,7 +1471,7 @@ function taiDanhSachBaiHocAdmin() {
   duLieuBaiHocAdmin = baiHocCuaGiaoVien;
   locDanhSachBaiHocAdmin();
 
-  fetch(`${SCRIPT_URL}?action=getLessons`)
+  fetch(`${SCRIPT_URL}?action=getLessons`, { cache: "no-store" })
     .then((res) => {
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       return res.json();
@@ -1475,7 +1492,7 @@ function taiDanhSachBaiHocAdmin() {
       const idBaiHocChung = new Set(baiHocDungChung.map((row) => String(row[0])));
       const baiHocCucBoChuaDongBo = baiHocCucBoKhac.filter((row) => !idBaiHocChung.has(String(row[0])));
       duLieuBaiHocAdmin = loaiBoBaiHocTrungLap(
-        baiHocCuaGiaoVien.concat(baiHocDungChung, baiHocCucBoChuaDongBo)
+        baiHocDungChung.concat(baiHocCuaGiaoVien, baiHocCucBoChuaDongBo)
       );
       locDanhSachBaiHocAdmin();
       if (loiKhoCuaGiaoVien) {
@@ -1568,6 +1585,7 @@ function suaBaiHoc(idBai) {
   document.getElementById("tomTat").innerHTML = baiCanSua.tomTat;
   danhSachCauHoiTam = JSON.parse(JSON.stringify(baiCanSua.cauHoi));
   idBaiHocDangSua = id;
+  idBaiHocChoLuu = null;
   xoaFormCauHoi();
   capNhatTrangThaiSuaBaiHoc();
   hienThiDanhSachCauHoiTam();
@@ -1792,23 +1810,27 @@ function taiDanhSachBaiHoc() {
     loiKhoDiaPhuong = error;
   }
 
-  fetch(`${SCRIPT_URL}?action=getLessons`)
+  fetch(`${SCRIPT_URL}?action=getLessons`, { cache: "no-store" })
     .then((res) => {
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       return res.json();
     })
     .then((data) => {
       if (!Array.isArray(data)) throw new Error("Dữ liệu bài học không hợp lệ");
-      duLieuBaiHoc = loaiBoBaiHocTrungLap(
-        data.slice(1).concat(baiHocDiaPhuong)
-      );
+      duLieuBaiHoc = loaiBoBaiHocTrungLap(data.slice(1));
       capNhatBoLocBaiHoc();
       locBaiHocTheoChuDe();
       chonBaiHocTuUrl();
       if (loiKhoDiaPhuong) {
         const trangThai = document.getElementById("trangThaiBaiHoc");
         if (trangThai) {
-          trangThai.textContent = "Không đọc được kho bài lưu trên trình duyệt này; chỉ hiển thị bài học chung.";
+          trangThai.textContent = "Kho chung đã tải; kho bài cục bộ trên thiết bị này không đọc được.";
+          trangThai.classList.add("error");
+        }
+      } else if (baiHocDiaPhuong.length > 0) {
+        const trangThai = document.getElementById("trangThaiBaiHoc");
+        if (trangThai && !new URLSearchParams(window.location.search).has("bai")) {
+          trangThai.textContent = `Đang hiển thị dữ liệu chung. Có ${baiHocDiaPhuong.length} bài khác chỉ lưu trên thiết bị này và chưa được chia sẻ.`;
           trangThai.classList.add("error");
         }
       }
@@ -1933,7 +1955,7 @@ function locBaiHocTheoChuDe() {
   if (trangThai) {
     trangThai.classList.remove("error");
     trangThai.textContent = baiPhuHop.length === 0
-      ? duLieuBaiHoc.length === 0 ? "Chưa có bài học nào trong nguồn dữ liệu này." : "Không tìm thấy bài học phù hợp."
+      ? duLieuBaiHoc.length === 0 ? "Kho dùng chung hiện chưa có bài học." : "Không tìm thấy bài học phù hợp."
       : `Tìm thấy ${baiPhuHop.length} bài học.`;
   }
 
