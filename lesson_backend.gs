@@ -29,10 +29,15 @@ const TEACHER_ACCOUNT_HEADERS = [
 ];
 const PASSWORD_HASH_ITERATIONS = 100000;
 const SESSION_LIFETIME_SECONDS = 8 * 60 * 60;
+const LESSON_BACKEND_VERSION = "teacher-auth-v2.1";
 
 function doGet(e) {
   try {
     const action = e && e.parameter ? e.parameter.action : "";
+
+    if (action === "health") {
+      return jsonOutput({ success: true, version: LESSON_BACKEND_VERSION });
+    }
 
     if (action === "getLessons") {
       return jsonOutput(getLessonRows());

@@ -1,5 +1,6 @@
-const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzA_uQtgCA00crnKRT1WtezU86gewU7Bi9xRS-va9228_evoPMbCEy5RzyMzTltcO3WDA/exec";
+const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwAnBaudrhKZEg0N3VeXjT0HojICo766_0Ln0FMDPIXxej8hpvlHGkaGTG2MCVj6K1zig/exec";
 const ESSAY_API_URL = "https://script.google.com/macros/s/AKfycbwyuJYw7w-clcvLnwO1fbDARWsvWVY05xgL8LI5jpICqRq_wdahMeYoE7km_RPuS0kTVw/exec";
+const LESSON_BACKEND_VERSION = "teacher-auth-v2.1";
 const KHOA_DANH_SACH_GIAO_VIEN = "schoolTeacherProfiles";
 const TIEN_TO_KHO_BAI = "schoolTeacherLessons:";
 const TIEN_TO_BAN_NHAP = "teacherLessonDraft:";
@@ -63,6 +64,41 @@ async function postAuthenticatedApi(action, payload = {}) {
   }
 }
 
+async function kiemTraPhienBanBackend() {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 30000);
+  try {
+    const response = await fetch(`${SCRIPT_URL}?action=health`, {
+      signal: controller.signal
+    });
+    if (!response.ok) {
+      throw new Error(`Máy chủ trả về HTTP ${response.status}`);
+    }
+
+    let data;
+    try {
+      data = await response.json();
+    } catch (error) {
+      throw new Error("Apps Script không trả về thông tin phiên bản.");
+    }
+    if (data.version !== LESSON_BACKEND_VERSION) {
+      throw new Error(
+        "Apps Script đang chạy phiên bản cũ hoặc URL chưa đúng. Hãy cập nhật Code.gs từ lesson_backend.gs, triển khai New version và kiểm tra SCRIPT_URL."
+      );
+    }
+  } catch (error) {
+    if (error.name === "AbortError") {
+      throw new Error("Không nhận được phản hồi kiểm tra phiên bản từ Apps Script trong 30 giây.");
+    }
+    if (error instanceof TypeError) {
+      throw new Error("Không kết nối được Apps Script. Hãy kiểm tra URL triển khai và kết nối mạng.");
+    }
+    throw error;
+  } finally {
+    clearTimeout(timeoutId);
+  }
+}
+
 function hienThiTrangThaiDangNhap(message, isError = false) {
   const status = document.getElementById("trangThaiHoSoGiaoVien");
   if (!status) return;
@@ -78,8 +114,10 @@ async function xuLyDangNhapGiaoVien(event) {
   const username = usernameInput.value.trim().toLowerCase();
   const password = passwordInput.value;
   submitButton.disabled = true;
-  hienThiTrangThaiDangNhap("Đang xác minh tài khoản...");
+  hienThiTrangThaiDangNhap("Đang kiểm tra máy chủ...");
   try {
+    await kiemTraPhienBanBackend();
+    hienThiTrangThaiDangNhap("Đang xác minh tài khoản...");
     const result = await postAuthenticatedApi("login", { username, password });
     if (!result.user || !result.sessionToken) {
       throw new Error("Máy chủ trả về phiên đăng nhập không hợp lệ.");

@@ -64,6 +64,8 @@ Apps Script cần được triển khai để website gọi được backend:
 
 `Anyone` là cần thiết để trang học sinh tải bài công khai. Các thao tác quản trị và lưu/sửa/xóa bài giáo viên vẫn cần phiên đăng nhập hợp lệ được kiểm tra ở máy chủ. Hạn chế quyền chỉnh sửa Apps Script và Sheet cho người quản trị tin cậy.
 
+Để xác nhận đúng phiên bản backend, mở URL Web App trong trình duyệt và thêm `?action=health`. Phản hồi cần có `"version":"teacher-auth-v2.1"`. Nếu không có trường `version` hoặc phiên bản khác, hãy kiểm tra đúng project/deployment và chọn **New version**.
+
 ### Cập nhật `SCRIPT_URL`
 
 - Nếu bạn sửa deployment hiện tại bằng **Manage deployments → Edit → New version**, URL thường được giữ nguyên; giữ nguyên `SCRIPT_URL` trong `app.js`.
@@ -126,6 +128,7 @@ Bài cũ chưa có chủ sở hữu được gán tự động khi tên giáo vi
 | Triệu chứng | Cách kiểm tra |
 |---|---|
 | Vẫn thấy đăng nhập Google | Giao diện GitHub Pages chưa được cập nhật hoặc trình duyệt đang giữ cache. Kiểm tra đã đẩy `admin.html`, `app.js`, `style.css` đúng nhánh và thử **Ctrl+F5**. |
+| Báo Apps Script phiên bản cũ / URL chưa đúng | Mở URL Web App với `?action=health`. Phản hồi cần có `"version":"teacher-auth-v2.1"`; nếu sai, cập nhật đúng project Apps Script, triển khai **New version** và kiểm tra `SCRIPT_URL`. |
 | `Tài khoản quản trị chưa được khởi tạo` | Trong Apps Script, thêm `INITIAL_ADMIN_PASSWORD` vào **Project Settings → Script Properties** (12–128 ký tự), triển khai **New version** của Web App, rồi đăng nhập bằng `INITIAL_ADMIN_USERNAME` (mặc định `admin`) và mật khẩu đó. |
 | `Tên đăng nhập hoặc mật khẩu không đúng` khi đăng nhập lần đầu | Kiểm tra `INITIAL_ADMIN_USERNAME` (mặc định `admin`), `INITIAL_ADMIN_PASSWORD`, độ dài mật khẩu và đảm bảo đã triển khai backend mới. Nếu thuộc tính mật khẩu đã bị xóa, lần đăng nhập trước có thể đã thành công; hãy thử mật khẩu tài khoản hiện tại. |
 | `Chưa cấu hình Google Sheet` | Kiểm tra `LESSON_SPREADSHEET_ID` trong Script Properties; giá trị chỉ là ID, không phải toàn bộ URL. |
