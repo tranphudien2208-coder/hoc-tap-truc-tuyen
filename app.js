@@ -1,6 +1,6 @@
 const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxlAz3vm5qw_4jWBbimMW1shps09M4WjxJTgd3B44jQ2e_lrLSxtkhpAx33GLjkQzzg0Q/exec";
 const ESSAY_API_URL = "https://script.google.com/macros/s/AKfycbwyuJYw7w-clcvLnwO1fbDARWsvWVY05xgL8LI5jpICqRq_wdahMeYoE7km_RPuS0kTVw/exec";
-const LESSON_BACKEND_VERSION = "teacher-auth-v2.2";
+const LESSON_BACKEND_VERSION = "teacher-auth-v2.3";
 const KHOA_DANH_SACH_GIAO_VIEN = "schoolTeacherProfiles";
 const TIEN_TO_KHO_BAI = "schoolTeacherLessons:";
 const TIEN_TO_BAN_NHAP = "teacherLessonDraft:";

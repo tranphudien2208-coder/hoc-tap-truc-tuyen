@@ -30,7 +30,7 @@ const TEACHER_ACCOUNT_HEADERS = [
 ];
 const PASSWORD_HASH_ITERATIONS = 100000;
 const SESSION_LIFETIME_SECONDS = 8 * 60 * 60;
-const LESSON_BACKEND_VERSION = "teacher-auth-v2.2";
+const LESSON_BACKEND_VERSION = "teacher-auth-v2.3";
 
 function doGet(e) {
   try {

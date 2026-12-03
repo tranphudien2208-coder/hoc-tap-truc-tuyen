@@ -75,7 +75,7 @@ Apps Script cần được triển khai để website gọi được backend:
 - Để các thiết bị thấy cùng dữ liệu, chúng phải mở cùng website đã phát hành và website phải trỏ đến cùng một URL Apps Script và cùng `LESSON_SPREADSHEET_ID`.
 - Bài đang ở Sheet cũ cần được nhập một lần bằng `LEGACY_LESSON_SPREADSHEET_ID` và nút **Nhập bài từ Sheet cũ**. Việc nhập sao chép hàng có ID, bỏ qua ID trùng, không xóa hoặc sửa Sheet nguồn.
 
-Để xác nhận đúng phiên bản backend, mở URL Web App trong trình duyệt và thêm `?action=health`. Phản hồi cần có `"version":"teacher-auth-v2.2"`. Nếu không có trường `version` hoặc phiên bản khác, hãy kiểm tra đúng project/deployment và chọn **New version**.
+Để xác nhận đúng phiên bản backend, mở URL Web App trong trình duyệt và thêm `?action=health`. Phản hồi cần có `"version":"teacher-auth-v2.3"`. Nếu không có trường `version` hoặc phiên bản khác, hãy kiểm tra đúng project/deployment và chọn **New version**.
 
 ### Cập nhật `SCRIPT_URL`
 
@@ -139,8 +139,9 @@ Bài cũ chưa có chủ sở hữu được gán tự động khi tên giáo vi
 | Triệu chứng | Cách kiểm tra |
 |---|---|
 | Vẫn thấy đăng nhập Google | Giao diện GitHub Pages chưa được cập nhật hoặc trình duyệt đang giữ cache. Kiểm tra đã đẩy `admin.html`, `app.js`, `style.css` đúng nhánh và thử **Ctrl+F5**. |
-| Báo Apps Script phiên bản cũ / URL chưa đúng | Mở URL Web App với `?action=health`. Phản hồi cần có `"version":"teacher-auth-v2.2"`; nếu sai, cập nhật đúng project Apps Script, triển khai **New version** và kiểm tra `SCRIPT_URL`. |
-| Đăng nhập chờ lâu hoặc timeout dù phiên bản đúng | Backend và giao diện phải cùng phiên bản `teacher-auth-v2.2`. Phiên bản này giữ PBKDF2 100.000 vòng nhưng xác minh bằng Web Crypto trên trình duyệt; kiểm tra **Apps Script → Executions** nếu lần đăng nhập vẫn quá 30 giây. |
+| Báo Apps Script phiên bản cũ / URL chưa đúng | Mở URL Web App với `?action=health`. Phản hồi cần có `"version":"teacher-auth-v2.3"`; nếu sai, cập nhật đúng project Apps Script, triển khai **New version** và kiểm tra `SCRIPT_URL`. |
+| Báo “Bài học phải được lưu dưới hồ sơ giáo viên đang đăng nhập” khi admin sửa bài dùng chung | Apps Script đang chạy logic lưu bài cũ dù phiên bản health trước đây có thể vẫn báo `teacher-auth-v2.2`. Cập nhật `Code.gs` từ [lesson_backend.gs](./lesson_backend.gs), triển khai **New version**, rồi xác nhận `?action=health` trả về `teacher-auth-v2.3`. |
+| Đăng nhập chờ lâu hoặc timeout dù phiên bản đúng | Backend và giao diện phải cùng phiên bản `teacher-auth-v2.3`. Phiên bản này giữ PBKDF2 100.000 vòng nhưng xác minh bằng Web Crypto trên trình duyệt; kiểm tra **Apps Script → Executions** nếu lần đăng nhập vẫn quá 30 giây. |
 | Điện thoại không thấy bài | Mở trang quản trị, kiểm tra bài đã đăng nằm trong kho chung; bài chỉ lưu cục bộ chưa được chia sẻ. Kiểm tra các thiết bị mở cùng website và `SCRIPT_URL`, rồi xác nhận backend đang dùng cùng `LESSON_SPREADSHEET_ID`. Nếu bài còn ở Sheet cũ, cấu hình `LEGACY_LESSON_SPREADSHEET_ID` và dùng **Nhập bài từ Sheet cũ**. |
 | Không nhập được bài từ Sheet cũ | Kiểm tra `LEGACY_LESSON_SPREADSHEET_ID` chỉ chứa ID Sheet, tài khoản chủ sở hữu Apps Script có quyền đọc Sheet đó, và tab tên `Lessons` có cột `ID` ở cột đầu tiên. Không thay `LESSON_SPREADSHEET_ID` hiện tại khi chỉ muốn khôi phục bài. |
 | `Tài khoản quản trị chưa được khởi tạo` | Trong Apps Script, thêm `INITIAL_ADMIN_PASSWORD` vào **Project Settings → Script Properties** (12–128 ký tự), triển khai **New version** của Web App, rồi đăng nhập bằng `INITIAL_ADMIN_USERNAME` (mặc định `admin`) và mật khẩu đó. |
