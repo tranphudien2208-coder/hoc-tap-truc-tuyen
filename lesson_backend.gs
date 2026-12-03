@@ -11,7 +11,8 @@ const LESSON_HEADERS = [
   "GiaoVien",
   "NgayTao",
   "NgayCapNhat",
-  "GiaoVienTaiKhoan"
+  "GiaoVienTaiKhoan",
+  "LopHoc"
 ];
 const TEACHER_ACCOUNT_HEADERS = [
   "TenDangNhap",
@@ -906,9 +907,12 @@ function deleteTeacherAccount(usernameValue, currentUser) {
 
 function getLessonSheet() {
   const sheet = getOrCreateSheet(LESSONS_SHEET, LESSON_HEADERS);
-  const ownerHeader = sheet.getRange(1, LESSON_HEADERS.length);
+  LESSON_HEADERS.forEach((header, index) => {
+    sheet.getRange(1, index + 1).setValue(header);
+  });
+  const ownerHeader = sheet.getRange(1, 10);
   if (!ownerHeader.getValue() || ownerHeader.getValue() === "GiaoVienEmail") {
-    sheet.getRange(1, LESSON_HEADERS.length).setValue(LESSON_HEADERS[LESSON_HEADERS.length - 1]);
+    sheet.getRange(1, 10).setValue("GiaoVienTaiKhoan");
   }
   return sheet;
 }
@@ -1005,7 +1009,8 @@ function saveLesson(request, user) {
     String(lesson.giaoVien || ""),
     String(lesson.ngayTao || now.toISOString()),
     now.toISOString(),
-    ownerUsername
+    ownerUsername,
+    String(lesson.lopHoc || "")
   ];
 
   if (targetRow > 0) {

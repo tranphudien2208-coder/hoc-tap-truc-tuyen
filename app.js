@@ -637,13 +637,14 @@ function docKhoBaiGiaoVien(tenGiaoVien) {
     && typeof bai.chuDe === "string"
     && typeof bai.tomTat === "string"
     && typeof bai.giaoVien === "string"
+    && (bai.lopHoc === undefined || (typeof bai.lopHoc === "string" && /^(?:[1-9]|1[0-2])?$/.test(bai.lopHoc)))
     && Array.isArray(bai.cauHoi)
     && bai.cauHoi.every(laCauHoiHopLe)
   );
   if (data.version !== 1 || !Array.isArray(data.lessons) || !data.lessons.every(baiHopLe)) {
     throw new Error(`Kho bài của ${tenGiaoVien} không hợp lệ`);
   }
-  return data.lessons;
+  return data.lessons.map((bai) => ({ ...bai, lopHoc: bai.lopHoc || "" }));
 }
 
 function luuKhoBaiGiaoVien(tenGiaoVien, danhSachBai) {
@@ -675,7 +676,11 @@ function layTatCaBaiHocDiaPhuong() {
       JSON.stringify(bai.cauHoi),
       bai.chuDe,
       bai.monHoc,
-      bai.giaoVien
+      bai.giaoVien,
+      "",
+      "",
+      "",
+      bai.lopHoc || ""
     ])
   ));
 }
@@ -696,6 +701,8 @@ function thongBaoBanNhap(noiDung, laLoi = false) {
 
 function datLaiFormBaiHoc() {
   document.getElementById("monHoc").value = "";
+  const lopHoc = document.getElementById("lopHoc");
+  if (lopHoc) lopHoc.value = "";
   document.getElementById("chuDe").value = "";
   document.getElementById("tieuDe").value = "";
   document.getElementById("tomTat").innerHTML = "";
@@ -745,6 +752,7 @@ function layDuLieuBanNhap() {
   return {
     version: 1,
     monHoc: document.getElementById("monHoc").value,
+    lopHoc: document.getElementById("lopHoc") ? document.getElementById("lopHoc").value : "",
     chuDe: document.getElementById("chuDe").value,
     tieuDe: document.getElementById("tieuDe").value,
     tomTat: document.getElementById("tomTat").innerHTML,
@@ -786,6 +794,9 @@ function khoiPhucBanNhap() {
       !banNhap
       || banNhap.version !== 1
       || typeof banNhap.monHoc !== "string"
+      || (banNhap.lopHoc !== undefined
+        && (typeof banNhap.lopHoc !== "string"
+          || !/^(?:[1-9]|1[0-2])?$/.test(banNhap.lopHoc)))
       || typeof banNhap.chuDe !== "string"
       || typeof banNhap.tieuDe !== "string"
       || typeof banNhap.tomTat !== "string"
@@ -804,6 +815,9 @@ function khoiPhucBanNhap() {
     }
 
     document.getElementById("monHoc").value = banNhap.monHoc;
+    if (document.getElementById("lopHoc")) {
+      document.getElementById("lopHoc").value = banNhap.lopHoc || "";
+    }
     document.getElementById("chuDe").value = banNhap.chuDe;
     document.getElementById("tieuDe").value = banNhap.tieuDe;
     document.getElementById("tomTat").innerHTML = banNhap.tomTat;
@@ -863,6 +877,7 @@ function xoaBanNhap() {
   }
 
   document.getElementById("monHoc").value = "";
+  if (document.getElementById("lopHoc")) document.getElementById("lopHoc").value = "";
   document.getElementById("chuDe").value = "";
   document.getElementById("tieuDe").value = "";
   document.getElementById("tomTat").innerHTML = "";
@@ -1320,12 +1335,18 @@ async function luuBaiHoc() {
   if (dangLuuBaiHoc) return;
 
   const monHoc = document.getElementById("monHoc").value.trim();
+  const lopHoc = document.getElementById("lopHoc")?.value || "";
   const chuDe = document.getElementById("chuDe").value.trim() || "Chủ đề chung";
   const tieuDe = document.getElementById("tieuDe").value.trim();
   const tomTat = document.getElementById("tomTat").innerHTML.trim();
   if (!monHoc) {
     alert("Vui lòng chọn hoặc nhập môn học.");
     document.getElementById("monHoc").focus();
+    return;
+  }
+  if (!/^(?:[1-9]|1[0-2])$/.test(lopHoc)) {
+    alert("Vui lòng chọn lớp áp dụng từ Lớp 1 đến Lớp 12.");
+    document.getElementById("lopHoc")?.focus();
     return;
   }
   if (!tieuDe || danhSachCauHoiTam.length === 0) {
@@ -1351,6 +1372,7 @@ async function luuBaiHoc() {
       id: baiCu ? baiCu.id : idBaiHocChoLuu,
       giaoVien: tenGiaoVienHienTai,
       monHoc,
+      lopHoc,
       chuDe,
       tieuDe,
       tomTat,
@@ -1448,10 +1470,17 @@ function taiDanhSachBaiHocAdmin() {
       const baiHocCucBo = layTatCaBaiHocDiaPhuong();
       baiHocCuaGiaoVien = baiHocCucBo
         .filter((row) => String(row[6] || "").trim().toLowerCase() === tenGiaoVien.toLowerCase())
-        .map((row) => row.concat("local"));
+        .map((row) => {
+          row[7] = "local";
+          return row;
+        });
       baiHocCucBoKhac = baiHocCucBo
         .filter((row) => String(row[6] || "").trim().toLowerCase() !== tenGiaoVien.toLowerCase())
-        .map((row) => row.concat("local-other", row[6]));
+        .map((row) => {
+          row[7] = "local-other";
+          row[8] = row[6];
+          return row;
+        });
     } else {
       baiHocCuaGiaoVien = docKhoBaiGiaoVien(tenGiaoVienHienTai).map((bai) => [
         bai.id,
@@ -1461,7 +1490,10 @@ function taiDanhSachBaiHocAdmin() {
         bai.chuDe,
         bai.monHoc,
         bai.giaoVien,
-        "local"
+        "local",
+        "",
+        "",
+        bai.lopHoc || ""
       ]);
     }
   } catch (error) {
@@ -1529,6 +1561,7 @@ function suaBaiHoc(idBai) {
     idBaiHocDangSua
     || document.getElementById("tieuDe").value.trim()
     || document.getElementById("monHoc").value.trim()
+    || (document.getElementById("lopHoc") && document.getElementById("lopHoc").value)
     || document.getElementById("chuDe").value.trim()
     || coNoiDung(document.getElementById("tomTat").innerHTML)
     || coNoiDung(document.getElementById("qText").innerHTML)
@@ -1561,6 +1594,7 @@ function suaBaiHoc(idBai) {
           cauHoi,
           chuDe: String(baiChung[4] || "Chủ đề chung"),
           monHoc: String(baiChung[5] || "Chưa phân loại"),
+          lopHoc: String(baiChung[10] || ""),
           giaoVien: tenGiaoVienHienTai,
           ngayTao: new Date().toISOString()
         };
@@ -1580,6 +1614,9 @@ function suaBaiHoc(idBai) {
   }
 
   document.getElementById("monHoc").value = baiCanSua.monHoc;
+  if (document.getElementById("lopHoc")) {
+    document.getElementById("lopHoc").value = baiCanSua.lopHoc || "";
+  }
   document.getElementById("chuDe").value = baiCanSua.chuDe;
   document.getElementById("tieuDe").value = baiCanSua.tieuDe;
   document.getElementById("tomTat").innerHTML = baiCanSua.tomTat;
@@ -1615,9 +1652,11 @@ function locDanhSachBaiHocAdmin() {
 
   const oTimKiem = document.getElementById("timKiemBaiHocAdmin");
   const tuKhoa = chuanHoaTimKiem(oTimKiem ? oTimKiem.value : "");
+  const lopDangLoc = document.getElementById("locLopBaiHocAdmin")?.value || "";
   const dsBai = duLieuBaiHocAdmin.filter((row) => {
-    const thongTin = chuanHoaTimKiem(`${row[1] || ""} ${row[4] || ""} ${row[5] || ""}`);
-    return thongTin.includes(tuKhoa);
+    const lopHoc = row[10] ? `Lớp ${row[10]}` : "";
+    const thongTin = chuanHoaTimKiem(`${row[1] || ""} ${row[4] || ""} ${row[5] || ""} ${lopHoc}`);
+    return thongTin.includes(tuKhoa) && (!lopDangLoc || String(row[10] || "") === lopDangLoc);
   });
   const trangThai = document.getElementById("trangThaiBaiHocAdmin");
   if (trangThai) {
@@ -1652,6 +1691,9 @@ function locDanhSachBaiHocAdmin() {
     const details = document.createElement("div");
     details.className = "admin-lesson-details";
 
+    const gradeTag = document.createElement("span");
+    gradeTag.className = "grade-tag";
+    gradeTag.textContent = row[10] ? `Lớp ${row[10]}` : "Chưa phân lớp";
     const subjectTag = document.createElement("span");
     subjectTag.className = "subject-tag";
     subjectTag.textContent = row[5] || "Chưa phân loại";
@@ -1661,6 +1703,7 @@ function locDanhSachBaiHocAdmin() {
     meta.className = "admin-question-count";
     meta.textContent = [
       row[4] || "Chủ đề chung",
+      row[10] ? `Lớp ${row[10]}` : "Chưa phân lớp",
       soCau,
       row[6] || "",
       row[7] === "shared"
@@ -1670,7 +1713,7 @@ function locDanhSachBaiHocAdmin() {
           : ""
     ].filter(Boolean).join(" · ");
 
-    details.append(subjectTag, title, meta);
+    details.append(gradeTag, subjectTag, title, meta);
     const actions = document.createElement("div");
     actions.className = "preview-actions";
     if ((row[7] || "local") === "local" || row[7] === "owned") {
@@ -1915,6 +1958,7 @@ function capNhatBoLocBaiHoc() {
 }
 
 function locBaiHocTheoChuDe() {
+  const lopDangChon = document.getElementById("chonLopHoc")?.value || "";
   const monDangChon = document.getElementById("chonMonHoc")?.value || "";
   const chuDeDangChon = document.getElementById("chonChuDe")?.value || "";
   const selectBai = document.getElementById("chonBaiHoc");
@@ -1926,9 +1970,11 @@ function locBaiHocTheoChuDe() {
   duLieuBaiHoc.forEach((row, index) => {
     const chuDeCuaBai = (row[4] || "Chủ đề chung").trim();
     const monHocCuaBai = (row[5] || "Chưa phân loại").trim();
-    const thongTin = chuanHoaTimKiem(`${row[1] || ""} ${chuDeCuaBai} ${monHocCuaBai} ${row[6] || ""}`);
+    const lopCuaBai = String(row[10] || "").trim();
+    const thongTin = chuanHoaTimKiem(`${row[1] || ""} ${chuDeCuaBai} ${monHocCuaBai} ${row[6] || ""} ${lopCuaBai ? `Lớp ${lopCuaBai}` : ""}`);
     if (
-      (!monDangChon || monHocCuaBai === monDangChon)
+      (!lopDangChon || lopCuaBai === lopDangChon)
+      && (!monDangChon || monHocCuaBai === monDangChon)
       && (!chuDeDangChon || chuDeCuaBai === chuDeDangChon)
       && thongTin.includes(tuKhoa)
     ) {
@@ -2059,6 +2105,9 @@ function hienThiBaiHoc() {
 
   document.getElementById("noiDungBaiHoc").style.display = "block";
   document.getElementById("hienThiMonHocTag").textContent = bai[5] || "Chưa phân loại";
+  if (document.getElementById("hienThiLopHocTag")) {
+    document.getElementById("hienThiLopHocTag").textContent = bai[10] ? `Lớp ${bai[10]}` : "Chưa phân lớp";
+  }
   document.getElementById("hienThiChuDeTag").innerText = bai[4] || "Tóm tắt bài học";
   document.getElementById("hienThiTieuDe").innerText = bai[1];
   document.getElementById("hienThiGiaoVien").textContent = bai[6] ? `Giáo viên: ${bai[6]}` : "";

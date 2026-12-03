@@ -121,6 +121,23 @@
         <option value="Giáo dục thể chất">
       </datalist>
 
+      <label for="lopHoc"><strong>Lớp áp dụng:</strong></label>
+      <select id="lopHoc" required>
+        <option value="">-- Chọn lớp --</option>
+        <option value="1">Lớp 1</option>
+        <option value="2">Lớp 2</option>
+        <option value="3">Lớp 3</option>
+        <option value="4">Lớp 4</option>
+        <option value="5">Lớp 5</option>
+        <option value="6">Lớp 6</option>
+        <option value="7">Lớp 7</option>
+        <option value="8">Lớp 8</option>
+        <option value="9">Lớp 9</option>
+        <option value="10">Lớp 10</option>
+        <option value="11">Lớp 11</option>
+        <option value="12">Lớp 12</option>
+      </select>
+
       <label for="chuDe"><strong>Chủ đề bài học:</strong></label>
       <input type="text" id="chuDe" list="goiYChuDe" placeholder="Nhập hoặc chọn chủ đề (VD: Chủ đề 1: Máy tính và cộng đồng)">
       <datalist id="goiYChuDe">
@@ -281,8 +298,24 @@
       <p class="inline-status">Bài của bạn có thể sửa và xóa. Bài của giáo viên khác chỉ quản trị viên mới được xóa.</p>
       <button type="button" id="btnNhapBaiHocCu" class="btn-secondary" hidden>Nhập bài từ Sheet cũ</button>
       <p id="trangThaiNhapBaiHocCu" class="inline-status" role="status" aria-live="polite"></p>
-      <label for="timKiemBaiHocAdmin"><strong>Tìm bài học:</strong></label>
-      <input type="search" id="timKiemBaiHocAdmin" placeholder="Nhập tên bài hoặc chủ đề" oninput="locDanhSachBaiHocAdmin()">
+      <div class="grid-2">
+        <div class="input-group">
+          <label for="timKiemBaiHocAdmin"><strong>Tìm bài học:</strong></label>
+          <input type="search" id="timKiemBaiHocAdmin" placeholder="Nhập tên bài hoặc chủ đề" oninput="locDanhSachBaiHocAdmin()">
+        </div>
+        <div class="input-group">
+          <label for="locLopBaiHocAdmin"><strong>Lọc theo lớp:</strong></label>
+          <select id="locLopBaiHocAdmin" onchange="locDanhSachBaiHocAdmin()">
+            <option value="">-- Tất cả các lớp --</option>
+            <option value="1">Lớp 1</option><option value="2">Lớp 2</option>
+            <option value="3">Lớp 3</option><option value="4">Lớp 4</option>
+            <option value="5">Lớp 5</option><option value="6">Lớp 6</option>
+            <option value="7">Lớp 7</option><option value="8">Lớp 8</option>
+            <option value="9">Lớp 9</option><option value="10">Lớp 10</option>
+            <option value="11">Lớp 11</option><option value="12">Lớp 12</option>
+          </select>
+        </div>
+      </div>
       <p id="trangThaiBaiHocAdmin" class="inline-status" role="status" aria-live="polite">Đang tải danh sách bài học...</p>
       <div id="danhSachBaiHocAdmin"></div>
     </section>
