@@ -1,6 +1,6 @@
 const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxlAz3vm5qw_4jWBbimMW1shps09M4WjxJTgd3B44jQ2e_lrLSxtkhpAx33GLjkQzzg0Q/exec";
 const ESSAY_API_URL = "https://script.google.com/macros/s/AKfycbwyuJYw7w-clcvLnwO1fbDARWsvWVY05xgL8LI5jpICqRq_wdahMeYoE7km_RPuS0kTVw/exec";
-const LESSON_BACKEND_VERSION = "teacher-auth-v2.3";
+const LESSON_BACKEND_VERSION = "teacher-auth-v2.4";
 const KHOA_DANH_SACH_GIAO_VIEN = "schoolTeacherProfiles";
 const TIEN_TO_KHO_BAI = "schoolTeacherLessons:";
 const TIEN_TO_BAN_NHAP = "teacherLessonDraft:";
@@ -17,6 +17,9 @@ let oDangChon = "qText";
 let dangNopBai = false;
 let daNopBai = false;
 let ketQuaChoLuu = null;
+let cauTrucBaiLamHienTai = null;
+let boDemGioBaiLam = null;
+let daHetGioBaiLam = false;
 let taiKhoanDangNhap = null;
 let danhSachTaiKhoanGiaoVien = [];
 let tenDangNhapTaiKhoanDangSua = null;
@@ -591,6 +594,10 @@ function docDanhSachHoSoGiaoVien() {
 
 function laCauHoiHopLe(item, choPhepBanNhap = false) {
   if (!item || typeof item.q !== "string") return false;
+  if (
+    item.explanation !== undefined
+    && (typeof item.explanation !== "string" || item.explanation.length > 20000)
+  ) return false;
   if (item.points !== undefined && !laDiemCauHoiHopLe(item.points, choPhepBanNhap)) return false;
   if (item.type === "essay") {
     return laBaremHopLe(item.rubric);
@@ -640,6 +647,10 @@ function docKhoBaiGiaoVien(tenGiaoVien) {
     && typeof bai.tomTat === "string"
     && typeof bai.giaoVien === "string"
     && (bai.lopHoc === undefined || (typeof bai.lopHoc === "string" && /^(?:[1-9]|1[0-2])?$/.test(bai.lopHoc)))
+    && (bai.thoiLuongPhut === undefined
+      || (Number.isInteger(Number(bai.thoiLuongPhut)) && Number(bai.thoiLuongPhut) >= 0 && Number(bai.thoiLuongPhut) <= 480))
+    && (bai.tronCauHoi === undefined || typeof bai.tronCauHoi === "boolean")
+    && (bai.tronDapAn === undefined || typeof bai.tronDapAn === "boolean")
     && Array.isArray(bai.cauHoi)
     && bai.cauHoi.every(laCauHoiHopLe)
   );
@@ -682,7 +693,11 @@ function layTatCaBaiHocDiaPhuong() {
       "",
       "",
       "",
-      bai.lopHoc || ""
+      bai.lopHoc || "",
+      Number(bai.thoiLuongPhut || 0),
+      bai.tronCauHoi === true,
+      bai.tronDapAn === true,
+      bai.ngayTao || ""
     ])
   ));
 }
@@ -692,6 +707,72 @@ function thongBaoTienDo(noiDung, laLoi = false) {
   if (!thongBao) return;
   thongBao.textContent = noiDung;
   thongBao.classList.toggle("error", laLoi);
+}
+
+function khoaCacDapAnHocSinh() {
+  document.querySelectorAll("#khuVucCauHoi input, #khuVucCauHoi textarea").forEach((input) => {
+    input.disabled = true;
+  });
+}
+
+function xuLyHetGioBaiLam() {
+  if (daHetGioBaiLam || daNopBai) return;
+  daHetGioBaiLam = true;
+  if (cauTrucBaiLamHienTai) {
+    cauTrucBaiLamHienTai.expired = true;
+    const idx = document.getElementById("chonBaiHoc")?.value;
+    if (idx !== undefined && duLieuBaiHoc[idx]) {
+      luuCauTrucBaiLam(duLieuBaiHoc[idx], cauTrucBaiLamHienTai);
+    }
+  }
+  khoaCacDapAnHocSinh();
+  thongBaoTienDo("Đã hết giờ. Bài làm đã khóa; hệ thống sẽ tự nộp phần đã trả lời khi đủ thông tin cần thiết.");
+  nopBai(true);
+}
+
+function capNhatDongHoBaiLam() {
+  const timer = document.getElementById("quizTimer");
+  const value = document.getElementById("quizTimerValue");
+  if (!timer || !value || !cauTrucBaiLamHienTai || !cauTrucBaiLamHienTai.durationMinutes) {
+    if (timer) timer.hidden = true;
+    if (boDemGioBaiLam) clearInterval(boDemGioBaiLam);
+    boDemGioBaiLam = null;
+    return;
+  }
+  timer.hidden = false;
+  const deadline = Number(cauTrucBaiLamHienTai.startedAt)
+    + cauTrucBaiLamHienTai.durationMinutes * 60 * 1000;
+  const remaining = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+  const hours = Math.floor(remaining / 3600);
+  const minutes = Math.floor((remaining % 3600) / 60);
+  const seconds = remaining % 60;
+  value.textContent = hours > 0
+    ? `${hours}:${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`
+    : `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+  timer.classList.toggle("is-low-time", remaining > 0 && remaining <= 60);
+  if (remaining === 0) {
+    if (boDemGioBaiLam) clearInterval(boDemGioBaiLam);
+    boDemGioBaiLam = null;
+    xuLyHetGioBaiLam();
+  }
+}
+
+function batDauDongHoBaiLam() {
+  if (boDemGioBaiLam) clearInterval(boDemGioBaiLam);
+  boDemGioBaiLam = null;
+  daHetGioBaiLam = false;
+  const timer = document.getElementById("quizTimer");
+  if (!timer) return;
+  if (!cauTrucBaiLamHienTai || !cauTrucBaiLamHienTai.durationMinutes) {
+    timer.hidden = true;
+    return;
+  }
+  if (cauTrucBaiLamHienTai.submitted) {
+    timer.hidden = true;
+    return;
+  }
+  capNhatDongHoBaiLam();
+  if (!daHetGioBaiLam) boDemGioBaiLam = setInterval(capNhatDongHoBaiLam, 1000);
 }
 
 function thongBaoBanNhap(noiDung, laLoi = false) {
@@ -708,6 +789,9 @@ function datLaiFormBaiHoc() {
   document.getElementById("chuDe").value = "";
   document.getElementById("tieuDe").value = "";
   document.getElementById("tomTat").innerHTML = "";
+  document.getElementById("thoiLuongPhut").value = "0";
+  document.getElementById("tronCauHoi").checked = false;
+  document.getElementById("tronDapAn").checked = false;
   danhSachCauHoiTam = [];
   viTriDangSua = -1;
   idBaiHocDangSua = null;
@@ -733,7 +817,8 @@ function layDuLieuBanNhap() {
       type: "essay",
       q: document.getElementById("qText").innerHTML,
       rubric: docBaremTuForm(),
-      points
+      points,
+      explanation: document.getElementById("questionExplanation").innerHTML
     };
   } else if (loaiCauHoi === "trueFalse") {
     cauHoiDangSoan = {
@@ -741,14 +826,16 @@ function layDuLieuBanNhap() {
       q: document.getElementById("qText").innerHTML,
       statements: ["tfA", "tfB", "tfC", "tfD"].map((id) => document.getElementById(id).innerHTML),
       answers: ["tfAnsA", "tfAnsB", "tfAnsC", "tfAnsD"].map((id) => document.getElementById(id).value === "true"),
-      points
+      points,
+      explanation: document.getElementById("questionExplanation").innerHTML
     };
   } else {
     cauHoiDangSoan = {
       q: document.getElementById("qText").innerHTML,
       opts: ["optA", "optB", "optC", "optD"].map((id) => document.getElementById(id).innerHTML),
       ans: Number(document.getElementById("correctOpt").value),
-      points
+      points,
+      explanation: document.getElementById("questionExplanation").innerHTML
     };
   }
   return {
@@ -758,6 +845,9 @@ function layDuLieuBanNhap() {
     chuDe: document.getElementById("chuDe").value,
     tieuDe: document.getElementById("tieuDe").value,
     tomTat: document.getElementById("tomTat").innerHTML,
+    thoiLuongPhut: document.getElementById("thoiLuongPhut").value,
+    tronCauHoi: document.getElementById("tronCauHoi").checked,
+    tronDapAn: document.getElementById("tronDapAn").checked,
     cauHoiDangSoan,
     danhSachCauHoiTam,
     viTriDangSua,
@@ -802,6 +892,12 @@ function khoiPhucBanNhap() {
       || typeof banNhap.chuDe !== "string"
       || typeof banNhap.tieuDe !== "string"
       || typeof banNhap.tomTat !== "string"
+      || (banNhap.thoiLuongPhut !== undefined
+        && (!Number.isInteger(Number(banNhap.thoiLuongPhut))
+          || Number(banNhap.thoiLuongPhut) < 0
+          || Number(banNhap.thoiLuongPhut) > 480))
+      || (banNhap.tronCauHoi !== undefined && typeof banNhap.tronCauHoi !== "boolean")
+      || (banNhap.tronDapAn !== undefined && typeof banNhap.tronDapAn !== "boolean")
       || (banNhap.baiHocDangSuaId !== undefined
         && banNhap.baiHocDangSuaId !== null
         && typeof banNhap.baiHocDangSuaId !== "string")
@@ -823,7 +919,11 @@ function khoiPhucBanNhap() {
     document.getElementById("chuDe").value = banNhap.chuDe;
     document.getElementById("tieuDe").value = banNhap.tieuDe;
     document.getElementById("tomTat").innerHTML = banNhap.tomTat;
+    document.getElementById("thoiLuongPhut").value = String(banNhap.thoiLuongPhut || 0);
+    document.getElementById("tronCauHoi").checked = banNhap.tronCauHoi === true;
+    document.getElementById("tronDapAn").checked = banNhap.tronDapAn === true;
     document.getElementById("qText").innerHTML = cauHoiDangSoan.q;
+    document.getElementById("questionExplanation").innerHTML = cauHoiDangSoan.explanation || "";
     if (cauHoiDangSoan.type === "essay") {
       document.getElementById("loaiCauHoi").value = "essay";
       taiBaremVaoForm(cauHoiDangSoan.rubric);
@@ -913,6 +1013,91 @@ function layKhoaTienDo(baiHoc) {
   return `hocTapTienDo:${encodeURIComponent(khoaBai)}`;
 }
 
+function layKhoaCauTrucBaiLam(baiHoc) {
+  return `${layKhoaTienDo(baiHoc)}:attempt`;
+}
+
+function taoHoanVi(soLuong) {
+  const indices = Array.from({ length: soLuong }, (_, index) => index);
+  for (let index = indices.length - 1; index > 0; index -= 1) {
+    const swapIndex = Math.floor(Math.random() * (index + 1));
+    [indices[index], indices[swapIndex]] = [indices[swapIndex], indices[index]];
+  }
+  return indices;
+}
+
+function laHoanVi(values, length) {
+  return Array.isArray(values)
+    && values.length === length
+    && new Set(values).size === length
+    && values.every((value) => Number.isInteger(value) && value >= 0 && value < length);
+}
+
+function docHoacTaoCauTrucBaiLam(baiHoc, cauHoi) {
+  const thoiLuongPhut = Number(baiHoc[11] || 0);
+  const tronCauHoi = baiHoc[12] === true || String(baiHoc[12]).toLowerCase() === "true";
+  const tronDapAn = baiHoc[13] === true || String(baiHoc[13]).toLowerCase() === "true";
+  if (!Number.isInteger(thoiLuongPhut) || thoiLuongPhut < 0 || thoiLuongPhut > 480) {
+    throw new Error("Cấu hình thời lượng của bài học không hợp lệ.");
+  }
+  const questionCount = cauHoi.length;
+  const revision = String(baiHoc[8] || "");
+  const storageKey = layKhoaCauTrucBaiLam(baiHoc);
+  let state = null;
+  try {
+    const raw = localStorage.getItem(storageKey);
+    if (raw) state = JSON.parse(raw);
+  } catch (error) {
+    console.error("Không thể đọc lượt làm bài đã lưu:", error);
+    thongBaoTienDo("Không đọc được lượt trước; sẽ tạo lượt mới trên thiết bị này.", true);
+  }
+
+  const stateMatches = state
+    && state.version === 1
+    && state.questionCount === questionCount
+    && state.revision === revision
+    && state.durationMinutes === thoiLuongPhut
+    && state.shuffleQuestions === tronCauHoi
+    && state.shuffleOptions === tronDapAn
+    && Number.isFinite(Number(state.startedAt))
+    && laHoanVi(state.questionOrder, questionCount)
+    && Array.isArray(state.optionOrders)
+    && state.optionOrders.length === questionCount
+    && state.optionOrders.every((order, index) => (
+      laHoanVi(order, cauHoi[index].type === "essay" || cauHoi[index].type === "trueFalse" ? 0 : 4)
+    ));
+  if (!stateMatches) {
+    state = {
+      version: 1,
+      questionCount,
+      revision,
+      durationMinutes: thoiLuongPhut,
+      shuffleQuestions: tronCauHoi,
+      shuffleOptions: tronDapAn,
+      startedAt: Date.now(),
+      questionOrder: tronCauHoi ? taoHoanVi(questionCount) : Array.from({ length: questionCount }, (_, index) => index),
+      optionOrders: cauHoi.map((item) => (
+        tronDapAn && item.type !== "essay" && item.type !== "trueFalse"
+          ? taoHoanVi(4)
+          : item.type === "essay" || item.type === "trueFalse" ? [] : [0, 1, 2, 3]
+      )),
+      submitted: false,
+      resultToSave: null
+    };
+    luuCauTrucBaiLam(baiHoc, state);
+  }
+  return state;
+}
+
+function luuCauTrucBaiLam(baiHoc, state) {
+  try {
+    localStorage.setItem(layKhoaCauTrucBaiLam(baiHoc), JSON.stringify(state));
+  } catch (error) {
+    console.error("Không thể lưu lượt làm bài:", error);
+    thongBaoTienDo("Không thể lưu lượt làm bài trên thiết bị này. Tải lại trang có thể tạo lượt mới.", true);
+  }
+}
+
 function layDapAnHocSinh(cauHoi, index) {
   if (cauHoi.type === "essay") {
     const essayInput = document.querySelector(`textarea[name="q${index}"]`);
@@ -990,6 +1175,103 @@ function maHoaHTML(giaTri) {
     '"': "&quot;",
     "'": "&#39;"
   })[kyTu]);
+}
+
+function renderMathTrong(vung) {
+  if (!vung || typeof window.renderMathInElement !== "function") return;
+  try {
+    window.renderMathInElement(vung, {
+      delimiters: [
+        { left: "$$", right: "$$", display: true },
+        { left: "\\[", right: "\\]", display: true },
+        { left: "\\(", right: "\\)", display: false }
+      ],
+      throwOnError: false,
+      ignoredTags: ["script", "noscript", "style", "textarea", "pre", "code"]
+    });
+  } catch (error) {
+    console.error("Không thể hiển thị công thức:", error);
+  }
+}
+
+function chenHtmlTaiConTro(editorId, html) {
+  const editor = document.getElementById(editorId);
+  if (!editor) return;
+  editor.focus();
+  document.execCommand("insertHTML", false, html);
+  luuBanNhap();
+}
+
+function layUrlMediaHttps(value) {
+  try {
+    const url = new URL(value.trim());
+    if (url.protocol !== "https:" || url.username || url.password) return null;
+    return url;
+  } catch (error) {
+    return null;
+  }
+}
+
+function taoIframeVideo(url) {
+  const host = url.hostname.toLowerCase();
+  let videoId = "";
+  let embedUrl = "";
+  if (host === "youtu.be") {
+    videoId = url.pathname.split("/").filter(Boolean)[0] || "";
+    if (/^[A-Za-z0-9_-]{11}$/.test(videoId)) {
+      embedUrl = `https://www.youtube-nocookie.com/embed/${videoId}`;
+    }
+  } else if (["youtube.com", "www.youtube.com", "m.youtube.com", "youtube-nocookie.com", "www.youtube-nocookie.com"].includes(host)) {
+    videoId = url.searchParams.get("v") || url.pathname.match(/^\/(?:embed|shorts)\/([A-Za-z0-9_-]{11})/)?.[1] || "";
+    if (/^[A-Za-z0-9_-]{11}$/.test(videoId)) {
+      embedUrl = `https://www.youtube-nocookie.com/embed/${videoId}`;
+    }
+  } else if (host === "vimeo.com" || host === "www.vimeo.com" || host === "player.vimeo.com") {
+    videoId = url.pathname.match(/(?:^|\/)(\d+)(?:\/|$)/)?.[1] || "";
+    if (/^\d+$/.test(videoId)) embedUrl = `https://player.vimeo.com/video/${videoId}`;
+  }
+  return embedUrl
+    ? `<div class="media-frame"><iframe src="${maHoaHTML(embedUrl)}" title="Video bài học" loading="lazy" allow="fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>`
+    : "";
+}
+
+function chenMediaVaoEditor(editorId, type) {
+  const rawUrl = prompt(
+    type === "image" ? "Nhập URL HTTPS của ảnh:" : type === "audio"
+      ? "Nhập URL HTTPS trực tiếp của tệp âm thanh:"
+      : "Nhập URL HTTPS của video (YouTube, Vimeo hoặc tệp video trực tiếp):"
+  );
+  if (rawUrl === null) return;
+  const url = layUrlMediaHttps(rawUrl);
+  if (!url) {
+    alert("URL media phải hợp lệ và bắt đầu bằng HTTPS.");
+    return;
+  }
+
+  let html = "";
+  if (type === "image") {
+    html = `<img src="${maHoaHTML(url.href)}" alt="Ảnh minh họa" loading="lazy">`;
+  } else if (type === "audio") {
+    html = `<audio controls preload="none" src="${maHoaHTML(url.href)}">Trình duyệt không hỗ trợ phát âm thanh.</audio>`;
+  } else {
+    html = taoIframeVideo(url)
+      || `<video controls preload="none" src="${maHoaHTML(url.href)}">Trình duyệt không hỗ trợ phát video.</video>`;
+  }
+  chenHtmlTaiConTro(editorId, html);
+}
+
+function chenMediaTheoFocus(type) {
+  chenMediaVaoEditor(oDangChon, type);
+}
+
+function chenCongThucVaoEditor(editorId) {
+  const formula = prompt("Nhập công thức LaTeX (ví dụ: x^2 + y^2 = z^2):");
+  if (formula === null || !formula.trim()) return;
+  chenHtmlTaiConTro(editorId, `<span>\\(${maHoaHTML(formula.trim())}\\)</span>`);
+}
+
+function chenCongThucTheoFocus() {
+  chenCongThucVaoEditor(oDangChon);
 }
 
 // --- ĐỊNH DẠNG FONT CHỮ ---
@@ -1173,7 +1455,7 @@ function taiBaremVaoForm(rubric) {
 }
 
 function xoaFormCauHoi() {
-  ["qText", "optA", "optB", "optC", "optD", "tfA", "tfB", "tfC", "tfD"].forEach((id) => {
+  ["qText", "questionExplanation", "optA", "optB", "optC", "optD", "tfA", "tfB", "tfC", "tfD"].forEach((id) => {
     const el = document.getElementById(id);
     if (el) el.innerHTML = "";
   });
@@ -1201,13 +1483,14 @@ function luuCauHoiTam() {
     return;
   }
   let cauHoiMoi;
+  const explanation = document.getElementById("questionExplanation").innerHTML.trim();
   const loaiCauHoi = document.getElementById("loaiCauHoi").value;
   if (loaiCauHoi === "essay") {
     const rubric = docBaremTuForm();
     if (!laBaremHopLe(rubric)) {
       return alert("Vui lòng nhập tên, mô tả và điểm tối đa hợp lệ cho từng tiêu chí; tổng điểm không vượt quá 100.");
     }
-    cauHoiMoi = { type: "essay", q, rubric, points };
+    cauHoiMoi = { type: "essay", q, rubric, points, explanation };
   } else if (loaiCauHoi === "trueFalse") {
     const statements = ["tfA", "tfB", "tfC", "tfD"]
       .map((id) => document.getElementById(id).innerHTML.trim());
@@ -1216,14 +1499,20 @@ function luuCauHoiTam() {
     }
     const answers = ["tfAnsA", "tfAnsB", "tfAnsC", "tfAnsD"]
       .map((id) => document.getElementById(id).value === "true");
-    cauHoiMoi = { type: "trueFalse", q, statements, answers, points };
+    cauHoiMoi = { type: "trueFalse", q, statements, answers, points, explanation };
   } else {
     const opts = ["optA", "optB", "optC", "optD"]
       .map((id) => document.getElementById(id).innerHTML.trim());
     if (opts.some((option) => !coNoiDung(option))) {
       return alert("Vui lòng nhập đủ nội dung câu hỏi và 4 đáp án!");
     }
-    cauHoiMoi = { q, opts, ans: Number.parseInt(document.getElementById("correctOpt").value, 10), points };
+    cauHoiMoi = {
+      q,
+      opts,
+      ans: Number.parseInt(document.getElementById("correctOpt").value, 10),
+      points,
+      explanation
+    };
   }
 
   if (viTriDangSua >= 0) {
@@ -1243,6 +1532,7 @@ function suaCauHoi(index) {
 
   viTriDangSua = index;
   document.getElementById("qText").innerHTML = item.q;
+  document.getElementById("questionExplanation").innerHTML = item.explanation || "";
   if (item.type === "essay") {
     document.getElementById("loaiCauHoi").value = "essay";
     taiBaremVaoForm(item.rubric);
@@ -1317,6 +1607,7 @@ function hienThiDanhSachCauHoiTam() {
         <div class="preview-card">
           <div><strong>Câu ${idx + 1} (${loaiHienThi}, tối đa ${layDiemToiDaCauHoi(item)} điểm):</strong> ${item.q}</div>
           ${noiDungDapAn}
+        ${item.explanation ? `<div class="question-explanation"><strong>Lời giải:</strong> ${item.explanation}</div>` : ""}
           <div class="preview-actions">
             <button type="button" class="btn-edit" onclick="suaCauHoi(${idx})">Chỉnh sửa</button>
             <button type="button" class="btn-delete" onclick="xoaCauHoi(${idx})">Xóa</button>
@@ -1325,6 +1616,7 @@ function hienThiDanhSachCauHoiTam() {
       `;
     })
     .join("");
+  renderMathTrong(vungHienThi);
 }
 
 async function luuBaiHoc() {
@@ -1341,6 +1633,7 @@ async function luuBaiHoc() {
   const chuDe = document.getElementById("chuDe").value.trim() || "Chủ đề chung";
   const tieuDe = document.getElementById("tieuDe").value.trim();
   const tomTat = document.getElementById("tomTat").innerHTML.trim();
+  const thoiLuongPhut = Number(document.getElementById("thoiLuongPhut").value);
   if (!monHoc) {
     alert("Vui lòng chọn hoặc nhập môn học.");
     document.getElementById("monHoc").focus();
@@ -1349,6 +1642,11 @@ async function luuBaiHoc() {
   if (!/^(?:[1-9]|1[0-2])$/.test(lopHoc)) {
     alert("Vui lòng chọn lớp áp dụng từ Lớp 1 đến Lớp 12.");
     document.getElementById("lopHoc")?.focus();
+    return;
+  }
+  if (!Number.isInteger(thoiLuongPhut) || thoiLuongPhut < 0 || thoiLuongPhut > 480) {
+    alert("Thời lượng phải là số nguyên từ 0 đến 480 phút.");
+    document.getElementById("thoiLuongPhut").focus();
     return;
   }
   if (!tieuDe || danhSachCauHoiTam.length === 0) {
@@ -1378,6 +1676,9 @@ async function luuBaiHoc() {
       tieuDe,
       tomTat,
       cauHoi: danhSachCauHoiTam,
+      thoiLuongPhut,
+      tronCauHoi: document.getElementById("tronCauHoi").checked,
+      tronDapAn: document.getElementById("tronDapAn").checked,
       ngayTao: baiCu ? baiCu.ngayTao : thoiGianHienTai
     };
     if (baiCu) baiMoi.ngayCapNhat = thoiGianHienTai;
@@ -1472,14 +1773,14 @@ function taiDanhSachBaiHocAdmin() {
       baiHocCuaGiaoVien = baiHocCucBo
         .filter((row) => String(row[6] || "").trim().toLowerCase() === tenGiaoVien.toLowerCase())
         .map((row) => {
-          row[11] = row[11] || row[7];
+          row[14] = row[14] || row[7];
           row[7] = "local";
           return row;
         });
       baiHocCucBoKhac = baiHocCucBo
         .filter((row) => String(row[6] || "").trim().toLowerCase() !== tenGiaoVien.toLowerCase())
         .map((row) => {
-          row[11] = row[11] || row[7];
+          row[14] = row[14] || row[7];
           row[7] = "local-other";
           row[8] = row[6];
           return row;
@@ -1497,6 +1798,9 @@ function taiDanhSachBaiHocAdmin() {
         "",
         "",
         bai.lopHoc || "",
+        Number(bai.thoiLuongPhut || 0),
+        bai.tronCauHoi === true,
+        bai.tronDapAn === true,
         bai.ngayTao || ""
       ]);
     }
@@ -1519,7 +1823,7 @@ function taiDanhSachBaiHocAdmin() {
         const bai = row.slice();
         bai[5] = bai[5] || "Chưa phân loại";
         bai[6] = bai[6] || "Dữ liệu chung";
-        bai[11] = bai[7] || "";
+        bai[14] = bai[7] || "";
         bai[7] = taiKhoanDangNhap
           && String(bai[9] || "").trim().toLowerCase() === taiKhoanDangNhap.username
           ? "owned"
@@ -1611,6 +1915,9 @@ function suaBaiHoc(idBai) {
   document.getElementById("chuDe").value = baiCanSua.chuDe;
   document.getElementById("tieuDe").value = baiCanSua.tieuDe;
   document.getElementById("tomTat").innerHTML = baiCanSua.tomTat;
+  document.getElementById("thoiLuongPhut").value = String(baiCanSua.thoiLuongPhut || 0);
+  document.getElementById("tronCauHoi").checked = baiCanSua.tronCauHoi === true;
+  document.getElementById("tronDapAn").checked = baiCanSua.tronDapAn === true;
   danhSachCauHoiTam = JSON.parse(JSON.stringify(baiCanSua.cauHoi));
   idBaiHocDangSua = id;
   idBaiHocChoLuu = null;
@@ -1635,8 +1942,11 @@ function taoBaiHocTuDong(row) {
     chuDe: String(row[4] || "Chủ đề chung"),
     monHoc: String(row[5] || "Chưa phân loại"),
     giaoVien: String(row[6] || ""),
-    ngayTao: String(row[11] || row[7] || new Date().toISOString()),
-    lopHoc: String(row[10] || "")
+    ngayTao: String(row[14] || row[7] || new Date().toISOString()),
+    lopHoc: String(row[10] || ""),
+    thoiLuongPhut: Number(row[11] || 0),
+    tronCauHoi: row[12] === true || String(row[12]).toLowerCase() === "true",
+    tronDapAn: row[13] === true || String(row[13]).toLowerCase() === "true"
   };
 }
 
@@ -2134,11 +2444,13 @@ function capNhatTienDo(luuTienDo = true) {
   cauHoi.forEach((item, i) => {
     const dapAn = layDapAnHocSinh(item, i);
     if (daTraLoiCauHoi(item, dapAn)) daLam++;
-    const cauHoiEl = document.querySelectorAll(".question-item")[i];
-    cauHoiEl.querySelectorAll('input[type="radio"]').forEach((radio) => {
-      const lbl = radio.closest(".option-label");
-      if (lbl) lbl.classList.toggle("selected", radio.checked);
-    });
+    const cauHoiEl = document.querySelector(`.question-item[data-question-index="${i}"]`);
+    if (cauHoiEl) {
+      cauHoiEl.querySelectorAll('input[type="radio"]').forEach((radio) => {
+        const lbl = radio.closest(".option-label");
+        if (lbl) lbl.classList.toggle("selected", radio.checked);
+      });
+    }
   });
 
   thanhThongKe.style.display = "flex";
@@ -2150,6 +2462,10 @@ function capNhatTienDo(luuTienDo = true) {
 }
 
 function hienThiBaiHoc() {
+  if (boDemGioBaiLam) clearInterval(boDemGioBaiLam);
+  boDemGioBaiLam = null;
+  cauTrucBaiLamHienTai = null;
+  daHetGioBaiLam = false;
   daNopBai = false;
   ketQuaChoLuu = null;
   const laTrangLamBai = document.body.dataset.page === "quiz";
@@ -2165,6 +2481,8 @@ function hienThiBaiHoc() {
 
   if (idx === "") {
     document.getElementById("noiDungBaiHoc").style.display = "none";
+    const timer = document.getElementById("quizTimer");
+    if (timer) timer.hidden = true;
     if (laTrangLamBai) capNhatTienDo();
     return;
   }
@@ -2193,10 +2511,19 @@ function hienThiBaiHoc() {
   document.getElementById("hienThiGiaoVien").textContent = bai[6] ? `Giáo viên: ${bai[6]}` : "";
   if (!laTrangLamBai) {
     document.getElementById("hienThiTomTat").innerHTML = bai[2];
+    renderMathTrong(document.getElementById("hienThiTomTat"));
     document.getElementById("btnLamBai").href = `lam-bai.html?bai=${encodeURIComponent(String(bai[0] || bai[1]))}`;
     return;
   }
 
+  try {
+    cauTrucBaiLamHienTai = docHoacTaoCauTrucBaiLam(bai, cauHoi);
+  } catch (error) {
+    console.error("Không thể khởi tạo lượt làm bài:", error);
+    thongBaoTienDo(error.message, true);
+    document.getElementById("noiDungBaiHoc").style.display = "none";
+    return;
+  }
   const tienDo = docTienDoBaiHoc(bai, cauHoi);
   const dapAnLuu = tienDo || [];
   const khuVuc = document.getElementById("khuVucCauHoi");
@@ -2204,61 +2531,68 @@ function hienThiBaiHoc() {
   const nhanY = ["a", "b", "c", "d"];
   khuVuc.innerHTML = "";
 
-  cauHoi.forEach((item, i) => {
-    let html = `<div class="question-item"><div class="q-title" id="tieuDeCauHoi${i}"><span class="q-badge">Câu ${i + 1}</span> ${item.q}</div>`;
+  cauTrucBaiLamHienTai.questionOrder.forEach((originalIndex, displayIndex) => {
+    const item = cauHoi[originalIndex];
+    const optionOrder = cauTrucBaiLamHienTai.optionOrders[originalIndex];
+    let html = `<div class="question-item" data-question-index="${originalIndex}"><div class="q-title" id="tieuDeCauHoi${originalIndex}"><span class="q-badge">Câu ${displayIndex + 1}</span> ${item.q}</div>`;
     if (item.type === "essay") {
       html += `
         <div class="essay-question">
-          <label for="essayAnswer${i}">Câu trả lời:</label>
-          <textarea id="essayAnswer${i}" name="q${i}" class="essay-answer" rows="7" maxlength="10000" oninput="capNhatTienDo()" placeholder="Nhập câu trả lời của bạn (tối đa 10.000 ký tự)"></textarea>
+          <label for="essayAnswer${originalIndex}">Câu trả lời:</label>
+          <textarea id="essayAnswer${originalIndex}" name="q${originalIndex}" class="essay-answer" rows="7" maxlength="10000" oninput="capNhatTienDo()" placeholder="Nhập câu trả lời của bạn (tối đa 10.000 ký tự)"></textarea>
         </div>
       `;
     } else if (item.type === "trueFalse") {
       html += '<div class="tf-question">';
       item.statements.forEach((statement, j) => {
-        const answerSaved = Array.isArray(dapAnLuu[i]) ? dapAnLuu[i][j] : null;
+        const answerSaved = Array.isArray(dapAnLuu[originalIndex]) ? dapAnLuu[originalIndex][j] : null;
         html += `
           <div class="tf-statement" role="group" aria-label="Ý ${nhanY[j]}">
             <div class="tf-statement-text"><strong>${nhanY[j]}.</strong> ${statement}</div>
             <div class="tf-choice-row">
               <label class="option-label tf-choice">
-                <input type="radio" name="q${i}_${j}" value="true" ${answerSaved === true ? "checked" : ""} onchange="capNhatTienDo()">
+                <input type="radio" name="q${originalIndex}_${j}" value="true" ${answerSaved === true ? "checked" : ""} onchange="capNhatTienDo()">
                 <span>Đúng</span>
               </label>
               <label class="option-label tf-choice">
-                <input type="radio" name="q${i}_${j}" value="false" ${answerSaved === false ? "checked" : ""} onchange="capNhatTienDo()">
+                <input type="radio" name="q${originalIndex}_${j}" value="false" ${answerSaved === false ? "checked" : ""} onchange="capNhatTienDo()">
                 <span>Sai</span>
               </label>
             </div>
-            <div class="question-feedback" id="phanHoiCau${i}_${j}" aria-live="polite"></div>
+            <div class="question-feedback" id="phanHoiCau${originalIndex}_${j}" aria-live="polite"></div>
           </div>
         `;
       });
       html += "</div>";
     } else {
       html += '<div class="question-group" role="group">';
-      item.opts.forEach((opt, j) => {
+      optionOrder.forEach((originalOptionIndex, displayOptionIndex) => {
+        const opt = item.opts[originalOptionIndex];
         html += `
           <label class="option-label">
-            <input type="radio" name="q${i}" value="${j}" ${dapAnLuu[i] !== null && Number(dapAnLuu[i]) === j ? "checked" : ""} onchange="capNhatTienDo()">
-            <span><strong>${nhanDapAn[j]}.</strong> ${opt}</span>
+            <input type="radio" name="q${originalIndex}" value="${originalOptionIndex}" ${dapAnLuu[originalIndex] !== null && Number(dapAnLuu[originalIndex]) === originalOptionIndex ? "checked" : ""} onchange="capNhatTienDo()">
+            <span><strong>${nhanDapAn[displayOptionIndex]}.</strong> ${opt}</span>
           </label>
         `;
       });
       html += `
         </div>
-        <div class="question-feedback" id="phanHoiCau${i}" aria-live="polite"></div>
+        <div class="question-feedback" id="phanHoiCau${originalIndex}" aria-live="polite"></div>
       `;
     }
+    html += item.explanation
+      ? `<div class="question-explanation" hidden><strong>Lời giải chi tiết:</strong> ${item.explanation}</div>`
+      : "";
     html += "</div>";
     khuVuc.innerHTML += html;
   });
 
-  cauHoi.forEach((item, i) => {
+  cauHoi.forEach((item, originalIndex) => {
     if (item.type !== "essay") return;
-    const essayInput = document.getElementById(`essayAnswer${i}`);
-    essayInput.value = typeof dapAnLuu[i] === "string" ? dapAnLuu[i] : "";
+    const essayInput = document.getElementById(`essayAnswer${originalIndex}`);
+    essayInput.value = typeof dapAnLuu[originalIndex] === "string" ? dapAnLuu[originalIndex] : "";
   });
+  renderMathTrong(khuVuc);
   const coCauTuLuan = cauHoi.some((item) => item.type === "essay");
   const khuVucDongYAI = document.getElementById("aiEssayConsent");
   khuVucDongYAI.hidden = !coCauTuLuan;
@@ -2280,60 +2614,55 @@ function hienThiBaiHoc() {
       ? "Đã khôi phục tiến độ trên thiết bị này."
       : "");
   }
+  if (cauTrucBaiLamHienTai.submitted) {
+    const savedResult = cauTrucBaiLamHienTai.result;
+    daNopBai = true;
+    ketQuaChoLuu = cauTrucBaiLamHienTai.resultToSave || null;
+    khoaCacDapAnHocSinh();
+    khuVuc.querySelectorAll(".question-explanation").forEach((explanation) => {
+      explanation.hidden = false;
+    });
+    if (savedResult) {
+      document.getElementById("hoTenHS").value = savedResult.hoTen;
+      document.getElementById("lopHS").value = savedResult.lop;
+      document.getElementById("ketQuaThongTin").textContent =
+        `Hoàn thành bài làm cho ${savedResult.hoTen} (Lớp ${savedResult.lop})`;
+      document.getElementById("ketQuaDiem").textContent = `Điểm số: ${savedResult.diemSo} / 10`;
+      document.getElementById("ketQuaSoCau").textContent = savedResult.tomTatDiem || "";
+      document.getElementById("ketQuaThi").style.display = "block";
+    }
+    const nutNopBai = document.querySelector(".quiz-actions .btn-primary");
+    if (nutNopBai) {
+      nutNopBai.disabled = !ketQuaChoLuu;
+      nutNopBai.textContent = ketQuaChoLuu ? "Thử lưu kết quả lại" : "Đã nộp bài";
+    }
+    thongBaoTienDo(ketQuaChoLuu
+      ? "Lượt này đã chấm xong nhưng chưa lưu được kết quả. Hãy thử lưu lại."
+      : "Lượt này đã được nộp. Chọn “Chọn lại đáp án” nếu muốn bắt đầu lượt mới.");
+  }
   capNhatTienDo();
+  batDauDongHoBaiLam();
 }
 
 function lamLaiBai() {
-  const khuVuc = document.getElementById("khuVucCauHoi");
-  if (!khuVuc) return;
+  if (!document.getElementById("khuVucCauHoi")) return;
   if (ketQuaChoLuu && !confirm("Kết quả đã chấm nhưng chưa lưu. Bạn có muốn bỏ kết quả này và làm lại không?")) {
     return;
   }
-  ketQuaChoLuu = null;
   const idx = document.getElementById("chonBaiHoc").value;
   const baiHoc = duLieuBaiHoc[idx];
-  let daXoaTienDo = true;
-  if (baiHoc) {
-    try {
+  try {
+    if (baiHoc) {
       localStorage.removeItem(layKhoaTienDo(baiHoc));
-    } catch (error) {
-      console.error("Không thể xóa tiến độ học đã lưu:", error);
-      daXoaTienDo = false;
+      localStorage.removeItem(layKhoaCauTrucBaiLam(baiHoc));
     }
+  } catch (error) {
+    console.error("Không thể xóa lượt làm bài đã lưu:", error);
+    thongBaoTienDo("Không thể xóa tiến độ trên thiết bị này; lượt hiện tại chưa được đặt lại.", true);
+    return;
   }
-
-  khuVuc.querySelectorAll('input[type="radio"]').forEach((r) => {
-    r.checked = false;
-    r.disabled = false;
-  });
-  khuVuc.querySelectorAll("textarea.essay-answer").forEach((answer) => {
-    answer.value = "";
-    answer.disabled = false;
-  });
-  khuVuc.querySelectorAll(".option-label").forEach((label) => {
-    label.classList.remove("answer-correct", "answer-incorrect");
-  });
-  khuVuc.querySelectorAll(".question-feedback").forEach((feedback) => {
-    feedback.textContent = "";
-    feedback.classList.remove("incorrect");
-  });
-  const ketQuaBox = document.getElementById("ketQuaThi");
-  if (ketQuaBox) ketQuaBox.style.display = "none";
-  daNopBai = false;
-  const nutNopBai = document.querySelector(".quiz-actions .btn-primary");
-  if (nutNopBai) {
-    nutNopBai.disabled = false;
-    nutNopBai.textContent = "Nộp bài & Xem điểm";
-  }
-  document.getElementById("ketQuaTuLuan").replaceChildren();
-  document.getElementById("dongYChamAI").checked = false;
-  capNhatTienDo(false);
-  thongBaoTienDo(
-    daXoaTienDo
-      ? "Đã xóa các đáp án và tiến độ của bài này."
-      : "Đáp án đã được xóa trên màn hình nhưng tiến độ không thể xóa khỏi thiết bị.",
-    !daXoaTienDo
-  );
+  hienThiBaiHoc();
+  thongBaoTienDo("Đã bắt đầu lượt làm bài mới.");
 }
 
 function taoChiTietChamTuLuan(data, cauHoiTuLuan) {
@@ -2390,15 +2719,19 @@ function taoChiTietChamTuLuan(data, cauHoiTuLuan) {
   });
 }
 
-function hienThiKetQuaTuLuan(ketQua) {
+function hienThiKetQuaTuLuan(ketQua, questionOrder) {
   const vungKetQua = document.getElementById("ketQuaTuLuan");
   vungKetQua.replaceChildren();
+  const displayIndexByOriginal = new Map(
+    questionOrder.map((originalIndex, displayIndex) => [originalIndex, displayIndex])
+  );
   ketQua.forEach((item) => {
     const section = document.createElement("section");
     section.className = "essay-result";
     const heading = document.createElement("h4");
     const questionPoints = item.questionPoints.toLocaleString("vi-VN", { maximumFractionDigits: 2 });
-    heading.textContent = `Câu ${item.questionIndex + 1} — ${item.weightedScore.toFixed(2)} / ${questionPoints} điểm`;
+    const displayIndex = displayIndexByOriginal.get(item.questionIndex);
+    heading.textContent = `Câu ${(displayIndex === undefined ? item.questionIndex : displayIndex) + 1} — ${item.weightedScore.toFixed(2)} / ${questionPoints} điểm`;
     section.appendChild(heading);
     const list = document.createElement("ul");
     item.criteria.forEach((criterion) => {
@@ -2427,7 +2760,7 @@ async function luuKetQuaLamBai(ketQua) {
   }
 }
 
-async function nopBai() {
+async function nopBai(tuDong = daHetGioBaiLam) {
   if (dangNopBai || (daNopBai && !ketQuaChoLuu)) return;
   if (ketQuaChoLuu) {
     const nutNopBai = document.querySelector(".quiz-actions .btn-primary");
@@ -2440,6 +2773,13 @@ async function nopBai() {
     try {
       await luuKetQuaLamBai(ketQuaChoLuu);
       ketQuaChoLuu = null;
+      if (cauTrucBaiLamHienTai) {
+        cauTrucBaiLamHienTai.resultToSave = null;
+        const idx = document.getElementById("chonBaiHoc")?.value;
+        if (idx !== undefined && duLieuBaiHoc[idx]) {
+          luuCauTrucBaiLam(duLieuBaiHoc[idx], cauTrucBaiLamHienTai);
+        }
+      }
       thongBaoTienDo("Kết quả đã được lưu lên hệ thống.");
     } catch (error) {
       console.error("Không thể lưu lại kết quả bài làm:", error);
@@ -2460,11 +2800,19 @@ async function nopBai() {
   const lop = oLop.value.trim();
   const idx = document.getElementById("chonBaiHoc").value;
   if (!hoTen) {
+    if (tuDong) {
+      thongBaoTienDo("Đã hết giờ. Hãy nhập họ tên để hệ thống tự nộp phần đã làm.", true);
+      return;
+    }
     alert("Vui lòng nhập Họ tên!");
     oHoTen.focus();
     return;
   }
   if (!lop) {
+    if (tuDong) {
+      thongBaoTienDo("Đã hết giờ. Hãy nhập lớp để hệ thống tự nộp phần đã làm.", true);
+      return;
+    }
     alert("Vui lòng nhập Lớp!");
     oLop.focus();
     return;
@@ -2484,7 +2832,7 @@ async function nopBai() {
 
   const dapAnDaChon = cauHoi.map((item, i) => layDapAnHocSinh(item, i));
   const cauChuaTraLoi = dapAnDaChon.findIndex((dapAn, i) => !daTraLoiCauHoi(cauHoi[i], dapAn));
-  if (cauChuaTraLoi >= 0) {
+  if (!tuDong && cauChuaTraLoi >= 0) {
     const soCauChuaTraLoi = dapAnDaChon.filter((dapAn, i) => !daTraLoiCauHoi(cauHoi[i], dapAn)).length;
     alert(`Vui lòng trả lời đủ câu hỏi. Bạn còn ${soCauChuaTraLoi} câu chưa hoàn thành.`);
     const cauHoiChuaTraLoi = cauHoi[cauChuaTraLoi];
@@ -2503,7 +2851,11 @@ async function nopBai() {
 
   const cauHoiTuLuan = cauHoi
     .map((question, index) => ({ question, index }))
-    .filter(({ question }) => question.type === "essay");
+    .filter(({ question, index }) => (
+      question.type === "essay"
+      && typeof dapAnDaChon[index] === "string"
+      && dapAnDaChon[index].trim().length > 0
+    ));
   if (cauHoiTuLuan.length > 0) {
     if (!ESSAY_API_URL) {
       thongBaoTienDo("Backend chấm tự luận chưa được cấu hình.", true);
@@ -2511,6 +2863,11 @@ async function nopBai() {
     }
     const dongYChamAI = document.getElementById("dongYChamAI");
     if (!dongYChamAI.checked) {
+      if (tuDong) {
+        thongBaoTienDo("Đã hết giờ. Hãy xác nhận đồng ý chấm AI để gửi các câu tự luận đã trả lời.", true);
+        dongYChamAI.focus();
+        return;
+      }
       alert("Bạn cần đồng ý gửi bài tự luận đến AI để tiếp tục nộp bài.");
       dongYChamAI.focus();
       return;
@@ -2530,8 +2887,12 @@ async function nopBai() {
     let soYDung = 0;
     let tongSoY = 0;
     cauHoi.forEach((item, i) => {
-      const cauHoiEl = document.querySelectorAll(".question-item")[i];
-      if (item.type === "essay") return;
+      const cauHoiEl = document.querySelector(`.question-item[data-question-index="${i}"]`);
+      if (item.type === "essay") {
+        const explanation = cauHoiEl.querySelector(".question-explanation");
+        if (explanation) explanation.hidden = false;
+        return;
+      }
       if (item.type === "trueFalse") {
         const diemMoiY = layDiemToiDaCauHoi(item) / item.answers.length;
         item.answers.forEach((dapAnDung, statementIndex) => {
@@ -2552,6 +2913,8 @@ async function nopBai() {
             : `Chưa chính xác. Đáp án đúng: ${dapAnDung ? "Đúng" : "Sai"}.`;
           phanHoi.classList.toggle("incorrect", !dungY);
         });
+        const explanation = cauHoiEl.querySelector(".question-explanation");
+        if (explanation) explanation.hidden = false;
         return;
       }
 
@@ -2569,11 +2932,15 @@ async function nopBai() {
       });
 
       const phanHoi = cauHoiEl.querySelector(".question-feedback");
+      const correctDisplayIndex = cauTrucBaiLamHienTai.optionOrders[i].indexOf(dapAnDung);
       phanHoi.textContent = dungCauNay
         ? "Chính xác!"
-        : `Chưa chính xác. Đáp án đúng: ${["A", "B", "C", "D"][dapAnDung] || "không xác định"}.`;
+        : `Chưa chính xác. Đáp án đúng: ${["A", "B", "C", "D"][correctDisplayIndex] || "không xác định"}.`;
       phanHoi.classList.toggle("incorrect", !dungCauNay);
+      const explanation = cauHoiEl.querySelector(".question-explanation");
+      if (explanation) explanation.hidden = false;
     });
+    renderMathTrong(document.getElementById("khuVucCauHoi"));
 
     let ketQuaTuLuan = [];
     if (cauHoiTuLuan.length > 0) {
@@ -2599,19 +2966,24 @@ async function nopBai() {
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       ketQuaTuLuan = taoChiTietChamTuLuan(data, cauHoiTuLuan);
       diemDat += ketQuaTuLuan.reduce((sum, result) => sum + result.weightedScore, 0);
-      hienThiKetQuaTuLuan(ketQuaTuLuan);
+      hienThiKetQuaTuLuan(ketQuaTuLuan, cauTrucBaiLamHienTai.questionOrder);
     }
 
     const tongDiemToiDa = cauHoi.reduce((sum, item) => sum + layDiemToiDaCauHoi(item), 0);
     const diem = ((diemDat / tongDiemToiDa) * 10).toFixed(2);
     daNopBai = true;
+    if (boDemGioBaiLam) clearInterval(boDemGioBaiLam);
+    boDemGioBaiLam = null;
+    const timer = document.getElementById("quizTimer");
+    if (timer) timer.hidden = true;
     const ketQuaBox = document.getElementById("ketQuaThi");
     document.getElementById("ketQuaThongTin").textContent = `Hoàn thành bài làm cho ${hoTen} (Lớp ${lop})`;
     document.getElementById("ketQuaDiem").textContent = `Điểm số: ${diem} / 10`;
     const tomTatDiem = [];
     if (tongSoY > 0) tomTatDiem.push(`Số câu/ý trắc nghiệm đúng: ${soYDung}/${tongSoY}`);
     if (ketQuaTuLuan.length > 0) tomTatDiem.push(`Đã chấm ${ketQuaTuLuan.length} câu tự luận`);
-    document.getElementById("ketQuaSoCau").textContent = tomTatDiem.join("; ");
+    const tomTatDiemText = tomTatDiem.join("; ");
+    document.getElementById("ketQuaSoCau").textContent = tomTatDiemText;
     ketQuaBox.style.display = "block";
     document.querySelectorAll('#khuVucCauHoi input[type="radio"], #khuVucCauHoi textarea').forEach((answer) => {
       answer.disabled = true;
@@ -2619,9 +2991,15 @@ async function nopBai() {
     ketQuaBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
 
     ketQuaChoLuu = { hoTen, lop, baiHoc: bai[1], diemSo: diem };
+    cauTrucBaiLamHienTai.submitted = true;
+    cauTrucBaiLamHienTai.result = { hoTen, lop, diemSo: diem, tomTatDiem: tomTatDiemText };
+    cauTrucBaiLamHienTai.resultToSave = ketQuaChoLuu;
+    luuCauTrucBaiLam(bai, cauTrucBaiLamHienTai);
     try {
       await luuKetQuaLamBai(ketQuaChoLuu);
       ketQuaChoLuu = null;
+      cauTrucBaiLamHienTai.resultToSave = null;
+      luuCauTrucBaiLam(bai, cauTrucBaiLamHienTai);
       thongBaoTienDo("Kết quả đã được lưu lên hệ thống.");
     } catch (error) {
       console.error("Không thể lưu tổng điểm bài làm:", error);
@@ -2661,4 +3039,16 @@ if (document.getElementById("danhSachBaiHocAdmin")) {
   document.getElementById("btnHuySuaTaiKhoan").addEventListener("click", huySuaTaiKhoanGiaoVien);
   document.getElementById("btnNhapBaiHocCu").addEventListener("click", nhapBaiHocTuSheetCu);
   hienThiTrangThaiDangNhap("Đăng nhập bằng tài khoản do quản trị viên cấp.");
+}
+if (document.body.dataset.page === "quiz") {
+  ["hoTenHS", "lopHS"].forEach((id) => {
+    document.getElementById(id).addEventListener("input", () => {
+      if (daHetGioBaiLam && !daNopBai) nopBai(true);
+    });
+  });
+  document.getElementById("dongYChamAI").addEventListener("change", () => {
+    if (daHetGioBaiLam && !daNopBai && document.getElementById("dongYChamAI").checked) {
+      nopBai(true);
+    }
+  });
 }

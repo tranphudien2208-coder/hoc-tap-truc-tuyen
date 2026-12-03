@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Quản lý bài học - Giáo viên</title>
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.21/dist/katex.min.css">
   <!-- Thư viện SheetJS xuất file Excel -->
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 </head>
@@ -173,8 +174,27 @@
         </select>
         <input type="color" onchange="doiMauChu('tomTat', this.value)" title="Màu chữ">
         <button type="button" onclick="xoaDinhDang('tomTat')" title="Xóa định dạng">Xóa style</button>
+        <button type="button" onmousedown="event.preventDefault()" onclick="chenMediaVaoEditor('tomTat', 'image')" title="Chèn ảnh">Ảnh</button>
+        <button type="button" onmousedown="event.preventDefault()" onclick="chenMediaVaoEditor('tomTat', 'audio')" title="Chèn âm thanh">Âm thanh</button>
+        <button type="button" onmousedown="event.preventDefault()" onclick="chenMediaVaoEditor('tomTat', 'video')" title="Chèn video">Video</button>
+        <button type="button" onmousedown="event.preventDefault()" onclick="chenCongThucVaoEditor('tomTat')" title="Chèn công thức Toán/Lý/Hóa">Công thức</button>
       </div>
       <div id="tomTat" class="rich-editor summary-editor" contenteditable="true" role="textbox" aria-label="Nội dung tóm tắt bài học" aria-multiline="true" tabindex="0" data-placeholder="Nhập nội dung tóm tắt bài học..."></div>
+      <small>Dùng <code>\( ... \)</code> cho công thức trong dòng hoặc <code>$$ ... $$</code> cho công thức riêng dòng. Media được nhúng từ URL HTTPS.</small>
+
+      <fieldset class="lesson-quiz-settings">
+        <legend><strong>Cài đặt bài kiểm tra</strong></legend>
+        <div class="grid-2">
+          <div class="input-group">
+            <label for="thoiLuongPhut">Thời lượng (phút; 0 = không giới hạn)</label>
+            <input type="number" id="thoiLuongPhut" min="0" max="480" step="1" value="0">
+          </div>
+          <div class="quiz-shuffle-options">
+            <label><input type="checkbox" id="tronCauHoi"> Trộn thứ tự câu hỏi mỗi lượt</label>
+            <label><input type="checkbox" id="tronDapAn"> Trộn 4 đáp án trắc nghiệm mỗi lượt</label>
+          </div>
+        </div>
+      </fieldset>
       
       <hr>
       <h4 id="tieuDeFormCauHoi">Thêm câu hỏi</h4>
@@ -200,6 +220,10 @@
         </select>
         <input type="color" onchange="doiMauChuTheoFocus(this.value)" title="Màu chữ">
         <button type="button" onclick="xoaDinhDangTheoFocus()" title="Xóa định dạng">Xóa style</button>
+        <button type="button" onmousedown="event.preventDefault()" onclick="chenMediaTheoFocus('image')" title="Chèn ảnh vào vùng đang soạn">Ảnh</button>
+        <button type="button" onmousedown="event.preventDefault()" onclick="chenMediaTheoFocus('audio')" title="Chèn âm thanh vào vùng đang soạn">Âm thanh</button>
+        <button type="button" onmousedown="event.preventDefault()" onclick="chenMediaTheoFocus('video')" title="Chèn video vào vùng đang soạn">Video</button>
+        <button type="button" onmousedown="event.preventDefault()" onclick="chenCongThucTheoFocus()" title="Chèn công thức vào vùng đang soạn">Công thức</button>
       </div>
 
       <label>Nội dung câu hỏi:</label>
@@ -281,6 +305,9 @@
         <p id="rubricTotal" class="inline-status" role="status" aria-live="polite">Tổng điểm barem: 0</p>
       </fieldset>
 
+      <label for="questionExplanation"><strong>Lời giải chi tiết (học sinh xem sau khi nộp)</strong></label>
+      <div id="questionExplanation" class="rich-editor q-editor" contenteditable="true" role="textbox" aria-label="Lời giải chi tiết" aria-multiline="true" tabindex="0" data-placeholder="Nhập lời giải, cách giải hoặc giải thích đáp án..."></div>
+
       <div class="btn-group">
         <button type="button" id="btnLuuCauHoi" onclick="luuCauHoiTam()">+ Thêm câu hỏi vào bài</button>
         <button type="button" id="btnHuySua" class="btn-secondary" style="display:none;" onclick="huySuaCauHoi()">Hủy sửa</button>
@@ -337,6 +364,8 @@
       <p id="trangThaiLopKetQua" class="inline-status" role="status" aria-live="polite"></p>
     </section>
   </main>
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.21/dist/katex.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.21/dist/contrib/auto-render.min.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

@@ -12,7 +12,10 @@ const LESSON_HEADERS = [
   "NgayTao",
   "NgayCapNhat",
   "GiaoVienTaiKhoan",
-  "LopHoc"
+  "LopHoc",
+  "ThoiLuongPhut",
+  "TronCauHoi",
+  "TronDapAn"
 ];
 const TEACHER_ACCOUNT_HEADERS = [
   "TenDangNhap",
@@ -30,7 +33,7 @@ const TEACHER_ACCOUNT_HEADERS = [
 ];
 const PASSWORD_HASH_ITERATIONS = 100000;
 const SESSION_LIFETIME_SECONDS = 8 * 60 * 60;
-const LESSON_BACKEND_VERSION = "teacher-auth-v2.3";
+const LESSON_BACKEND_VERSION = "teacher-auth-v2.4";
 
 function doGet(e) {
   try {
@@ -970,6 +973,16 @@ function saveLesson(request, user) {
   ) {
     throw new Error("Bài học phải được lưu dưới hồ sơ giáo viên đang đăng nhập");
   }
+  const thoiLuongPhut = lesson.thoiLuongPhut === undefined ? 0 : Number(lesson.thoiLuongPhut);
+  if (!Number.isInteger(thoiLuongPhut) || thoiLuongPhut < 0 || thoiLuongPhut > 480) {
+    throw new Error("Thời lượng bài kiểm tra phải là số nguyên từ 0 đến 480 phút");
+  }
+  if (
+    (lesson.tronCauHoi !== undefined && typeof lesson.tronCauHoi !== "boolean")
+    || (lesson.tronDapAn !== undefined && typeof lesson.tronDapAn !== "boolean")
+  ) {
+    throw new Error("Cấu hình trộn câu hỏi hoặc đáp án không hợp lệ");
+  }
 
   const sheet = getLessonSheet();
   const rows = sheet.getDataRange().getValues();
@@ -1017,7 +1030,10 @@ function saveLesson(request, user) {
     String(lesson.ngayTao || now.toISOString()),
     now.toISOString(),
     ownerUsername,
-    String(lesson.lopHoc || "")
+    String(lesson.lopHoc || ""),
+    thoiLuongPhut,
+    lesson.tronCauHoi === true,
+    lesson.tronDapAn === true
   ];
 
   if (targetRow > 0) {

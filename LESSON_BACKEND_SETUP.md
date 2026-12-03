@@ -74,8 +74,11 @@ Apps Script cần được triển khai để website gọi được backend:
 - Bản nháp vẫn lưu riêng trên trình duyệt. Nếu trang quản trị hiện bài ghi rõ chỉ có trên thiết bị này, bài đó chưa nằm trong kho chung.
 - Để các thiết bị thấy cùng dữ liệu, chúng phải mở cùng website đã phát hành và website phải trỏ đến cùng một URL Apps Script và cùng `LESSON_SPREADSHEET_ID`.
 - Bài đang ở Sheet cũ cần được nhập một lần bằng `LEGACY_LESSON_SPREADSHEET_ID` và nút **Nhập bài từ Sheet cũ**. Việc nhập sao chép hàng có ID, bỏ qua ID trùng, không xóa hoặc sửa Sheet nguồn.
+- Giáo viên có thể đặt thời lượng (0 là không giới hạn), bật trộn câu hỏi/đáp án, thêm lời giải cho từng câu và nhúng media bằng URL HTTPS. Các cấu hình bài kiểm tra được lưu ở các cột mới trong tab `Lessons`; backend tự bổ sung tiêu đề cột khi đọc/ghi.
+- Đồng hồ của lượt có giới hạn được lưu cùng thứ tự câu hỏi/đáp án trên thiết bị. Tải lại trang tiếp tục cùng lượt; **Chọn lại đáp án** xóa lượt cũ và bắt đầu lượt mới. Khi hết giờ, đáp án bị khóa và phần đã làm được tự nộp sau khi đủ họ tên/lớp và xác nhận chấm AI nếu có câu tự luận đã trả lời.
+- Công thức LaTeX hiển thị bằng KaTeX và media được tải từ URL bên ngoài; các trang cần truy cập Internet để tải KaTeX và phát media.
 
-Để xác nhận đúng phiên bản backend, mở URL Web App trong trình duyệt và thêm `?action=health`. Phản hồi cần có `"version":"teacher-auth-v2.3"`. Nếu không có trường `version` hoặc phiên bản khác, hãy kiểm tra đúng project/deployment và chọn **New version**.
+Để xác nhận đúng phiên bản backend, mở URL Web App trong trình duyệt và thêm `?action=health`. Phản hồi cần có `"version":"teacher-auth-v2.4"`. Nếu không có trường `version` hoặc phiên bản khác, hãy kiểm tra đúng project/deployment và chọn **New version**.
 
 ### Cập nhật `SCRIPT_URL`
 
@@ -139,9 +142,11 @@ Bài cũ chưa có chủ sở hữu được gán tự động khi tên giáo vi
 | Triệu chứng | Cách kiểm tra |
 |---|---|
 | Vẫn thấy đăng nhập Google | Giao diện GitHub Pages chưa được cập nhật hoặc trình duyệt đang giữ cache. Kiểm tra đã đẩy `admin.html`, `app.js`, `style.css` đúng nhánh và thử **Ctrl+F5**. |
-| Báo Apps Script phiên bản cũ / URL chưa đúng | Mở URL Web App với `?action=health`. Phản hồi cần có `"version":"teacher-auth-v2.3"`; nếu sai, cập nhật đúng project Apps Script, triển khai **New version** và kiểm tra `SCRIPT_URL`. |
-| Báo “Bài học phải được lưu dưới hồ sơ giáo viên đang đăng nhập” khi admin sửa bài dùng chung | Apps Script đang chạy logic lưu bài cũ dù phiên bản health trước đây có thể vẫn báo `teacher-auth-v2.2`. Cập nhật `Code.gs` từ [lesson_backend.gs](./lesson_backend.gs), triển khai **New version**, rồi xác nhận `?action=health` trả về `teacher-auth-v2.3`. |
-| Đăng nhập chờ lâu hoặc timeout dù phiên bản đúng | Backend và giao diện phải cùng phiên bản `teacher-auth-v2.3`. Phiên bản này giữ PBKDF2 100.000 vòng nhưng xác minh bằng Web Crypto trên trình duyệt; kiểm tra **Apps Script → Executions** nếu lần đăng nhập vẫn quá 30 giây. |
+| Báo Apps Script phiên bản cũ / URL chưa đúng | Mở URL Web App với `?action=health`. Phản hồi cần có `"version":"teacher-auth-v2.4"`; nếu sai, cập nhật đúng project Apps Script, triển khai **New version** và kiểm tra `SCRIPT_URL`. |
+| Báo “Bài học phải được lưu dưới hồ sơ giáo viên đang đăng nhập” khi admin sửa bài dùng chung | Apps Script đang chạy logic lưu bài cũ dù phiên bản health trước đây có thể vẫn báo `teacher-auth-v2.2`. Cập nhật `Code.gs` từ [lesson_backend.gs](./lesson_backend.gs), triển khai **New version**, rồi xác nhận `?action=health` trả về `teacher-auth-v2.4`. |
+| Đăng nhập chờ lâu hoặc timeout dù phiên bản đúng | Backend và giao diện phải cùng phiên bản `teacher-auth-v2.4`. Phiên bản này giữ PBKDF2 100.000 vòng nhưng xác minh bằng Web Crypto trên trình duyệt; kiểm tra **Apps Script → Executions** nếu lần đăng nhập vẫn quá 30 giây. |
+| Không hiển thị công thức | Kiểm tra thiết bị có Internet để tải KaTeX, và nhập biểu thức bằng `\( ... \)`, `\[ ... \]` hoặc `$$ ... $$`. |
+| Không phát được âm thanh/video | URL phải là HTTPS; âm thanh và video trực tiếp cần liên kết tới tệp phát được trên trình duyệt. YouTube/Vimeo được nhúng qua URL video. |
 | Điện thoại không thấy bài | Mở trang quản trị, kiểm tra bài đã đăng nằm trong kho chung; bài chỉ lưu cục bộ chưa được chia sẻ. Kiểm tra các thiết bị mở cùng website và `SCRIPT_URL`, rồi xác nhận backend đang dùng cùng `LESSON_SPREADSHEET_ID`. Nếu bài còn ở Sheet cũ, cấu hình `LEGACY_LESSON_SPREADSHEET_ID` và dùng **Nhập bài từ Sheet cũ**. |
 | Không nhập được bài từ Sheet cũ | Kiểm tra `LEGACY_LESSON_SPREADSHEET_ID` chỉ chứa ID Sheet, tài khoản chủ sở hữu Apps Script có quyền đọc Sheet đó, và tab tên `Lessons` có cột `ID` ở cột đầu tiên. Không thay `LESSON_SPREADSHEET_ID` hiện tại khi chỉ muốn khôi phục bài. |
 | `Tài khoản quản trị chưa được khởi tạo` | Trong Apps Script, thêm `INITIAL_ADMIN_PASSWORD` vào **Project Settings → Script Properties** (12–128 ký tự), triển khai **New version** của Web App, rồi đăng nhập bằng `INITIAL_ADMIN_USERNAME` (mặc định `admin`) và mật khẩu đó. |
