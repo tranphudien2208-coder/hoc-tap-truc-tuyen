@@ -964,7 +964,10 @@ function saveLesson(request, user) {
   if (!lesson.id || !lesson.tieuDe || !lesson.cauHoi) {
     throw new Error("Dữ liệu bài học không hợp lệ");
   }
-  if (String(lesson.giaoVien || "").trim() !== user.name) {
+  if (
+    user.role !== "admin"
+    && String(lesson.giaoVien || "").trim() !== user.name
+  ) {
     throw new Error("Bài học phải được lưu dưới hồ sơ giáo viên đang đăng nhập");
   }
 
@@ -972,12 +975,16 @@ function saveLesson(request, user) {
   const rows = sheet.getDataRange().getValues();
   let targetRow = -1;
   let ownerUsername = user.username;
+  let teacherName = user.name;
 
   for (let index = 1; index < rows.length; index += 1) {
     if (String(rows[index][0]) === String(lesson.id)) {
       targetRow = index + 1;
       const existingOwnerUsername = String(rows[index][9] || "").trim().toLowerCase();
       const existingTeacher = String(rows[index][6] || "").trim();
+      if (user.role === "admin" && existingTeacher) {
+        teacherName = existingTeacher;
+      }
       if (
         existingOwnerUsername
         && existingOwnerUsername !== user.username
@@ -1006,7 +1013,7 @@ function saveLesson(request, user) {
     JSON.stringify(Array.isArray(lesson.cauHoi) ? lesson.cauHoi : []),
     String(lesson.chuDe || "Chủ đề chung"),
     String(lesson.monHoc || ""),
-    String(lesson.giaoVien || ""),
+    teacherName,
     String(lesson.ngayTao || now.toISOString()),
     now.toISOString(),
     ownerUsername,

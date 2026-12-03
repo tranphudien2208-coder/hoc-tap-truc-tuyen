@@ -1360,8 +1360,7 @@ async function luuBaiHoc() {
   try {
     let baiCu = null;
     if (laDangSua) {
-      baiCu = docKhoBaiGiaoVien(tenGiaoVienHienTai)
-        .find((bai) => String(bai.id) === idBaiHocDangSua);
+      baiCu = timBaiHocChoSua(idBaiHocDangSua);
       if (!baiCu) {
         throw new Error("Không tìm thấy bản gốc đang sửa trong kho của thiết bị này.");
       }
@@ -1372,7 +1371,7 @@ async function luuBaiHoc() {
     const thoiGianHienTai = new Date().toISOString();
     baiMoi = {
       id: baiCu ? baiCu.id : idBaiHocChoLuu,
-      giaoVien: tenGiaoVienHienTai,
+      giaoVien: baiCu ? baiCu.giaoVien : tenGiaoVienHienTai,
       monHoc,
       lopHoc,
       chuDe,
@@ -1473,12 +1472,14 @@ function taiDanhSachBaiHocAdmin() {
       baiHocCuaGiaoVien = baiHocCucBo
         .filter((row) => String(row[6] || "").trim().toLowerCase() === tenGiaoVien.toLowerCase())
         .map((row) => {
+          row[11] = row[11] || row[7];
           row[7] = "local";
           return row;
         });
       baiHocCucBoKhac = baiHocCucBo
         .filter((row) => String(row[6] || "").trim().toLowerCase() !== tenGiaoVien.toLowerCase())
         .map((row) => {
+          row[11] = row[11] || row[7];
           row[7] = "local-other";
           row[8] = row[6];
           return row;
@@ -1495,7 +1496,8 @@ function taiDanhSachBaiHocAdmin() {
         "local",
         "",
         "",
-        bai.lopHoc || ""
+        bai.lopHoc || "",
+        bai.ngayTao || ""
       ]);
     }
   } catch (error) {
@@ -1517,6 +1519,7 @@ function taiDanhSachBaiHocAdmin() {
         const bai = row.slice();
         bai[5] = bai[5] || "Chưa phân loại";
         bai[6] = bai[6] || "Dữ liệu chung";
+        bai[11] = bai[7] || "";
         bai[7] = taiKhoanDangNhap
           && String(bai[9] || "").trim().toLowerCase() === taiKhoanDangNhap.username
           ? "owned"
@@ -1552,6 +1555,21 @@ function taiDanhSachBaiHocAdmin() {
     });
 }
 
+function timBaiHocChoSua(idBai) {
+  const id = String(idBai);
+  const dongChung = duLieuBaiHocAdmin.find((row) => {
+    if (String(row[0]) !== id) return false;
+    const loaiKho = row[7] || "local";
+    return loaiKho === "owned"
+      || loaiKho === "local"
+      || (loaiKho === "shared" && taiKhoanDangNhap && taiKhoanDangNhap.role === "admin");
+  });
+  if (dongChung) return taoBaiHocTuDong(dongChung);
+
+  return docKhoBaiGiaoVien(tenGiaoVienHienTai)
+    .find((bai) => String(bai.id) === id) || null;
+}
+
 function suaBaiHoc(idBai) {
   if (!tenGiaoVienHienTai) {
     return alert("Vui lòng đăng nhập bằng tài khoản giáo viên trước khi sửa bài.");
@@ -1575,43 +1593,14 @@ function suaBaiHoc(idBai) {
 
   let baiCanSua;
   try {
-    baiCanSua = docKhoBaiGiaoVien(tenGiaoVienHienTai)
-      .find((bai) => String(bai.id) === id);
-    if (!baiCanSua) {
-      const baiChung = duLieuBaiHocAdmin.find((row) => (
-        String(row[0]) === id
-        && row[7] === "owned"
-        && taiKhoanDangNhap
-        && String(row[9] || "").trim().toLowerCase() === taiKhoanDangNhap.username
-      ));
-      if (baiChung) {
-        const cauHoi = JSON.parse(baiChung[3] || "[]");
-        if (!Array.isArray(cauHoi) || !cauHoi.every(laCauHoiHopLe)) {
-          throw new Error("Dữ liệu câu hỏi của bài đã đăng không hợp lệ");
-        }
-        baiCanSua = {
-          id: String(baiChung[0]),
-          tieuDe: String(baiChung[1] || ""),
-          tomTat: String(baiChung[2] || ""),
-          cauHoi,
-          chuDe: String(baiChung[4] || "Chủ đề chung"),
-          monHoc: String(baiChung[5] || "Chưa phân loại"),
-          lopHoc: String(baiChung[10] || ""),
-          giaoVien: tenGiaoVienHienTai,
-          ngayTao: new Date().toISOString()
-        };
-        const danhSachBai = docKhoBaiGiaoVien(tenGiaoVienHienTai);
-        danhSachBai.push(baiCanSua);
-        luuKhoBaiGiaoVien(tenGiaoVienHienTai, danhSachBai);
-      }
-    }
+    baiCanSua = timBaiHocChoSua(id);
   } catch (error) {
     console.error("Không thể đọc bài học cần sửa:", error);
-    alert("Không thể mở bài học trong kho của giáo viên hiện tại.");
+    alert("Không thể mở bài học cần sửa. Hãy tải lại danh sách và thử lại.");
     return;
   }
   if (!baiCanSua) {
-    alert("Không tìm thấy bài học trong kho của tài khoản đang đăng nhập.");
+    alert("Không tìm thấy bài học trong kho dùng chung hoặc kho của tài khoản đang đăng nhập.");
     return;
   }
 
@@ -1631,6 +1620,24 @@ function suaBaiHoc(idBai) {
   thongBaoBanNhap(`Đang sửa bài "${baiCanSua.tieuDe}".`);
   luuBanNhap();
   document.getElementById("teacherWorkspace").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function taoBaiHocTuDong(row) {
+  const cauHoi = JSON.parse(row[3] || "[]");
+  if (!Array.isArray(cauHoi) || !cauHoi.every(laCauHoiHopLe)) {
+    throw new Error("Dữ liệu câu hỏi của bài đã đăng không hợp lệ");
+  }
+  return {
+    id: String(row[0]),
+    tieuDe: String(row[1] || ""),
+    tomTat: String(row[2] || ""),
+    cauHoi,
+    chuDe: String(row[4] || "Chủ đề chung"),
+    monHoc: String(row[5] || "Chưa phân loại"),
+    giaoVien: String(row[6] || ""),
+    ngayTao: String(row[11] || row[7] || new Date().toISOString()),
+    lopHoc: String(row[10] || "")
+  };
 }
 
 function huySuaBaiHoc() {
@@ -1718,7 +1725,11 @@ function locDanhSachBaiHocAdmin() {
     details.append(gradeTag, subjectTag, title, meta);
     const actions = document.createElement("div");
     actions.className = "preview-actions";
-    if ((row[7] || "local") === "local" || row[7] === "owned") {
+    if (
+      (row[7] || "local") === "local"
+      || row[7] === "owned"
+      || (row[7] === "shared" && taiKhoanDangNhap && taiKhoanDangNhap.role === "admin")
+    ) {
       const editButton = document.createElement("button");
       editButton.type = "button";
       editButton.className = "btn-edit";
