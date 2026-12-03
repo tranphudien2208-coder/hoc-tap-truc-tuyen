@@ -16,6 +16,7 @@ let dangLuuBaiHoc = false;
 let oDangChon = "qText";
 let dangNopBai = false;
 let daNopBai = false;
+let ketQuaChoLuu = null;
 let taiKhoanDangNhap = null;
 let danhSachTaiKhoanGiaoVien = [];
 let tenDangNhapTaiKhoanDangSua = null;
@@ -261,6 +262,7 @@ function moKhoGiaoVienSauDangNhap() {
   taiDanhSachBaiHocAdmin();
   if (laQuanTriVien) {
     taiDanhSachTaiKhoanGiaoVien();
+    taiDanhSachLopKetQua();
     capNhatQuyenSoHuuBaiHocCu();
   }
 }
@@ -1816,26 +1818,92 @@ async function xoaBaiHoc(idBai, tenBaiMaHoa, loaiKho = "local", tenKhoCucBo) {
   }
 }
 
+function layLopTuDongKetQua(row, lopIndex = 2) {
+  if (Array.isArray(row)) return String(row[lopIndex] || "").trim();
+  if (!row || typeof row !== "object") return "";
+  const key = Object.keys(row).find((name) => (
+    ["lop", "class", "studentclass"].includes(chuanHoaTimKiem(name).replace(/[\s_-]/g, ""))
+  ));
+  return key ? String(row[key] || "").trim() : "";
+}
+
+function tachDuLieuKetQua(data) {
+  if (!Array.isArray(data)) throw new Error("Dữ liệu kết quả không hợp lệ");
+  const dongTieuDe = Array.isArray(data[0]) ? data[0] : null;
+  const lopIndex = dongTieuDe
+    ? dongTieuDe.findIndex((cell) => chuanHoaTimKiem(cell) === "lop")
+    : 2;
+  const coTieuDe = lopIndex >= 0;
+  return {
+    rows: coTieuDe ? data.slice(1) : data,
+    lopIndex: coTieuDe ? lopIndex : 2
+  };
+}
+
+async function taiDanhSachLopKetQua() {
+  const select = document.getElementById("locLopKetQua");
+  const status = document.getElementById("trangThaiLopKetQua");
+  if (!select) return;
+
+  select.disabled = true;
+  try {
+    const result = await postAuthenticatedApi("getResults");
+    const { rows, lopIndex } = tachDuLieuKetQua(result.data);
+    const lopHienTai = select.value;
+    const danhSachLop = [...new Set(
+      rows.map((row) => layLopTuDongKetQua(row, lopIndex)).filter(Boolean)
+    )].sort((a, b) => a.localeCompare(b, "vi", { numeric: true, sensitivity: "base" }));
+
+    select.replaceChildren(new Option("-- Tất cả lớp --", ""));
+    danhSachLop.forEach((lop) => select.add(new Option(lop, lop)));
+    if (danhSachLop.includes(lopHienTai)) select.value = lopHienTai;
+    if (status) {
+      status.classList.remove("error");
+      status.textContent = danhSachLop.length
+        ? `Đã tải danh sách ${danhSachLop.length} lớp có kết quả.`
+        : "Chưa có kết quả học tập để tải.";
+    }
+  } catch (error) {
+    console.error("Không thể tải danh sách lớp kết quả:", error);
+    if (status) {
+      status.textContent = `Không thể tải danh sách lớp: ${error.message}`;
+      status.classList.add("error");
+    }
+  } finally {
+    select.disabled = false;
+  }
+}
+
 async function xuatExcel() {
   try {
     const result = await postAuthenticatedApi("getResults");
     const data = result.data;
     if (typeof XLSX === "undefined") throw new Error("Thư viện xuất Excel chưa tải");
-    if (!Array.isArray(data)) throw new Error("Dữ liệu kết quả không hợp lệ");
-    if (data.length === 0) {
-      alert("Chưa có kết quả học tập để xuất.");
+    const { rows, lopIndex } = tachDuLieuKetQua(data);
+    const selectLop = document.getElementById("locLopKetQua");
+    const lopDangChon = selectLop ? selectLop.value.trim() : "";
+    const ketQua = lopDangChon
+      ? rows.filter((row) => layLopTuDongKetQua(row, lopIndex).toLocaleLowerCase() === lopDangChon.toLocaleLowerCase())
+      : rows;
+    if (ketQua.length === 0) {
+      alert(lopDangChon
+        ? `Không có kết quả học tập của lớp ${lopDangChon} để xuất.`
+        : "Chưa có kết quả học tập để xuất.");
       return;
     }
 
-    const ws = Array.isArray(data[0])
-      ? XLSX.utils.aoa_to_sheet(data)
-      : data[0] && typeof data[0] === "object"
-        ? XLSX.utils.json_to_sheet(data)
+    const ws = Array.isArray(ketQua[0])
+      ? XLSX.utils.aoa_to_sheet(data.slice(0, data.length - rows.length).concat(ketQua))
+      : ketQua[0] && typeof ketQua[0] === "object"
+        ? XLSX.utils.json_to_sheet(ketQua)
         : null;
     if (!ws) throw new Error("Định dạng dữ liệu kết quả không hợp lệ");
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, "KetQuaHocSinh");
-    XLSX.writeFile(wb, "KetQua_TracNghiem.xlsx");
+    const tenFileLop = lopDangChon
+      ? `_Lop_${lopDangChon.replace(/[^a-zA-Z0-9_-]+/g, "_")}`
+      : "";
+    XLSX.writeFile(wb, `KetQua_TracNghiem${tenFileLop}.xlsx`);
   } catch (error) {
     console.error("Không thể xuất kết quả:", error);
     alert(`Không thể tải kết quả: ${error.message}`);
@@ -2072,6 +2140,7 @@ function capNhatTienDo(luuTienDo = true) {
 
 function hienThiBaiHoc() {
   daNopBai = false;
+  ketQuaChoLuu = null;
   const laTrangLamBai = document.body.dataset.page === "quiz";
   const idx = document.getElementById("chonBaiHoc").value;
   const ketQuaBox = document.getElementById("ketQuaThi");
@@ -2206,6 +2275,10 @@ function hienThiBaiHoc() {
 function lamLaiBai() {
   const khuVuc = document.getElementById("khuVucCauHoi");
   if (!khuVuc) return;
+  if (ketQuaChoLuu && !confirm("Kết quả đã chấm nhưng chưa lưu. Bạn có muốn bỏ kết quả này và làm lại không?")) {
+    return;
+  }
+  ketQuaChoLuu = null;
   const idx = document.getElementById("chonBaiHoc").value;
   const baiHoc = duLieuBaiHoc[idx];
   let daXoaTienDo = true;
@@ -2332,8 +2405,43 @@ function hienThiKetQuaTuLuan(ketQua) {
   });
 }
 
+async function luuKetQuaLamBai(ketQua) {
+  const response = await fetch(SCRIPT_URL, {
+    method: "POST",
+    body: JSON.stringify({ action: "submitQuiz", ...ketQua })
+  });
+  const saveResult = (await response.text()).trim();
+  if (!response.ok || saveResult !== "Saved") {
+    throw new Error(saveResult.replace(/^Error:\s*/, "") || `HTTP ${response.status}`);
+  }
+}
+
 async function nopBai() {
-  if (dangNopBai || daNopBai) return;
+  if (dangNopBai || (daNopBai && !ketQuaChoLuu)) return;
+  if (ketQuaChoLuu) {
+    const nutNopBai = document.querySelector(".quiz-actions .btn-primary");
+    dangNopBai = true;
+    if (nutNopBai) {
+      nutNopBai.disabled = true;
+      nutNopBai.textContent = "Đang lưu lại kết quả...";
+    }
+    thongBaoTienDo("Đang thử lưu lại kết quả đã chấm...");
+    try {
+      await luuKetQuaLamBai(ketQuaChoLuu);
+      ketQuaChoLuu = null;
+      thongBaoTienDo("Kết quả đã được lưu lên hệ thống.");
+    } catch (error) {
+      console.error("Không thể lưu lại kết quả bài làm:", error);
+      thongBaoTienDo(`Kết quả đã chấm nhưng chưa lưu được. Hãy thử lại: ${error.message}`, true);
+    } finally {
+      dangNopBai = false;
+      if (nutNopBai) {
+        nutNopBai.disabled = !ketQuaChoLuu;
+        nutNopBai.textContent = ketQuaChoLuu ? "Thử lưu kết quả lại" : "Đã nộp bài";
+      }
+    }
+    return;
+  }
 
   const oHoTen = document.getElementById("hoTenHS");
   const oLop = document.getElementById("lopHS");
@@ -2499,17 +2607,15 @@ async function nopBai() {
     });
     ketQuaBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
 
+    ketQuaChoLuu = { hoTen, lop, baiHoc: bai[1], diemSo: diem };
     try {
-      const response = await fetch(SCRIPT_URL, {
-        method: "POST",
-        body: JSON.stringify({ action: "submitQuiz", hoTen, lop, baiHoc: bai[1], diemSo: diem })
-      });
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      await luuKetQuaLamBai(ketQuaChoLuu);
+      ketQuaChoLuu = null;
       thongBaoTienDo("Kết quả đã được lưu lên hệ thống.");
     } catch (error) {
       console.error("Không thể lưu tổng điểm bài làm:", error);
       thongBaoTienDo(
-        "Bài đã được chấm nhưng không lưu được tổng điểm vào bảng kết quả chung.",
+        `Bài đã được chấm nhưng chưa lưu được kết quả. Hãy nhấn thử lưu lại: ${error.message}`,
         true
       );
     }
@@ -2524,8 +2630,10 @@ async function nopBai() {
   } finally {
     dangNopBai = false;
     if (nutNopBai) {
-      nutNopBai.disabled = daNopBai;
-      nutNopBai.textContent = daNopBai ? "Đã nộp bài" : "Nộp bài & Xem điểm";
+      nutNopBai.disabled = daNopBai && !ketQuaChoLuu;
+      nutNopBai.textContent = ketQuaChoLuu
+        ? "Thử lưu kết quả lại"
+        : daNopBai ? "Đã nộp bài" : "Nộp bài & Xem điểm";
     }
   }
 }

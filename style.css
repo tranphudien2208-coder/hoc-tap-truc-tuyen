@@ -1,74 +1,97 @@
 body {
-  font-family: "Segoe UI", Arial, sans-serif;
-  background: #f4f6f9;
-  color: #1e293b;
-  line-height: 1.5;
+  font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+  color: #0f172a;
+  line-height: 1.6;
   margin: 0;
-  padding: 20px;
+  padding: 24px 16px;
+  min-height: 100vh;
 }
 
 .container {
-  max-width: 820px;
+  max-width: 900px;
   margin: auto;
 }
 
 .card {
-  background: #fff;
-  padding: 20px;
-  border-radius: 8px;
-  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
-  margin-bottom: 20px;
+  background: #ffffff;
+  padding: 28px;
+  border-radius: 16px;
+  box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.08), 0 8px 10px -6px rgba(15, 23, 42, 0.08);
+  margin-bottom: 24px;
+  border: 1px solid rgba(226, 232, 240, 0.8);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.card:hover {
+  box-shadow: 0 20px 30px -10px rgba(15, 23, 42, 0.12), 0 10px 15px -5px rgba(15, 23, 42, 0.08);
 }
 
 input,
 textarea,
 select {
   width: 100%;
-  padding: 10px;
-  margin: 8px 0;
-  border: 1px solid #ccc;
-  border-radius: 4px;
+  padding: 12px 16px;
+  margin: 8px 0 16px 0;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 10px;
   box-sizing: border-box;
-  color: inherit;
+  color: #0f172a;
   font: inherit;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  background-color: #f8fafc;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+input:hover,
+textarea:hover,
+select:hover {
+  border-color: #94a3b8;
+  background-color: #ffffff;
 }
 
 input:focus-visible,
 textarea:focus-visible,
 select:focus-visible,
 [contenteditable="true"]:focus-visible {
-  border-color: #2563eb;
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+  outline: none;
+  border-color: #3b82f6;
+  background-color: #ffffff;
+  box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.15);
 }
 
 button {
-  padding: 10px 15px;
+  padding: 12px 20px;
   border: none;
-  border-radius: 4px;
+  border-radius: 10px;
   cursor: pointer;
-  font-weight: bold;
-  margin-top: 10px;
-  transition: filter 0.15s ease, box-shadow 0.15s ease;
+  font-weight: 600;
+  font-family: inherit;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
 }
 
 button:hover:not(:disabled) {
-  filter: brightness(0.95);
+  transform: translateY(-1px);
+  filter: brightness(1.05);
+  box-shadow: 0 6px 12px -2px rgba(0, 0, 0, 0.1), 0 3px 6px -3px rgba(0, 0, 0, 0.1);
+}
+
+button:active:not(:disabled) {
+  transform: translateY(0);
 }
 
 button:focus-visible,
-a:focus-visible,
-input:focus-visible,
-select:focus-visible,
-[contenteditable="true"]:focus-visible {
+a:focus-visible {
   outline: 3px solid #f59e0b;
   outline-offset: 2px;
 }
 
 button:disabled {
-  cursor: wait;
-  opacity: 0.65;
+  cursor: not-allowed;
+  opacity: 0.6;
+  box-shadow: none;
 }
+
 
 .skip-link {
   position: absolute;

@@ -322,7 +322,19 @@
 
     <section class="card" id="ketQuaHocTap" hidden>
       <h3>3. Xuất kết quả làm bài của học sinh</h3>
-      <button type="button" class="btn-success" onclick="xuatExcel()">Tải file Excel kết quả (.xlsx)</button>
+      <div class="grid-2">
+        <div class="input-group">
+          <label for="locLopKetQua"><strong>Lọc kết quả theo lớp:</strong></label>
+          <select id="locLopKetQua">
+            <option value="">-- Tất cả lớp --</option>
+          </select>
+        </div>
+        <div class="btn-group">
+          <button type="button" class="btn-success" onclick="xuatExcel()">Tải file Excel kết quả (.xlsx)</button>
+          <button type="button" class="btn-secondary" onclick="taiDanhSachLopKetQua()">Làm mới danh sách lớp</button>
+        </div>
+      </div>
+      <p id="trangThaiLopKetQua" class="inline-status" role="status" aria-live="polite"></p>
     </section>
   </main>
   <script src="app.js"></script>
