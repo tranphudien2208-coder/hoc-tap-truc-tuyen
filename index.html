@@ -17,6 +17,8 @@
         <p class="subtitle">Chọn bài học để xem nội dung ôn tập</p>
       </div>
       <div class="header-right-group">
+        <button type="button" id="btnOnCauSai" class="btn-outline" onclick="moModalCauLamSai()" hidden>Ôn câu hay sai (0)</button>
+        <button type="button" class="btn-outline btn-theme-toggle" onclick="chuyenDoiGiaoDien()" title="Chuyển chế độ sáng/tối">🌙 Tối</button>
         <button type="button" class="btn-admin-link" onclick="moTrangAdmin()">Trang Giáo viên</button>
       </div>
     </div>
@@ -57,6 +59,16 @@
           </select>
         </div>
         <div class="input-group">
+          <label for="chonHocKy" class="field-label">Học kỳ / Đợt ôn tập:</label>
+          <select id="chonHocKy" onchange="locBaiHocTheoChuDe()">
+            <option value="">-- Tất cả học kỳ --</option>
+            <option value="Giữa kỳ 1">Giữa kỳ 1</option>
+            <option value="Cuối kỳ 1">Cuối kỳ 1</option>
+            <option value="Giữa kỳ 2">Giữa kỳ 2</option>
+            <option value="Cuối kỳ 2">Cuối kỳ 2</option>
+          </select>
+        </div>
+        <div class="input-group">
           <label for="timKiemBaiHoc" class="field-label">4. Tìm bài học:</label>
           <input type="search" id="timKiemBaiHoc" placeholder="Tên bài, lớp, môn hoặc chủ đề" oninput="locBaiHocTheoChuDe()">
         </div>
@@ -71,6 +83,11 @@
         </div>
       </div>
       <p id="trangThaiBaiHoc" class="inline-status" role="status" aria-live="polite">Đang tải danh sách bài học...</p>
+      <div class="btn-group" style="margin-top:10px;">
+        <button type="button" class="btn-secondary btn-sm" onclick="moDeCuongTongHop()">📖 Đề cương ôn tập tổng hợp</button>
+        <button type="button" class="btn-secondary btn-sm" onclick="moPhieuTongKet()">📄 Phiếu tổng kết ôn tập</button>
+      </div>
+      <div id="khungTienDoOnTap" class="study-checklist-panel" hidden></div>
     </section>
 
     <!-- Nội dung ôn tập -->
@@ -83,12 +100,50 @@
           <h2 id="hienThiTieuDe"></h2>
           <p id="hienThiGiaoVien" class="lesson-author"></p>
         </div>
+        <div class="summary-tools">
+          <button type="button" class="btn-secondary btn-sm" onclick="docVanBanTrong('hienThiTomTat', this)">🔊 Nghe tóm tắt</button>
+        </div>
+        <p id="trangThaiLichMo" class="inline-status" hidden></p>
         <div class="summary-box">
           <div id="hienThiTomTat" class="summary-content"></div>
         </div>
       </section>
       <div class="study-actions">
         <a id="btnLamBai" class="btn-primary btn-lg button-link" href="lam-bai.html">Bắt đầu làm bài</a>
+      </div>
+    </div>
+    <div id="modalOnCauSai" class="app-modal" hidden role="dialog" aria-modal="true" aria-labelledby="tieuDeOnCauSai">
+      <div class="app-modal-content card">
+        <div class="app-modal-header">
+          <h4 id="tieuDeOnCauSai">Sổ tay ôn lại câu làm sai</h4>
+          <button type="button" class="btn-secondary btn-sm" onclick="dongModal('modalOnCauSai')">Đóng</button>
+        </div>
+        <div id="noiDungOnCauSai"></div>
+      </div>
+    </div>
+    <div id="modalDeCuong" class="app-modal" hidden role="dialog" aria-modal="true" aria-labelledby="tieuDeDeCuong">
+      <div class="app-modal-content card">
+        <div class="app-modal-header no-print">
+          <h4 id="tieuDeDeCuong">Đề cương ôn tập tổng hợp</h4>
+          <div class="btn-group">
+            <button type="button" class="btn-primary btn-sm" onclick="inVungModal('noiDungDeCuong')">🖨️ In / Lưu PDF</button>
+            <button type="button" class="btn-secondary btn-sm" onclick="dongModal('modalDeCuong')">Đóng</button>
+          </div>
+        </div>
+        <div id="noiDungDeCuong" class="printable-area"></div>
+      </div>
+    </div>
+
+    <div id="modalPhieuTongKet" class="app-modal" hidden role="dialog" aria-modal="true" aria-labelledby="tieuDePhieuTongKet">
+      <div class="app-modal-content card">
+        <div class="app-modal-header no-print">
+          <h4 id="tieuDePhieuTongKet">Phiếu tổng kết ôn tập</h4>
+          <div class="btn-group">
+            <button type="button" class="btn-primary btn-sm" onclick="inVungModal('noiDungPhieuTongKet')">🖨️ In / Lưu PDF</button>
+            <button type="button" class="btn-secondary btn-sm" onclick="dongModal('modalPhieuTongKet')">Đóng</button>
+          </div>
+        </div>
+        <div id="noiDungPhieuTongKet" class="printable-area"></div>
       </div>
     </div>
   </main>

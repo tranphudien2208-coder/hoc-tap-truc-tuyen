@@ -17,7 +17,11 @@ const LESSON_HEADERS = [
   "TronCauHoi",
   "TronDapAn",
   "TrangThai",
-  "MaTruyCap"
+  "MaTruyCap",
+  "ThoiGianMo",
+  "ThoiGianDong",
+  "GioiHanLuotNop",
+  "HocKy"
 ];
 const TEACHER_ACCOUNT_HEADERS = [
   "TenDangNhap",
@@ -35,7 +39,7 @@ const TEACHER_ACCOUNT_HEADERS = [
 ];
 const PASSWORD_HASH_ITERATIONS = 100000;
 const SESSION_LIFETIME_SECONDS = 8 * 60 * 60;
-const LESSON_BACKEND_VERSION = "teacher-auth-v2.4";
+const LESSON_BACKEND_VERSION = "teacher-auth-v2.6";
 
 function doGet(e) {
   try {
@@ -47,6 +51,14 @@ function doGet(e) {
 
     if (action === "getLessons") {
       return jsonOutput(getLessonRows());
+    }
+
+    if (action === "getLessonList") {
+      return jsonOutput(getLessonListRows());
+    }
+
+    if (action === "getLessonDetail") {
+      return jsonOutput(getLessonDetailById(e && e.parameter ? e.parameter.id : ""));
     }
 
     if (action === "getResults") {
@@ -143,6 +155,13 @@ function doPost(e) {
       return jsonOutput({ success: true, data: getResultRows() });
     }
 
+    if (request.action === "updateResultScore") {
+      const user = authenticateSession(request.sessionToken);
+      requireAdmin(user);
+      withScriptLock(() => updateResultScore(request));
+      return jsonOutput({ success: true });
+    }
+
     if (request.action === "saveLesson") {
       const user = requireTeacher(request.sessionToken);
       withScriptLock(() => saveLesson(request, user));
@@ -172,7 +191,8 @@ function doPost(e) {
       "deleteTeacherAccount",
       "migrateLegacyLessonOwners",
       "importLegacyLessons",
-      "getResults"
+      "getResults",
+      "updateResultScore"
     ].includes(request.action)) {
       return jsonOutput({
         success: false,
@@ -923,13 +943,46 @@ function getLessonSheet() {
 }
 
 function getResultSheet() {
-  return getOrCreateSheet(QUIZ_RESULTS_SHEET, [
+  const sheet = getOrCreateSheet(QUIZ_RESULTS_SHEET, [
     "Ngay",
     "HoTen",
     "Lop",
     "BaiHoc",
-    "Diem"
+    "Diem",
+    "MaBaiHoc",
+    "ChiTietJSON"
   ]);
+  const headers = ["Ngay", "HoTen", "Lop", "BaiHoc", "Diem", "MaBaiHoc", "ChiTietJSON"];
+  if (sheet.getLastRow() >= 1) {
+    headers.forEach((h, i) => {
+      if (!sheet.getRange(1, i + 1).getValue()) {
+        sheet.getRange(1, i + 1).setValue(h);
+      }
+    });
+  }
+  return sheet;
+}
+
+function getLessonListRows() {
+  const rows = getLessonRows();
+  if (rows.length <= 1) return rows;
+  return [rows[0]].concat(rows.slice(1).map((row) => {
+    const copy = row.slice();
+    copy[3] = "";
+    return copy;
+  }));
+}
+
+function getLessonDetailById(id) {
+  const targetId = String(id || "").trim();
+  if (!targetId) throw new Error("Thiếu mã bài học");
+  const rows = getLessonRows();
+  for (let i = 1; i < rows.length; i += 1) {
+    if (String(rows[i][0] || "").trim() === targetId) {
+      return { success: true, lesson: rows[i] };
+    }
+  }
+  throw new Error("Không tìm thấy bài học");
 }
 
 function getLessonRows() {
@@ -947,7 +1000,7 @@ function getLessonRows() {
 function getResultRows() {
   const sheet = getResultSheet();
   const values = sheet.getDataRange().getDisplayValues();
-  const header = ["Ngay", "HoTen", "Lop", "BaiHoc", "Diem"];
+  const header = ["Ngay", "HoTen", "Lop", "BaiHoc", "Diem", "MaBaiHoc", "ChiTietJSON"];
 
   if (values.length === 0) {
     return [header];
@@ -1024,6 +1077,10 @@ function saveLesson(request, user) {
     ? "hidden"
     : "published";
   const maTruyCap = String(lesson.maTruyCap || "").trim().slice(0, 30);
+  const thoiGianMo = String(lesson.thoiGianMo || "").trim().slice(0, 40);
+  const thoiGianDong = String(lesson.thoiGianDong || "").trim().slice(0, 40);
+  const gioiHanLuotNop = Math.max(0, Math.min(100, Number.isInteger(Number(lesson.gioiHanLuotNop)) ? Number(lesson.gioiHanLuotNop) : 0));
+  const hocKy = String(lesson.hocKy || "").trim().slice(0, 40);
   const now = new Date();
   const values = [
     String(lesson.id),
@@ -1041,7 +1098,11 @@ function saveLesson(request, user) {
     lesson.tronCauHoi === true,
     lesson.tronDapAn === true,
     trangThai,
-    maTruyCap
+    maTruyCap,
+    thoiGianMo,
+    thoiGianDong,
+    gioiHanLuotNop,
+    hocKy
   ];
 
   if (targetRow > 0) {
@@ -1086,13 +1147,62 @@ function submitQuiz(request) {
     throw new Error("Dữ liệu kết quả không hợp lệ");
   }
 
+  const hoTen = request.hoTen.trim().slice(0, 100);
+  const lop = request.lop.trim().slice(0, 30);
+  const baiHoc = request.baiHoc.trim().slice(0, 200);
+  const maBaiHoc = typeof request.maBaiHoc === "string" ? request.maBaiHoc.trim().slice(0, 100) : "";
+  const chiTietJSON = typeof request.chiTietJSON === "string" ? request.chiTietJSON.slice(0, 45000) : "";
+
+  if (maBaiHoc) {
+    const lessonRows = getLessonRows();
+    for (let i = 1; i < lessonRows.length; i += 1) {
+      if (String(lessonRows[i][0] || "").trim() === maBaiHoc) {
+        const gioiHan = Number(lessonRows[i][18] || 0);
+        if (gioiHan > 0) {
+          const resultRows = getResultSheet().getDataRange().getDisplayValues();
+          let count = 0;
+          for (let r = 1; r < resultRows.length; r += 1) {
+            const rHoTen = String(resultRows[r][1] || "").trim().toLowerCase();
+            const rLop = String(resultRows[r][2] || "").trim().toLowerCase();
+            const rBai = String(resultRows[r][5] || resultRows[r][3] || "").trim();
+            if (rHoTen === hoTen.toLowerCase() && rLop === lop.toLowerCase() && (rBai === maBaiHoc || rBai === baiHoc)) {
+              count += 1;
+            }
+          }
+          if (count >= gioiHan) {
+            throw new Error(`Bạn đã vượt quá giới hạn ${gioiHan} lượt nộp cho bài kiểm tra này`);
+          }
+        }
+        break;
+      }
+    }
+  }
+
   getResultSheet().appendRow([
     new Date(),
-    request.hoTen.trim().slice(0, 100),
-    request.lop.trim().slice(0, 30),
-    request.baiHoc.trim().slice(0, 200),
-    Number(request.diemSo)
+    hoTen,
+    lop,
+    baiHoc,
+    Number(request.diemSo),
+    maBaiHoc,
+    chiTietJSON
   ]);
+}
+
+function updateResultScore(request) {
+  const rowNumber = Number(request.rowNumber);
+  const newScore = Number(request.newScore);
+  if (!Number.isInteger(rowNumber) || rowNumber < 2) {
+    throw new Error("Vị trí dòng kết quả không hợp lệ");
+  }
+  if (!Number.isFinite(newScore) || newScore < 0 || newScore > 10) {
+    throw new Error("Điểm số phải nằm trong khoảng từ 0 đến 10");
+  }
+  const sheet = getResultSheet();
+  if (rowNumber > sheet.getLastRow()) {
+    throw new Error("Không tìm thấy dòng kết quả cần cập nhật");
+  }
+  sheet.getRange(rowNumber, 5).setValue(Number(newScore.toFixed(2)));
 }
 
 function jsonOutput(value) {

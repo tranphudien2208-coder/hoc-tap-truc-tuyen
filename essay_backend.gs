@@ -5,6 +5,14 @@ const DEFAULT_DAILY_GRADE_LIMIT = 100;
 function doPost(e) {
   try {
     const request = JSON.parse(e && e.postData && e.postData.contents ? e.postData.contents : "{}");
+    if (request.action === "explainQuestion") {
+      const properties = PropertiesService.getScriptProperties();
+      const apiKey = properties.getProperty("GEMINI_API_KEY");
+      if (!apiKey) throw new Error("Chưa cấu hình GEMINI_API_KEY trong Script Properties");
+      reserveDailyGradeQuota(1);
+      const explanation = explainQuestionWithGemini(request, apiKey, properties.getProperty("GEMINI_MODEL") || DEFAULT_GEMINI_MODEL);
+      return jsonOutput({ success: true, explanation });
+    }
     if (request.action !== "gradeEssays") throw new Error("Hành động không hợp lệ");
     const essays = validateEssayRequest(request);
     const properties = PropertiesService.getScriptProperties();
@@ -299,4 +307,39 @@ function jsonOutput(data) {
   return ContentService
     .createTextOutput(JSON.stringify(data))
     .setMimeType(ContentService.MimeType.JSON);
+}
+
+function explainQuestionWithGemini(request, apiKey, model) {
+  const question = String(request.question || "").replace(/<[^>]*>/g, " ").trim().slice(0, 3000);
+  const correctAnswer = String(request.correctAnswer || "").replace(/<[^>]*>/g, " ").trim().slice(0, 1000);
+  const studentAnswer = String(request.studentAnswer || "").replace(/<[^>]*>/g, " ").trim().slice(0, 1000);
+  if (!question || !correctAnswer) throw new Error("Thiếu nội dung câu hỏi hoặc đáp án đúng");
+
+  const prompt = [
+    "Bạn là gia sư hỗ trợ học sinh ôn tập cuối kỳ 1.",
+    "Hãy giải thích ngắn gọn (3-5 câu), dễ hiểu bằng tiếng Việt vì sao đáp án đúng lại đúng và lỗi sai thường gặp nếu học sinh chọn đáp án khác.",
+    `Câu hỏi: ${question}`,
+    `Đáp án đúng: ${correctAnswer}`,
+    studentAnswer ? `Học sinh đã chọn: ${studentAnswer}` : ""
+  ].filter(Boolean).join("\n");
+
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+  const res = UrlFetchApp.fetch(endpoint, {
+    method: "post",
+    contentType: "application/json",
+    muteHttpExceptions: true,
+    payload: JSON.stringify({
+      contents: [{ parts: [{ text: prompt }] }],
+      generationConfig: { temperature: 0.3, maxOutputTokens: 350 }
+    })
+  });
+  const data = JSON.parse(res.getContentText() || "{}");
+  if (res.getResponseCode() < 200 || res.getResponseCode() >= 300) {
+    throw new Error((data.error && data.error.message) || `Gemini HTTP ${res.getResponseCode()}`);
+  }
+  const text = data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts
+    ? data.candidates[0].content.parts.map((p) => p.text || "").join("").trim()
+    : "";
+  if (!text) throw new Error("AI chưa trả về lời giải thích");
+  return text;
 }

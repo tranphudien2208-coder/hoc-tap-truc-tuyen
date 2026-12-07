@@ -40,6 +40,7 @@
             </div>
           </div>
         </div>
+        <button type="button" class="btn-outline btn-theme-toggle" onclick="chuyenDoiGiaoDien()" title="Chuyển chế độ sáng/tối">🌙 Tối</button>
         <a id="linkOnTap" class="btn-admin-link button-link" href="index.html">Quay lại ôn tập</a>
       </div>
     </div>
@@ -66,7 +67,16 @@
             <h3>Bài tập củng cố</h3>
             <p class="hint-text">Điền đầy đủ thông tin trước khi nộp bài để hệ thống ghi nhận kết quả.</p>
           </div>
+          <div class="btn-group quiz-mode-bar">
+            <label for="cheDoLamBai" class="sr-only">Chế độ làm bài</label>
+            <select id="cheDoLamBai" onchange="doiCheDoLamBai()">
+              <option value="exam">Chế độ: Kiểm tra (tính điểm)</option>
+              <option value="practice">Chế độ: Luyện tập (xem đáp án ngay)</option>
+            </select>
+            <button type="button" class="btn-secondary btn-sm" onclick="moFlashcard()">🃏 Thẻ ghi nhớ</button>
+          </div>
         </div>
+        <p id="trangThaiLichMoQuiz" class="inline-status error" hidden></p>
 
         <div id="hopMaTruyCap" class="pin-gate-box" hidden>
           <h4>Bài kiểm tra có mã truy cập</h4>
@@ -114,6 +124,15 @@
         </div>
         </div>
       </section>
+    </div>
+    <div id="modalFlashcard" class="app-modal" hidden role="dialog" aria-modal="true" aria-labelledby="tieuDeFlashcard">
+      <div class="app-modal-content card">
+        <div class="app-modal-header">
+          <h4 id="tieuDeFlashcard">Thẻ ghi nhớ (Flashcard)</h4>
+          <button type="button" class="btn-secondary btn-sm" onclick="dongModal('modalFlashcard')">Đóng</button>
+        </div>
+        <div id="noiDungFlashcard"></div>
+      </div>
     </div>
   </main>
 

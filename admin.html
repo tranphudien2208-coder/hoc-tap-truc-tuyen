@@ -17,7 +17,10 @@
         <h1>Quản lý bài học</h1>
         <p>Soạn bài, quản lý nội dung đã đăng và tải kết quả học tập.</p>
       </div>
-      <a class="teacher-home-link" href="index.html">Về trang học sinh</a>
+      <div class="btn-group">
+        <button type="button" class="btn-outline btn-theme-toggle" onclick="chuyenDoiGiaoDien()" title="Chuyển chế độ sáng/tối">🌙 Tối</button>
+        <a class="teacher-home-link" href="index.html">Về trang học sinh</a>
+      </div>
     </div>
   </header>
 
@@ -139,6 +142,15 @@
         <option value="12">Lớp 12</option>
       </select>
 
+      <label for="hocKyBaiHoc"><strong>Học kỳ / Đợt ôn tập (tùy chọn):</strong></label>
+      <select id="hocKyBaiHoc">
+        <option value="">-- Không gắn học kỳ --</option>
+        <option value="Giữa kỳ 1">Giữa kỳ 1</option>
+        <option value="Cuối kỳ 1">Cuối kỳ 1</option>
+        <option value="Giữa kỳ 2">Giữa kỳ 2</option>
+        <option value="Cuối kỳ 2">Cuối kỳ 2</option>
+      </select>
+
       <label for="chuDe"><strong>Chủ đề bài học:</strong></label>
       <input type="text" id="chuDe" list="goiYChuDe" placeholder="Nhập hoặc chọn chủ đề (VD: Chủ đề 1: Máy tính và cộng đồng)">
       <datalist id="goiYChuDe">
@@ -177,6 +189,7 @@
         <button type="button" onmousedown="event.preventDefault()" onclick="chenMediaVaoEditor('tomTat', 'image')" title="Chèn ảnh">Ảnh</button>
         <button type="button" onmousedown="event.preventDefault()" onclick="chenMediaVaoEditor('tomTat', 'audio')" title="Chèn âm thanh">Âm thanh</button>
         <button type="button" onmousedown="event.preventDefault()" onclick="chenMediaVaoEditor('tomTat', 'video')" title="Chèn video">Video</button>
+        <button type="button" onmousedown="event.preventDefault()" onclick="capNhatMediaTrongEditor('tomTat')" title="Cập nhật ảnh hoặc video đã chèn">Sửa ảnh/video</button>
         <button type="button" onmousedown="event.preventDefault()" onclick="chenCongThucVaoEditor('tomTat')" title="Chèn công thức Toán/Lý/Hóa">Công thức</button>
       </div>
       <div id="tomTat" class="rich-editor summary-editor" contenteditable="true" role="textbox" aria-label="Nội dung tóm tắt bài học" aria-multiline="true" tabindex="0" data-placeholder="Nhập nội dung tóm tắt bài học..."></div>
@@ -205,6 +218,20 @@
           <div class="input-group">
             <label for="maTruyCapBaiHoc">Mã truy cập bài kiểm tra (tùy chọn)</label>
             <input type="text" id="maTruyCapBaiHoc" maxlength="30" placeholder="Để trống nếu mở tự do">
+          </div>
+        </div>
+        <div class="grid-3">
+          <div class="input-group">
+            <label for="thoiGianMo">Thời gian mở đề (tùy chọn)</label>
+            <input type="datetime-local" id="thoiGianMo">
+          </div>
+          <div class="input-group">
+            <label for="thoiGianDong">Thời gian đóng đề (tùy chọn)</label>
+            <input type="datetime-local" id="thoiGianDong">
+          </div>
+          <div class="input-group">
+            <label for="gioiHanLuotNop">Giới hạn lượt nộp / HS (0 = không giới hạn)</label>
+            <input type="number" id="gioiHanLuotNop" min="0" max="100" step="1" value="0">
           </div>
         </div>
       </fieldset>
@@ -236,18 +263,33 @@
         <button type="button" onmousedown="event.preventDefault()" onclick="chenMediaTheoFocus('image')" title="Chèn ảnh vào vùng đang soạn">Ảnh</button>
         <button type="button" onmousedown="event.preventDefault()" onclick="chenMediaTheoFocus('audio')" title="Chèn âm thanh vào vùng đang soạn">Âm thanh</button>
         <button type="button" onmousedown="event.preventDefault()" onclick="chenMediaTheoFocus('video')" title="Chèn video vào vùng đang soạn">Video</button>
+        <button type="button" onmousedown="event.preventDefault()" onclick="capNhatMediaTheoFocus()" title="Cập nhật ảnh hoặc video đang chọn">Sửa ảnh/video</button>
         <button type="button" onmousedown="event.preventDefault()" onclick="chenCongThucTheoFocus()" title="Chèn công thức vào vùng đang soạn">Công thức</button>
       </div>
 
       <label>Nội dung câu hỏi:</label>
       <div id="qText" class="rich-editor q-editor" contenteditable="true" role="textbox" aria-label="Nội dung câu hỏi" aria-multiline="true" tabindex="0" data-placeholder="Nhập nội dung câu hỏi..."></div>
 
-      <label for="loaiCauHoi"><strong>Loại câu hỏi:</strong></label>
-      <select id="loaiCauHoi" onchange="doiLoaiCauHoi()">
-        <option value="multiple">Trắc nghiệm một đáp án</option>
-        <option value="trueFalse">Đúng/Sai (4 ý)</option>
-        <option value="essay">Tự luận (chấm theo barem)</option>
-      </select>
+      <div class="grid-2">
+        <div class="input-group">
+          <label for="loaiCauHoi"><strong>Loại câu hỏi:</strong></label>
+          <select id="loaiCauHoi" onchange="doiLoaiCauHoi()">
+            <option value="multiple">Trắc nghiệm một đáp án</option>
+            <option value="trueFalse">Đúng/Sai (4 ý)</option>
+            <option value="essay">Tự luận (chấm theo barem)</option>
+          </select>
+        </div>
+        <div class="input-group">
+          <label for="mucDoCauHoi"><strong>Mức độ nhận thức:</strong></label>
+          <select id="mucDoCauHoi">
+            <option value="">-- Không phân loại --</option>
+            <option value="Nhận biết">Nhận biết</option>
+            <option value="Thông hiểu">Thông hiểu</option>
+            <option value="Vận dụng">Vận dụng</option>
+            <option value="Vận dụng cao">Vận dụng cao</option>
+          </select>
+        </div>
+      </div>
 
       <label for="diemToiDaCauHoi"><strong>Điểm tối đa của câu hỏi:</strong></label>
       <input type="number" id="diemToiDaCauHoi" min="0.01" max="100" step="0.01" value="0.25" oninput="capNhatGoiYDiemCauHoi()">
@@ -323,7 +365,8 @@
 
       <div class="btn-group">
         <button type="button" id="btnLuuCauHoi" onclick="luuCauHoiTam()">+ Thêm câu hỏi vào bài</button>
-        <button type="button" class="btn-secondary" onclick="moNhapHangLoat()">+ Nhập nhanh nhiều câu hỏi</button>
+        <button type="button" class="btn-secondary" onclick="moNhapHangLoat()">+ Nhập nhanh / Excel</button>
+        <button type="button" class="btn-secondary" onclick="moNganHangCauHoi()">+ Lấy từ ngân hàng câu hỏi</button>
         <button type="button" class="btn-secondary" style="display:none;" id="btnHuySua" onclick="huySuaCauHoi()">Hủy sửa</button>
       </div>
 
@@ -399,9 +442,165 @@
         </div>
         <p id="trangThaiNhapHangLoat" class="inline-status" role="status" aria-live="polite"></p>
         <div class="btn-group">
-          <button type="button" class="btn-primary" onclick="phanTichVaThemCauHoiHangLoat()">Phân tích & Thêm vào bài</button>
+          <button type="button" class="btn-primary" onclick="phanTichVaThemCauHoiHangLoat()">Phân tích văn bản & Thêm</button>
           <button type="button" class="btn-secondary" onclick="dongModal('modalNhapHangLoat')">Hủy</button>
         </div>
+        <hr>
+        <h5>Hoặc nhập hàng loạt từ file Excel (.xlsx / .csv)</h5>
+        <p class="teacher-data-note">File Excel gồm các cột: <code>Loai</code> (multiple/trueFalse/essay), <code>CauHoi</code>, <code>A</code>, <code>B</code>, <code>C</code>, <code>D</code>, <code>DapAn</code>, <code>Diem</code>, <code>MucDo</code>, <code>GiaiThich</code>.</p>
+        <div class="btn-group">
+          <input type="file" id="fileExcelCauHoi" accept=".xlsx,.xls,.csv">
+          <button type="button" class="btn-success" onclick="nhapCauHoiTuExcel()">Nhập từ file Excel</button>
+          <button type="button" class="btn-secondary" onclick="taiFileMauExcelCauHoi()">Tải file mẫu Excel</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="modalChenMedia" class="app-modal" hidden role="dialog" aria-modal="true" aria-labelledby="tieuDeModalMedia">
+      <div class="app-modal-content card">
+        <div class="app-modal-header">
+          <h4 id="tieuDeModalMedia">Chèn / Cập nhật Hình ảnh & Video</h4>
+          <button type="button" class="btn-secondary btn-sm" onclick="dongModal('modalChenMedia')">Đóng</button>
+        </div>
+        <div class="grid-2">
+          <div class="input-group">
+            <label for="loaiMediaModal">Loại media</label>
+            <select id="loaiMediaModal" onchange="capNhatGoiYMediaModal()">
+              <option value="image">Hình ảnh</option>
+              <option value="video">Video (YouTube, Vimeo, Google Drive, MP4)</option>
+              <option value="audio">Âm thanh (MP3/WAV/OGG)</option>
+            </select>
+          </div>
+          <div class="input-group">
+            <label for="kichThuocMediaModal">Kích thước hiển thị</label>
+            <select id="kichThuocMediaModal">
+              <option value="100%">Toàn chiều rộng (100%)</option>
+              <option value="75%">Lớn (75%)</option>
+              <option value="50%">Vừa (50%)</option>
+              <option value="320px">Nhỏ (320px)</option>
+            </select>
+          </div>
+        </div>
+        <div class="input-group">
+          <label for="urlMediaModal">Đường dẫn URL HTTPS (hỗ trợ cả link Google Drive)</label>
+          <input type="url" id="urlMediaModal" placeholder="https://...">
+        </div>
+        <div id="vungTaiAnhTuMay" class="input-group">
+          <label for="fileAnhTaiLen">Hoặc chọn ảnh trực tiếp từ máy tính / điện thoại (tự động nén gọn)</label>
+          <input type="file" id="fileAnhTaiLen" accept="image/*" onchange="xuLyChonAnhTuMay(this)">
+        </div>
+        <div class="input-group" id="vungMoTaAnh">
+          <label for="moTaMediaModal">Chú thích / mô tả ảnh (tùy chọn)</label>
+          <input type="text" id="moTaMediaModal" placeholder="Ví dụ: Sơ đồ mạch điện...">
+        </div>
+        <p id="trangThaiMediaModal" class="inline-status" role="status" aria-live="polite"></p>
+        <div class="btn-group">
+          <button type="button" class="btn-primary" id="btnXacNhanMedia" onclick="xacNhanMediaModal()">Chèn vào bài</button>
+          <button type="button" class="btn-delete" id="btnXoaMediaDangSua" onclick="xoaMediaDangSua()" hidden>Xóa ảnh/video này</button>
+          <button type="button" class="btn-secondary" onclick="dongModal('modalChenMedia')">Hủy</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="modalNganHangCauHoi" class="app-modal" hidden role="dialog" aria-modal="true" aria-labelledby="tieuDeNganHang">
+      <div class="app-modal-content card">
+        <div class="app-modal-header">
+          <h4 id="tieuDeNganHang">Ngân hàng câu hỏi chung</h4>
+          <button type="button" class="btn-secondary btn-sm" onclick="dongModal('modalNganHangCauHoi')">Đóng</button>
+        </div>
+        <div class="grid-3">
+          <div class="input-group">
+            <label for="locMonNganHang">Môn học</label>
+            <input type="text" id="locMonNganHang" placeholder="Tất cả môn" oninput="locNganHangCauHoi()">
+          </div>
+          <div class="input-group">
+            <label for="locMucDoNganHang">Mức độ</label>
+            <select id="locMucDoNganHang" onchange="locNganHangCauHoi()">
+              <option value="">-- Tất cả mức độ --</option>
+              <option value="Nhận biết">Nhận biết</option>
+              <option value="Thông hiểu">Thông hiểu</option>
+              <option value="Vận dụng">Vận dụng</option>
+              <option value="Vận dụng cao">Vận dụng cao</option>
+            </select>
+          </div>
+          <div class="input-group">
+            <label for="soCauBocNgauNhien">Bốc ngẫu nhiên (số câu)</label>
+            <div class="selector-row">
+              <input type="number" id="soCauBocNgauNhien" min="1" max="100" value="5">
+              <button type="button" class="btn-primary btn-sm" onclick="bocNgauNhienTuNganHang()">Bốc đề</button>
+            </div>
+          </div>
+        </div>
+        <div class="matrix-generator-box">
+          <h5>Tạo đề thi thử theo ma trận (tự động bốc theo mức độ)</h5>
+          <div class="grid-3">
+            <div class="input-group">
+              <label for="locHocKyNganHang">Lọc học kỳ</label>
+              <select id="locHocKyNganHang" onchange="locNganHangCauHoi()">
+                <option value="">-- Tất cả --</option>
+                <option value="Giữa kỳ 1">Giữa kỳ 1</option>
+                <option value="Cuối kỳ 1">Cuối kỳ 1</option>
+                <option value="Giữa kỳ 2">Giữa kỳ 2</option>
+                <option value="Cuối kỳ 2">Cuối kỳ 2</option>
+              </select>
+            </div>
+            <div class="input-group">
+              <label for="maTranNhanBiet">Số câu Nhận biết</label>
+              <input type="number" id="maTranNhanBiet" min="0" max="50" value="4">
+            </div>
+            <div class="input-group">
+              <label for="maTranThongHieu">Số câu Thông hiểu</label>
+              <input type="number" id="maTranThongHieu" min="0" max="50" value="3">
+            </div>
+            <div class="input-group">
+              <label for="maTranVanDung">Số câu Vận dụng</label>
+              <input type="number" id="maTranVanDung" min="0" max="50" value="2">
+            </div>
+            <div class="input-group">
+              <label for="maTranVanDungCao">Số câu Vận dụng cao</label>
+              <input type="number" id="maTranVanDungCao" min="0" max="50" value="1">
+            </div>
+            <div class="input-group" style="display:flex;align-items:flex-end;">
+              <button type="button" class="btn-success" onclick="taoDeTheoMaTran()">Tạo đề theo ma trận</button>
+            </div>
+          </div>
+        </div>
+        <div id="danhSachNganHangCauHoi" class="question-preview-list"></div>
+      </div>
+    </div>
+
+    <div id="modalChiaSeQR" class="app-modal" hidden role="dialog" aria-modal="true" aria-labelledby="tieuDeChiaSeQR">
+      <div class="app-modal-content card">
+        <div class="app-modal-header">
+          <h4 id="tieuDeChiaSeQR">Chia sẻ bài học & Mã QR</h4>
+          <button type="button" class="btn-secondary btn-sm" onclick="dongModal('modalChiaSeQR')">Đóng</button>
+        </div>
+        <p id="tenBaiChiaSeQR"><strong></strong></p>
+        <div id="khungMaQR" class="qr-box"></div>
+        <div class="input-group">
+          <label for="linkOnTapChiaSe">Link trang ôn tập:</label>
+          <div class="selector-row">
+            <input type="text" id="linkOnTapChiaSe" readonly>
+            <button type="button" class="btn-secondary btn-sm" onclick="saoChepLink('linkOnTapChiaSe')">Sao chép</button>
+          </div>
+        </div>
+        <div class="input-group">
+          <label for="linkLamBaiChiaSe">Link vào làm bài trực tiếp:</label>
+          <div class="selector-row">
+            <input type="text" id="linkLamBaiChiaSe" readonly>
+            <button type="button" class="btn-primary btn-sm" onclick="saoChepLink('linkLamBaiChiaSe')">Sao chép</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="modalChiTietKetQua" class="app-modal" hidden role="dialog" aria-modal="true" aria-labelledby="tieuDeChiTietKetQua">
+      <div class="app-modal-content card">
+        <div class="app-modal-header">
+          <h4 id="tieuDeChiTietKetQua">Chi tiết bài làm & Phúc khảo điểm</h4>
+          <button type="button" class="btn-secondary btn-sm" onclick="dongModal('modalChiTietKetQua')">Đóng</button>
+        </div>
+        <div id="noiDungChiTietKetQua"></div>
       </div>
     </div>
 
@@ -415,6 +614,7 @@
       </div>
     </div>
   </main>
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/katex@0.16.21/dist/katex.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/katex@0.16.21/dist/contrib/auto-render.min.js"></script>
   <script src="app.js"></script>
