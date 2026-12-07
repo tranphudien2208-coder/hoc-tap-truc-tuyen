@@ -15,7 +15,9 @@ const LESSON_HEADERS = [
   "LopHoc",
   "ThoiLuongPhut",
   "TronCauHoi",
-  "TronDapAn"
+  "TronDapAn",
+  "TrangThai",
+  "MaTruyCap"
 ];
 const TEACHER_ACCOUNT_HEADERS = [
   "TenDangNhap",
@@ -1018,6 +1020,10 @@ function saveLesson(request, user) {
     }
   }
 
+  const trangThai = String(lesson.trangThai || "published").trim().toLowerCase() === "hidden"
+    ? "hidden"
+    : "published";
+  const maTruyCap = String(lesson.maTruyCap || "").trim().slice(0, 30);
   const now = new Date();
   const values = [
     String(lesson.id),
@@ -1033,7 +1039,9 @@ function saveLesson(request, user) {
     String(lesson.lopHoc || ""),
     thoiLuongPhut,
     lesson.tronCauHoi === true,
-    lesson.tronDapAn === true
+    lesson.tronDapAn === true,
+    trangThai,
+    maTruyCap
   ];
 
   if (targetRow > 0) {

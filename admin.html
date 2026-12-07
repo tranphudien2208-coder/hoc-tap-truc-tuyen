@@ -194,6 +194,19 @@
             <label><input type="checkbox" id="tronDapAn"> Trộn 4 đáp án trắc nghiệm mỗi lượt</label>
           </div>
         </div>
+        <div class="grid-2">
+          <div class="input-group">
+            <label for="trangThaiBaiHoc">Trạng thái hiển thị</label>
+            <select id="trangThaiBaiHoc">
+              <option value="published">Công khai (học sinh thấy ngay)</option>
+              <option value="hidden">Đang ẩn (chỉ giáo viên thấy)</option>
+            </select>
+          </div>
+          <div class="input-group">
+            <label for="maTruyCapBaiHoc">Mã truy cập bài kiểm tra (tùy chọn)</label>
+            <input type="text" id="maTruyCapBaiHoc" maxlength="30" placeholder="Để trống nếu mở tự do">
+          </div>
+        </div>
       </fieldset>
       
       <hr>
@@ -310,14 +323,18 @@
 
       <div class="btn-group">
         <button type="button" id="btnLuuCauHoi" onclick="luuCauHoiTam()">+ Thêm câu hỏi vào bài</button>
-        <button type="button" id="btnHuySua" class="btn-secondary" style="display:none;" onclick="huySuaCauHoi()">Hủy sửa</button>
+        <button type="button" class="btn-secondary" onclick="moNhapHangLoat()">+ Nhập nhanh nhiều câu hỏi</button>
+        <button type="button" class="btn-secondary" style="display:none;" id="btnHuySua" onclick="huySuaCauHoi()">Hủy sửa</button>
       </div>
 
       <!-- Danh sách câu hỏi đã thêm để xem lại / sửa / xóa -->
       <div id="danhSachCauHoiDaThem" class="question-preview-list"></div>
       
-      <button type="button" id="btnLuuBaiHoc" class="btn-primary" onclick="luuBaiHoc()">Lưu lên kho chung</button>
-      <button type="button" id="btnHuySuaBaiHoc" class="btn-secondary" onclick="huySuaBaiHoc()" style="display:none">Hủy sửa</button>
+      <div class="btn-group">
+        <button type="button" id="btnLuuBaiHoc" class="btn-primary" onclick="luuBaiHoc()">Lưu lên kho chung</button>
+        <button type="button" id="btnXemTruocBaiHoc" class="btn-secondary" onclick="xemTruocBaiHoc()">Xem trước bài</button>
+        <button type="button" id="btnHuySuaBaiHoc" class="btn-secondary" onclick="huySuaBaiHoc()" style="display:none">Hủy sửa</button>
+      </div>
     </section>
 
     <section class="card" id="quanLyBaiHoc">
@@ -357,12 +374,46 @@
           </select>
         </div>
         <div class="btn-group">
+          <button type="button" class="btn-primary" onclick="taiThongKeKetQua()">Xem thống kê</button>
           <button type="button" class="btn-success" onclick="xuatExcel()">Tải file Excel kết quả (.xlsx)</button>
           <button type="button" class="btn-secondary" onclick="taiDanhSachLopKetQua()">Làm mới danh sách lớp</button>
         </div>
       </div>
       <p id="trangThaiLopKetQua" class="inline-status" role="status" aria-live="polite"></p>
+      <div id="bangThongKeKetQua" class="results-stats-panel" hidden></div>
     </section>
+
+    <div id="modalNhapHangLoat" class="app-modal" hidden role="dialog" aria-modal="true" aria-labelledby="tieuDeModalNhapHangLoat">
+      <div class="app-modal-content card">
+        <div class="app-modal-header">
+          <h4 id="tieuDeModalNhapHangLoat">Nhập nhanh nhiều câu hỏi trắc nghiệm</h4>
+          <button type="button" class="btn-secondary btn-sm" onclick="dongModal('modalNhapHangLoat')">Đóng</button>
+        </div>
+        <p class="teacher-data-note">Dán danh sách câu hỏi theo mẫu (đánh dấu <code>*</code> trước đáp án đúng hoặc thêm dòng <code>Đáp án: A</code>). Mỗi câu cách nhau bằng dòng trống hoặc <code>Câu X:</code>.</p>
+        <textarea id="noiDungNhapHangLoat" class="bulk-import-textarea" rows="12" placeholder="Câu 1: Thủ đô của Việt Nam là gì?&#10;A. TP. Hồ Chí Minh&#10;*B. Hà Nội&#10;C. Đà Nẵng&#10;D. Huế&#10;Giải thích: Hà Nội là thủ đô của Việt Nam."></textarea>
+        <div class="grid-2">
+          <div class="input-group">
+            <label for="diemMacDinhHangLoat">Điểm mỗi câu</label>
+            <input type="number" id="diemMacDinhHangLoat" min="0.01" max="100" step="0.01" value="0.25">
+          </div>
+        </div>
+        <p id="trangThaiNhapHangLoat" class="inline-status" role="status" aria-live="polite"></p>
+        <div class="btn-group">
+          <button type="button" class="btn-primary" onclick="phanTichVaThemCauHoiHangLoat()">Phân tích & Thêm vào bài</button>
+          <button type="button" class="btn-secondary" onclick="dongModal('modalNhapHangLoat')">Hủy</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="modalXemTruocBai" class="app-modal" hidden role="dialog" aria-modal="true" aria-labelledby="tieuDeModalXemTruoc">
+      <div class="app-modal-content card">
+        <div class="app-modal-header">
+          <h4 id="tieuDeModalXemTruoc">Xem trước giao diện học sinh</h4>
+          <button type="button" class="btn-secondary btn-sm" onclick="dongModal('modalXemTruocBai')">Đóng</button>
+        </div>
+        <div id="noiDungXemTruocBai"></div>
+      </div>
+    </div>
   </main>
   <script src="https://cdn.jsdelivr.net/npm/katex@0.16.21/dist/katex.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/katex@0.16.21/dist/contrib/auto-render.min.js"></script>

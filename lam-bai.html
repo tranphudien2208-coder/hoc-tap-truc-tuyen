@@ -68,6 +68,17 @@
           </div>
         </div>
 
+        <div id="hopMaTruyCap" class="pin-gate-box" hidden>
+          <h4>Bài kiểm tra có mã truy cập</h4>
+          <p class="hint-text">Nhập mã truy cập do giáo viên cung cấp để mở đề bài.</p>
+          <div class="selector-row">
+            <input type="password" id="nhapMaTruyCap" maxlength="30" placeholder="Nhập mã truy cập...">
+            <button type="button" class="btn-primary" onclick="moKhoaBaiKiemTra()">Mở khóa đề</button>
+          </div>
+          <p id="trangThaiMaTruyCap" class="inline-status error" role="status" aria-live="polite"></p>
+        </div>
+
+        <div id="khuVucNoiDungLamBai">
         <div class="student-info-grid">
           <div class="input-group">
             <label for="hoTenHS">Họ và tên học sinh *</label>
@@ -100,6 +111,7 @@
           <div id="ketQuaDiem" class="result-score"></div>
           <div id="ketQuaSoCau"></div>
           <div id="ketQuaTuLuan" class="essay-results"></div>
+        </div>
         </div>
       </section>
     </div>
