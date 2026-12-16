@@ -1,5 +1,11 @@
 const ESSAY_RESULTS_SHEET = "AI_Essay_Results";
 const DEFAULT_GEMINI_MODEL = "gemini-2.5-flash";
+const FALLBACK_GEMINI_MODELS = [
+  "gemini-flash-latest",
+  "gemini-2.5-flash",
+  "gemini-2.5-flash-lite",
+  "gemini-3-flash-preview"
+];
 const DEFAULT_DAILY_GRADE_LIMIT = 100;
 
 function doPost(e) {
@@ -157,51 +163,29 @@ function gradeEssayWithGemini(essay, lessonTitle) {
     },
     required: ["criteria", "strengths", "improvements", "feedback"]
   };
-  const response = UrlFetchApp.fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
-    {
-      method: "post",
-      contentType: "application/json",
-      headers: { "x-goog-api-key": apiKey },
-      payload: JSON.stringify({
-        contents: [{ parts: [{ text: prompt }] }],
-        generationConfig: {
-          temperature: 0.15,
-          maxOutputTokens: 8192,
-          responseMimeType: "application/json",
-          responseSchema
-        }
-      }),
-      muteHttpExceptions: true
+  const { response, modelUsed } = fetchGeminiWithRetry(apiKey, model, {
+    contents: [{ parts: [{ text: prompt }] }],
+    generationConfig: {
+      temperature: 0.15,
+      maxOutputTokens: 8192,
+      responseMimeType: "application/json",
+      responseSchema
     }
-  );
-  const status = response.getResponseCode();
-  if (status < 200 || status >= 300) {
-    if (status === 401 || status === 403) {
-      throw new Error("Gemini từ chối API key; hãy kiểm tra GEMINI_API_KEY và quyền sử dụng Gemini API.");
-    }
-    if (status === 404) {
-      throw new Error(`Không tìm thấy model Gemini "${model}"; hãy kiểm tra GEMINI_MODEL.`);
-    }
-    if (status === 429) {
-      throw new Error("Gemini đã vượt quota hoặc giới hạn tốc độ; hãy thử lại sau hoặc kiểm tra hạn mức.");
-    }
-    if (status === 400) {
-      throw new Error("Gemini từ chối yêu cầu; hãy kiểm tra API key, model và cấu hình chấm JSON.");
-    }
-    throw new Error(`Dịch vụ Gemini trả về HTTP ${status}; hãy kiểm tra cấu hình model và thử lại.`);
-  }
+  });
   const responseData = JSON.parse(response.getContentText());
   const candidate = responseData.candidates && responseData.candidates[0];
   if (candidate && candidate.finishReason && candidate.finishReason !== "STOP") {
     throw new Error(`Gemini dừng tạo kết quả (${candidate.finishReason}); hãy thử lại.`);
   }
-  const modelText = candidate
-    && candidate.content
-    && candidate.content.parts
-    && candidate.content.parts[0]
-    && candidate.content.parts[0].text;
-  if (typeof modelText !== "string") throw new Error("Gemini không trả về nội dung chấm điểm");
+  const parts = candidate && candidate.content && Array.isArray(candidate.content.parts)
+    ? candidate.content.parts
+    : [];
+  const nonThoughtParts = parts.filter((part) => part && !part.thought && typeof part.text === "string");
+  const modelText = (nonThoughtParts.length ? nonThoughtParts : parts.filter((part) => part && typeof part.text === "string"))
+    .map((part) => part.text)
+    .join("")
+    .trim();
+  if (!modelText) throw new Error("Gemini không trả về nội dung chấm điểm");
 
   const grade = JSON.parse(modelText.replace(/^```(?:json)?\s*|\s*```$/gi, ""));
   if (
@@ -334,6 +318,137 @@ function jsonOutput(data) {
     .setMimeType(ContentService.MimeType.JSON);
 }
 
+function discoverAvailableGeminiModels(apiKey) {
+  try {
+    const cache = CacheService.getScriptCache();
+    const cached = cache.get("AVAILABLE_GEMINI_MODELS_V1");
+    if (cached) {
+      const parsed = JSON.parse(cached);
+      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+    }
+  } catch (_) {}
+
+  try {
+    const res = UrlFetchApp.fetch(
+      "https://generativelanguage.googleapis.com/v1beta/models?pageSize=100",
+      {
+        method: "get",
+        headers: { "x-goog-api-key": apiKey },
+        muteHttpExceptions: true
+      }
+    );
+    if (res.getResponseCode() < 200 || res.getResponseCode() >= 300) return [];
+    const data = JSON.parse(res.getContentText() || "{}");
+    const excludedPattern = /(embedding|imagen|veo|tts|audio|robotics|computer-use|aqa|gemma|deep-research|nano-banana|image)/i;
+    const models = (Array.isArray(data.models) ? data.models : [])
+      .filter((m) => (
+        m
+        && typeof m.name === "string"
+        && /^models\/gemini-/i.test(m.name)
+        && Array.isArray(m.supportedGenerationMethods)
+        && m.supportedGenerationMethods.indexOf("generateContent") !== -1
+        && !excludedPattern.test(m.name)
+      ))
+      .map((m) => m.name.replace(/^models\//, ""));
+
+    models.sort((a, b) => {
+      const score = (name) => {
+        let s = 0;
+        if (/flash/i.test(name)) s += 100;
+        if (/lite/i.test(name)) s -= 5;
+        if (/latest/i.test(name)) s += 20;
+        if (/gemini-3/i.test(name)) s += 30;
+        else if (/gemini-2\.5/i.test(name)) s += 15;
+        if (/exp|preview/i.test(name)) s -= 3;
+        return s;
+      };
+      return score(b) - score(a);
+    });
+
+    const topModels = models.slice(0, 8);
+    if (topModels.length > 0) {
+      try {
+        CacheService.getScriptCache().put("AVAILABLE_GEMINI_MODELS_V1", JSON.stringify(topModels), 600);
+      } catch (_) {}
+    }
+    return topModels;
+  } catch (_) {
+    return [];
+  }
+}
+
+function fetchGeminiWithRetry(apiKey, primaryModel, requestBody) {
+  const tried = {};
+  const queue = [];
+  const enqueue = (list) => {
+    list.forEach((name) => {
+      const clean = String(name || "").trim().replace(/^models\//, "");
+      if (clean && !tried[clean] && queue.indexOf(clean) === -1) {
+        queue.push(clean);
+      }
+    });
+  };
+  enqueue([primaryModel].concat(FALLBACK_GEMINI_MODELS));
+
+  const failures = [];
+  let discovered = false;
+
+  while (queue.length > 0) {
+    const currentModel = queue.shift();
+    if (!currentModel || tried[currentModel]) continue;
+    tried[currentModel] = true;
+
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      const response = UrlFetchApp.fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(currentModel)}:generateContent`,
+        {
+          method: "post",
+          contentType: "application/json",
+          headers: { "x-goog-api-key": apiKey },
+          payload: JSON.stringify(requestBody),
+          muteHttpExceptions: true
+        }
+      );
+      const status = response.getResponseCode();
+      if (status >= 200 && status < 300) {
+        return { response, modelUsed: currentModel };
+      }
+      if (status === 401 || status === 403) {
+        throw new Error("Gemini từ chối API key; hãy kiểm tra GEMINI_API_KEY và quyền sử dụng Gemini API.");
+      }
+      if (status === 400) {
+        throw new Error("Gemini từ chối yêu cầu; hãy kiểm tra API key, model và cấu hình chấm JSON.");
+      }
+      if (status === 404) {
+        failures.push({ model: currentModel, status });
+        break;
+      }
+      if ((status === 503 || status === 429 || status >= 500) && attempt === 0) {
+        Utilities.sleep(1000);
+        continue;
+      }
+      failures.push({ model: currentModel, status });
+      break;
+    }
+
+    if (queue.length === 0 && !discovered) {
+      discovered = true;
+      enqueue(discoverAvailableGeminiModels(apiKey));
+    }
+  }
+
+  const has503 = failures.some((f) => f.status === 503);
+  const has429 = failures.some((f) => f.status === 429);
+  const summary = failures.map((f) => `${f.model} (${f.status})`).join(", ");
+  if (has503) {
+    throw new Error(`Máy chủ Gemini đang quá tải (HTTP 503) trên các model đã thử [${summary}]. Hãy thử nộp lại sau vài giây.`);
+  }
+  if (has429) {
+    throw new Error(`Gemini đã vượt quota hoặc giới hạn tốc độ [${summary}]. Hãy thử lại sau ít phút.`);
+  }
+  throw new Error(`Không tìm thấy model Gemini phù hợp [${summary}]; hãy kiểm tra GEMINI_MODEL trong Script Properties.`);
+}
+
 function explainQuestionWithGemini(request, apiKey, model) {
   const question = String(request.question || "").replace(/<[^>]*>/g, " ").trim().slice(0, 3000);
   const correctAnswer = String(request.correctAnswer || "").replace(/<[^>]*>/g, " ").trim().slice(0, 1000);
@@ -348,23 +463,19 @@ function explainQuestionWithGemini(request, apiKey, model) {
     studentAnswer ? `Học sinh đã chọn: ${studentAnswer}` : ""
   ].filter(Boolean).join("\n");
 
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-  const res = UrlFetchApp.fetch(endpoint, {
-    method: "post",
-    contentType: "application/json",
-    muteHttpExceptions: true,
-    payload: JSON.stringify({
-      contents: [{ parts: [{ text: prompt }] }],
-      generationConfig: { temperature: 0.3, maxOutputTokens: 700 }
-    })
+  const { response: res } = fetchGeminiWithRetry(apiKey, model, {
+    contents: [{ parts: [{ text: prompt }] }],
+    generationConfig: { temperature: 0.3, maxOutputTokens: 700 }
   });
   const data = JSON.parse(res.getContentText() || "{}");
-  if (res.getResponseCode() < 200 || res.getResponseCode() >= 300) {
-    throw new Error((data.error && data.error.message) || `Gemini HTTP ${res.getResponseCode()}`);
-  }
-  const text = data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts
-    ? data.candidates[0].content.parts.map((p) => p.text || "").join("").trim()
-    : "";
+  const parts = data.candidates && data.candidates[0] && data.candidates[0].content && Array.isArray(data.candidates[0].content.parts)
+    ? data.candidates[0].content.parts
+    : [];
+  const nonThoughtParts = parts.filter((p) => p && !p.thought && typeof p.text === "string");
+  const text = (nonThoughtParts.length ? nonThoughtParts : parts)
+    .map((p) => p.text || "")
+    .join("")
+    .trim();
   if (!text) throw new Error("AI chưa trả về lời giải thích");
   return text;
 }

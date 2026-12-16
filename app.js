@@ -3765,26 +3765,49 @@ async function nopBai(tuDong = daHetGioBaiLam) {
     let ketQuaTuLuan = [];
     if (cauHoiTuLuan.length > 0) {
       const submissionId = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-      const response = await fetch(ESSAY_API_URL, {
-        method: "POST",
-        body: JSON.stringify({
-          action: "gradeEssays",
-          submissionId,
-          studentName: hoTen,
-          studentClass: lop,
-          lessonTitle: bai[1],
-          consent: document.getElementById("dongYChamAI").checked,
-          essays: cauHoiTuLuan.map(({ question, index }) => ({
-            questionIndex: index,
-            question: question.q,
-            answer: dapAnDaChon[index],
-            guide: question.explanation || "",
-            rubric: question.rubric
-          }))
-        })
+      const essayPayload = JSON.stringify({
+        action: "gradeEssays",
+        submissionId,
+        studentName: hoTen,
+        studentClass: lop,
+        lessonTitle: bai[1],
+        consent: document.getElementById("dongYChamAI").checked,
+        essays: cauHoiTuLuan.map(({ question, index }) => ({
+          questionIndex: index,
+          question: question.q,
+          answer: dapAnDaChon[index],
+          guide: question.explanation || "",
+          rubric: question.rubric
+        }))
       });
-      const data = await response.json();
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      let data = null;
+      for (let attempt = 0; attempt < 2; attempt += 1) {
+        const response = await fetch(ESSAY_API_URL, {
+          method: "POST",
+          body: essayPayload
+        });
+        if (!response.ok) {
+          if ((response.status === 503 || response.status === 429) && attempt === 0) {
+            thongBaoTienDo("Máy chủ chấm AI đang bận, hệ thống đang tự thử lại...");
+            await new Promise((resolve) => setTimeout(resolve, 1500));
+            continue;
+          }
+          throw new Error(`HTTP ${response.status}`);
+        }
+        data = await response.json();
+        if (
+          data
+          && data.success === false
+          && typeof data.error === "string"
+          && /(?:503|429|quá tải)/i.test(data.error)
+          && attempt === 0
+        ) {
+          thongBaoTienDo("Dịch vụ AI đang bận, hệ thống đang tự thử lại...");
+          await new Promise((resolve) => setTimeout(resolve, 1500));
+          continue;
+        }
+        break;
+      }
       ketQuaTuLuan = taoChiTietChamTuLuan(data, cauHoiTuLuan);
       diemDat += ketQuaTuLuan.reduce((sum, result) => sum + result.weightedScore, 0);
       hienThiKetQuaTuLuan(ketQuaTuLuan, cauTrucBaiLamHienTai.questionOrder);
