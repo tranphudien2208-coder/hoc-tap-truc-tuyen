@@ -124,8 +124,10 @@ body {
   color: var(--text-primary);
   line-height: 1.65;
   margin: 0;
-  padding: 0 0 56px 0;
+  padding: 0;
   min-height: 100vh;
+  display: flex;
+  flex-direction: column;
   overflow-x: clip;
   transition: background-color var(--transition-base), color var(--transition-base);
 }
@@ -135,13 +137,19 @@ body {
   background-color: var(--bg-page);
   background-image: var(--bg-page-accent);
   color: var(--text-primary);
-  padding: 0 0 56px 0;
+  padding: 0;
 }
 
 .container {
+  width: 100%;
   max-width: 1120px;
   margin: 0 auto;
   padding: 0 20px;
+}
+
+.main-content,
+.teacher-content {
+  margin-bottom: 36px;
 }
 
 code {
@@ -847,8 +855,8 @@ body.dark-mode .quiz-sticky-bar {
 .quiz-sticky-inner {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  justify-content: center;
+  gap: 16px;
   flex-wrap: wrap;
 }
 
@@ -1232,6 +1240,11 @@ body.dark-mode .quiz-sticky-bar {
   align-items: end;
   gap: 14px;
   max-width: 780px;
+  margin-bottom: 16px;
+}
+
+.teacher-login-form .input-group {
+  margin-bottom: 0;
 }
 
 .teacher-login-form .input-group input {
@@ -2642,7 +2655,7 @@ body.dark-mode .essay-insight-box.is-improve {
 }
 
 .site-footer {
-  margin-top: 40px;
+  margin-top: auto;
   padding: 20px 0 28px;
   border-top: 1px solid var(--border-color);
   background: var(--bg-surface);
@@ -2720,9 +2733,29 @@ body.dark-mode .essay-insight-box.is-improve {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  align-items: flex-start;
+  align-items: center;
   gap: 12px 20px;
   margin-bottom: 16px;
+}
+
+.section-head-row > div:first-child {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+.section-head-row .btn-group {
+  flex: 0 1 auto;
+  align-items: center;
+}
+
+.section-head-row .btn-group select {
+  width: auto;
+  max-width: 340px;
+  margin: 0;
+}
+
+.section-head-row .btn-group button {
+  white-space: nowrap;
 }
 
 .mono-input {
@@ -3511,6 +3544,7 @@ body.dark-mode .mouse-arena {
     min-width: 0;
   }
 
+  .section-head-row .btn-group select,
   .section-head-row select,
   .tools-section select {
     flex: 1 1 100%;
