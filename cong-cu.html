@@ -46,8 +46,12 @@
 
   <main class="container main-content" id="main-content">
     <div class="tools-tab-bar" role="tablist" aria-label="Chọn nhóm công cụ">
-      <button type="button" id="tabBtnConverter" class="filter-chip is-active" role="tab" aria-selected="true" onclick="chuyenTabCongCu('converter')">🔢 Hệ đếm &amp; Đơn vị lưu trữ</button>
-      <button type="button" id="tabBtnCode" class="filter-chip" role="tab" aria-selected="false" onclick="chuyenTabCongCu('playground')">💻 Sân chơi Python &amp; HTML/CSS</button>
+      <button type="button" id="tabBtnConverter" class="filter-chip is-active" role="tab" aria-selected="true" onclick="chuyenTabCongCu('converter')">🔢 Hệ đếm &amp; Đơn vị</button>
+      <button type="button" id="tabBtnCode" class="filter-chip" role="tab" aria-selected="false" onclick="chuyenTabCongCu('playground')">💻 Python &amp; HTML/CSS</button>
+      <button type="button" id="tabBtnTyping" class="filter-chip" role="tab" aria-selected="false" onclick="chuyenTabCongCu('typing')">⌨️ Gõ 10 ngón &amp; Telex/VNI</button>
+      <button type="button" id="tabBtnMouse" class="filter-chip" role="tab" aria-selected="false" onclick="chuyenTabCongCu('mouse')">🖱️ Luyện chuột</button>
+      <button type="button" id="tabBtnExplorer" class="filter-chip" role="tab" aria-selected="false" onclick="chuyenTabCongCu('explorer')">📁 Cây thư mục</button>
+      <button type="button" id="tabBtnMaze" class="filter-chip" role="tab" aria-selected="false" onclick="chuyenTabCongCu('maze')">🤖 Mê cung khối lệnh</button>
     </div>
 
     <!-- PHẦN 1: CHUYỂN ĐỔI HỆ ĐẾM & ĐƠN VỊ LƯU TRỮ -->
@@ -162,7 +166,7 @@
           <div class="playground-grid">
             <div class="playground-editor-col">
               <label for="pythonCodeInput" class="field-label">Mã nguồn Python:</label>
-              <textarea id="pythonCodeInput" class="code-editor-textarea" rows="13" spellcheck="false"></textarea>
+              <textarea id="pythonCodeInput" class="code-editor-textarea" rows="13" spellcheck="false" autocapitalize="none" autocorrect="off"></textarea>
               <label for="pythonStdinInput" class="field-label" style="margin-top:10px;">Dữ liệu đầu vào cho <code>input()</code> (mỗi dòng 1 lần nhập, tùy chọn):</label>
               <textarea id="pythonStdinInput" class="code-stdin-textarea" rows="3" placeholder="Ví dụ:&#10;An&#10;15"></textarea>
             </div>
@@ -194,11 +198,207 @@
           <div class="playground-grid">
             <div class="playground-editor-col">
               <label for="htmlCodeInput" class="field-label">Mã nguồn HTML / CSS:</label>
-              <textarea id="htmlCodeInput" class="code-editor-textarea" rows="16" spellcheck="false" oninput="if(document.getElementById('htmlAutoRun')?.checked) chayCodeHtml()"></textarea>
+              <textarea id="htmlCodeInput" class="code-editor-textarea" rows="16" spellcheck="false" autocapitalize="none" autocorrect="off" oninput="if(document.getElementById('htmlAutoRun')?.checked) chayCodeHtml()"></textarea>
             </div>
             <div class="playground-output-col">
               <label class="field-label">Kết quả hiển thị trang web:</label>
               <iframe id="htmlPreviewFrame" class="html-preview-frame" title="Kết quả HTML/CSS" sandbox="allow-scripts"></iframe>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PHẦN 3: LUYỆN GÕ PHÍM 10 NGÓN & TIẾNG VIỆT -->
+    <section id="panelTyping" class="tools-section" role="tabpanel" aria-labelledby="tabBtnTyping" hidden>
+      <div class="card">
+        <div class="section-head-row">
+          <div>
+            <h2>⌨️ Luyện gõ phím 10 ngón &amp; Tiếng Việt (Telex / VNI)</h2>
+            <p class="hint-text">Nhìn bàn phím ảo tô màu theo từng ngón tay, gõ đúng từng ký tự để rèn tốc độ (WPM) và độ chính xác.</p>
+          </div>
+          <div class="btn-group">
+            <button type="button" class="btn-secondary btn-sm" onclick="datLaiBaiGo()">↺ Làm lại bài này</button>
+          </div>
+        </div>
+
+        <div class="typing-controls-grid">
+          <div class="input-group">
+            <label for="typingLessonSelect">Chọn bài luyện tập:</label>
+            <select id="typingLessonSelect" onchange="chonBaiLuyenGo(this.value)">
+              <option value="home">Bài 1: Hàng phím cơ sở (ASDF - JKL;)</option>
+              <option value="top">Bài 2: Hàng phím trên (QWERTY - UIOP)</option>
+              <option value="bottom">Bài 3: Hàng phím dưới (ZXCV - BNM)</option>
+              <option value="telex">Bài 4: Tiếng Việt có dấu — Kiểu gõ Telex</option>
+              <option value="vni">Bài 5: Tiếng Việt có dấu — Kiểu gõ VNI</option>
+              <option value="sentence">Bài 6: Câu văn Tin học hoàn chỉnh</option>
+            </select>
+          </div>
+          <div class="input-group">
+            <label for="typingImeSelect">Bộ gõ Tiếng Việt tích hợp:</label>
+            <select id="typingImeSelect" onchange="capNhatCheDoBoGo(this.value)">
+              <option value="off">Tắt (Gõ ký tự thô / Dùng UniKey có sẵn)</option>
+              <option value="telex">Bật Telex tích hợp trên web</option>
+              <option value="vni">Bật VNI tích hợp trên web</option>
+            </select>
+          </div>
+        </div>
+
+        <p id="typingImeGuide" class="hint-text" style="margin-bottom:10px;"></p>
+
+        <div class="stats-summary-grid typing-stats-grid">
+          <div class="stat-card"><span>Tốc độ</span><strong id="typingWpm">0 WPM</strong></div>
+          <div class="stat-card"><span>Độ chính xác</span><strong id="typingAccuracy">100%</strong></div>
+          <div class="stat-card"><span>Số lỗi</span><strong id="typingErrors">0</strong></div>
+          <div class="stat-card"><span>Tiến độ</span><strong id="typingProgress">0%</strong></div>
+        </div>
+
+        <div id="typingTargetDisplay" class="typing-target-box" aria-live="off"></div>
+
+        <div class="input-group" style="margin-top:12px;">
+          <label for="typingInput">Gõ nội dung tại đây:</label>
+          <input type="text" id="typingInput" class="mono-input typing-input-field" autocomplete="off" autocorrect="off" autocapitalize="none" inputmode="text" spellcheck="false" placeholder="Bấm vào đây và bắt đầu gõ...">
+        </div>
+
+        <p id="typingHintBanner" class="inline-status" role="status" aria-live="polite"></p>
+
+        <div class="finger-legend" aria-label="Chú thích màu các ngón tay">
+          <span class="finger-chip f-pinky-l">Út trái</span>
+          <span class="finger-chip f-ring-l">Áp út trái</span>
+          <span class="finger-chip f-mid-l">Giữa trái</span>
+          <span class="finger-chip f-index-l">Trỏ trái</span>
+          <span class="finger-chip f-thumb">Ngón cái (Space)</span>
+          <span class="finger-chip f-index-r">Trỏ phải</span>
+          <span class="finger-chip f-mid-r">Giữa phải</span>
+          <span class="finger-chip f-ring-r">Áp út phải</span>
+          <span class="finger-chip f-pinky-r">Út phải</span>
+        </div>
+
+        <div id="virtualKeyboard" class="virtual-keyboard" aria-label="Bàn phím ảo 10 ngón"></div>
+      </div>
+    </section>
+
+    <!-- PHẦN 4: TRÒ CHƠI LUYỆN CHUỘT -->
+    <section id="panelMouse" class="tools-section" role="tabpanel" aria-labelledby="tabBtnMouse" hidden>
+      <div class="card">
+        <div class="section-head-row">
+          <div>
+            <h2>🖱️ Trò chơi luyện chuột (Nháy, Nháy đúp, Kéo – Thả)</h2>
+            <p class="hint-text">Rèn luyện kỹ năng điều khiển chuột chính xác dành cho học sinh Tiểu học &amp; THCS.</p>
+          </div>
+          <div class="btn-group">
+            <select id="mouseGameMode" onchange="doiCheDoTroChoiChuot(this.value)" aria-label="Chọn chế độ luyện chuột">
+              <option value="click">1. Luyện Nháy chuột (Click)</option>
+              <option value="dblclick">2. Luyện Nháy đúp (Double Click)</option>
+              <option value="drag">3. Luyện Kéo – Thả phân loại</option>
+              <option value="mixed">4. Thử thách tổng hợp</option>
+            </select>
+            <button type="button" id="btnStartMouseGame" class="btn-primary" onclick="batDauTroChoiChuot()">▶ Bắt đầu chơi</button>
+          </div>
+        </div>
+
+        <div class="stats-summary-grid typing-stats-grid">
+          <div class="stat-card"><span>Điểm số</span><strong id="mouseScore">0</strong></div>
+          <div class="stat-card"><span>Hoàn thành</span><strong id="mouseHits">0</strong></div>
+          <div class="stat-card"><span>Độ chính xác</span><strong id="mouseAccuracy">100%</strong></div>
+          <div class="stat-card"><span>Thời gian</span><strong id="mouseTimer">30s</strong></div>
+        </div>
+
+        <p id="mouseGameStatus" class="inline-status" role="status" aria-live="polite">Chọn chế độ rồi bấm "▶ Bắt đầu chơi" để luyện chuột!</p>
+
+        <div id="mouseArena" class="mouse-arena"></div>
+      </div>
+    </section>
+
+    <!-- PHẦN 5: MÔ PHỎNG CÂY THƯ MỤC -->
+    <section id="panelExplorer" class="tools-section" role="tabpanel" aria-labelledby="tabBtnExplorer" hidden>
+      <div class="card">
+        <div class="section-head-row">
+          <div>
+            <h2>📁 Mô phỏng Cây thư mục (File Explorer thực hành)</h2>
+            <p class="hint-text">Thực hành tạo, đổi tên, sao chép, di chuyển, xóa thư mục/tệp và bấm Kiểm tra để tự chấm điểm.</p>
+          </div>
+          <div class="btn-group">
+            <select id="explorerMissionSelect" onchange="chonNhiemVuThuMuc(Number(this.value))" aria-label="Chọn nhiệm vụ thực hành"></select>
+            <button type="button" class="btn-secondary btn-sm" onclick="datLaiNhiemVuThuMuc()">↺ Đặt lại</button>
+            <button type="button" class="btn-primary btn-sm" onclick="kiemTraNhiemVuThuMuc()">✅ Kiểm tra nhiệm vụ</button>
+          </div>
+        </div>
+
+        <div id="explorerMissionCard" class="explorer-mission-banner"></div>
+        <p id="explorerCheckResult" class="inline-status" role="status" aria-live="polite"></p>
+
+        <div class="explorer-toolbar">
+          <button type="button" id="btnMoThuMucExplorer" class="btn-primary btn-sm" onclick="moThuMucDangChonExplorer()" hidden>📂 Mở thư mục</button>
+          <button type="button" class="btn-outline btn-sm" onclick="moHopNhapExplorer('newFolder')">📁 Thư mục mới</button>
+          <button type="button" class="btn-outline btn-sm" onclick="moHopNhapExplorer('newFile')">📄 Tệp mới</button>
+          <button type="button" class="btn-outline btn-sm" onclick="moHopNhapExplorer('rename')">✏️ Đổi tên</button>
+          <button type="button" class="btn-outline btn-sm" onclick="saoChepMucExplorer()">📋 Sao chép</button>
+          <button type="button" class="btn-outline btn-sm" onclick="catMucExplorer()">✂️ Di chuyển (Cut)</button>
+          <button type="button" class="btn-outline btn-sm" onclick="danMucExplorer()">📌 Dán (Paste)</button>
+          <button type="button" class="btn-delete btn-sm" onclick="xoaMucExplorer()">🗑️ Xóa</button>
+        </div>
+
+        <div id="explorerInlinePrompt" class="explorer-inline-prompt" hidden>
+          <span id="explorerPromptLabel">Tên mới:</span>
+          <input type="text" id="explorerPromptInput" maxlength="60" placeholder="Nhập tên thư mục hoặc tệp...">
+          <button type="button" class="btn-primary btn-sm" onclick="xacNhanHopNhapExplorer()">Xác nhận</button>
+          <button type="button" class="btn-secondary btn-sm" onclick="dongHopNhapExplorer()">Hủy</button>
+        </div>
+
+        <div id="explorerBreadcrumb" class="explorer-breadcrumb"></div>
+
+        <div class="explorer-split">
+          <aside id="explorerTree" class="explorer-tree-pane" aria-label="Cây thư mục"></aside>
+          <div id="explorerContents" class="explorer-contents-pane" aria-label="Nội dung thư mục đang mở"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PHẦN 6: GIẢI MÊ CUNG BẰNG KHỐI LỆNH -->
+    <section id="panelMaze" class="tools-section" role="tabpanel" aria-labelledby="tabBtnMaze" hidden>
+      <div class="card">
+        <div class="section-head-row">
+          <div>
+            <h2>🤖 Giải mê cung bằng khối lệnh (Scratch mini)</h2>
+            <p class="hint-text">Sắp xếp các khối lệnh để điều khiển Robot 🤖 nhặt sao ⭐ (nếu có) và tới cờ đích 🚩.</p>
+          </div>
+          <div class="btn-group">
+            <select id="mazeLevelSelect" onchange="chonManMeCung(Number(this.value))" aria-label="Chọn màn chơi mê cung"></select>
+            <button type="button" class="btn-primary" id="btnRunMaze" onclick="chayMeCung()">▶ Chạy chương trình</button>
+            <button type="button" class="btn-secondary btn-sm" onclick="datLaiRobotMeCung()">↺ Đặt lại Robot</button>
+            <button type="button" class="btn-outline btn-sm" onclick="xoaHetKhoiMeCung()">🧹 Xóa khối</button>
+          </div>
+        </div>
+
+        <p id="mazeLevelDesc" class="hint-text"></p>
+        <p id="mazeStatus" class="inline-status" role="status" aria-live="polite">Chọn khối lệnh bên trái để ghép chương trình rồi bấm "▶ Chạy chương trình".</p>
+
+        <div class="maze-workspace">
+          <div class="maze-board-col">
+            <div id="mazeGrid" class="maze-grid" aria-label="Bản đồ mê cung"></div>
+            <div class="maze-legend hint-text">
+              <span>🤖 Robot</span> · <span>🚩 Đích</span> · <span>🧱 Tường</span> · <span>⭐ Sao</span>
+            </div>
+          </div>
+
+          <div class="maze-blocks-col">
+            <div class="maze-palette">
+              <strong>Kho khối lệnh (bấm để thêm):</strong>
+              <div class="btn-group" style="margin-top:8px;">
+                <button type="button" class="maze-block-btn blk-move" onclick="themKhoiMeCung('forward')">⬆️ Đi thẳng</button>
+                <button type="button" class="maze-block-btn blk-turn" onclick="themKhoiMeCung('left')">↩️ Rẽ trái</button>
+                <button type="button" class="maze-block-btn blk-turn" onclick="themKhoiMeCung('right')">↪️ Rẽ phải</button>
+                <button type="button" class="maze-block-btn blk-loop" onclick="themKhoiMeCung('repeat')">🔁 Lặp lại N lần</button>
+              </div>
+              <p id="mazeInsertTargetHint" class="hint-text" style="margin-top:6px;"></p>
+            </div>
+
+            <div class="maze-program-box">
+              <div class="maze-program-header">
+                <strong>Chương trình của bạn (<span id="mazeBlockCount">0</span> khối)</strong>
+              </div>
+              <div id="mazeProgramList" class="maze-program-list"></div>
             </div>
           </div>
         </div>
@@ -224,5 +424,8 @@
   <script defer src="https://cdn.jsdelivr.net/npm/dompurify@3.2.4/dist/purify.min.js"></script>
   <script defer src="common.js"></script>
   <script defer src="tools.js"></script>
+  <script defer src="tools-typing.js"></script>
+  <script defer src="tools-mouse-explorer.js"></script>
+  <script defer src="tools-maze.js"></script>
 </body>
 </html>

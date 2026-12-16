@@ -1,23 +1,27 @@
 // --- CÔNG CỤ TIN HỌC: HỆ ĐẾM, ĐƠN VỊ LƯU TRỮ & SÂN CHƠI CODE ---
 const DIGITS_36 = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 
+const CONG_CU_TABS = [
+  { key: "converter", btn: "tabBtnConverter", panel: "panelConverter" },
+  { key: "playground", btn: "tabBtnCode", panel: "panelPlayground" },
+  { key: "typing", btn: "tabBtnTyping", panel: "panelTyping" },
+  { key: "mouse", btn: "tabBtnMouse", panel: "panelMouse" },
+  { key: "explorer", btn: "tabBtnExplorer", panel: "panelExplorer" },
+  { key: "maze", btn: "tabBtnMaze", panel: "panelMaze" }
+];
+
 function chuyenTabCongCu(tab) {
-  const isConverter = tab === "converter";
-  const panelConv = document.getElementById("panelConverter");
-  const panelCode = document.getElementById("panelPlayground");
-  const btnConv = document.getElementById("tabBtnConverter");
-  const btnCode = document.getElementById("tabBtnCode");
-  if (panelConv) panelConv.hidden = !isConverter;
-  if (panelCode) panelCode.hidden = isConverter;
-  if (btnConv) {
-    btnConv.classList.toggle("is-active", isConverter);
-    btnConv.setAttribute("aria-selected", String(isConverter));
-  }
-  if (btnCode) {
-    btnCode.classList.toggle("is-active", !isConverter);
-    btnCode.setAttribute("aria-selected", String(!isConverter));
-  }
-  if (!isConverter) chayCodeHtml();
+  CONG_CU_TABS.forEach(({ key, btn, panel }) => {
+    const active = key === tab;
+    const panelEl = document.getElementById(panel);
+    const btnEl = document.getElementById(btn);
+    if (panelEl) panelEl.hidden = !active;
+    if (btnEl) {
+      btnEl.classList.toggle("is-active", active);
+      btnEl.setAttribute("aria-selected", String(active));
+    }
+  });
+  if (tab === "playground") chayCodeHtml();
 }
 
 function chuyenNgonNguCode(lang) {
