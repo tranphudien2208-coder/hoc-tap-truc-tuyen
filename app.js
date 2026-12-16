@@ -4407,6 +4407,27 @@ function chuyenDoiGiaoDien() {
 }
 
 let nutDocDangHoatDong = null;
+let phienDocVanBanId = 0;
+let ttsUtteranceHienTai = null;
+let danhSachGiongDoc = [];
+
+function taiDanhSachGiongDoc() {
+  if (!("speechSynthesis" in window) || typeof window.speechSynthesis.getVoices !== "function") return [];
+  const voices = window.speechSynthesis.getVoices();
+  if (Array.isArray(voices) && voices.length > 0) {
+    danhSachGiongDoc = voices;
+  }
+  return danhSachGiongDoc;
+}
+
+if ("speechSynthesis" in window) {
+  taiDanhSachGiongDoc();
+  if (typeof window.speechSynthesis.addEventListener === "function") {
+    window.speechSynthesis.addEventListener("voiceschanged", taiDanhSachGiongDoc);
+  } else {
+    window.speechSynthesis.onvoiceschanged = taiDanhSachGiongDoc;
+  }
+}
 
 function khoiPhucNutDocVanBan(btn) {
   if (!btn) return;
@@ -4423,13 +4444,102 @@ function khoiPhucNutDocVanBan(btn) {
   }
 }
 
+function layVanBanDeDoc(el) {
+  const clone = el.cloneNode(true);
+  clone.querySelectorAll(".btn-tts-inline, .katex-mathml, script, style").forEach((node) => node.remove());
+  return (clone.innerText || clone.textContent || "")
+    .replace(/[🔊⏹️]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function tachDoanDocVanBan(text, maxLen = 180) {
+  const clean = String(text || "").trim();
+  if (!clean) return [];
+  if (clean.length <= maxLen) return [clean];
+
+  const parts = clean.match(/[^.!?;:\n]+[.!?;:\n]*/g) || [clean];
+  const chunks = [];
+  let current = "";
+  parts.forEach((part) => {
+    const trimmed = part.trim();
+    if (!trimmed) return;
+    if (trimmed.length > maxLen) {
+      if (current) {
+        chunks.push(current);
+        current = "";
+      }
+      const words = trimmed.split(/\s+/);
+      words.forEach((w) => {
+        if (!current) {
+          current = w;
+        } else if (current.length + 1 + w.length <= maxLen) {
+          current += ` ${w}`;
+        } else {
+          chunks.push(current);
+          current = w;
+        }
+      });
+      return;
+    }
+    if (!current) {
+      current = trimmed;
+    } else if (current.length + 1 + trimmed.length <= maxLen) {
+      current += ` ${trimmed}`;
+    } else {
+      chunks.push(current);
+      current = trimmed;
+    }
+  });
+  if (current) chunks.push(current);
+  return chunks;
+}
+
+function chonGiongDocPhuHop(targetLang) {
+  const voices = taiDanhSachGiongDoc();
+  if (!voices.length) return null;
+  const langLower = String(targetLang || "vi-VN").toLowerCase();
+  const shortLang = langLower.split("-")[0];
+  return voices.find((v) => v.lang && v.lang.toLowerCase().replace("_", "-") === langLower)
+    || voices.find((v) => v.lang && v.lang.toLowerCase().startsWith(shortLang))
+    || null;
+}
+
+function thongBaoLoiDocVanBan(noiDung) {
+  if (document.body.dataset.page === "quiz") {
+    thongBaoTienDo(noiDung, true);
+  } else {
+    const el = document.getElementById("trangThaiBaiHoc");
+    if (el) {
+      el.textContent = noiDung;
+      el.classList.add("error");
+    } else {
+      alert(noiDung);
+    }
+  }
+}
+
 function docVanBanTrong(elementId, btn) {
-  if (!("speechSynthesis" in window)) {
-    alert("Trình duyệt hiện tại không hỗ trợ đọc giọng nói.");
+  if (!("speechSynthesis" in window) || typeof window.SpeechSynthesisUtterance !== "function") {
+    const isInApp = /FBAN|FBAV|Zalo|Line|Instagram|Messenger/i.test(navigator.userAgent || "");
+    alert(isInApp
+      ? "Trình duyệt trong ứng dụng (Zalo/Facebook) không hỗ trợ đọc giọng nói. Hãy bấm menu ⋯ và chọn Mở bằng Chrome hoặc Safari."
+      : "Trình duyệt hiện tại không hỗ trợ đọc giọng nói.");
     return;
   }
+
   const dangDocChinhNutNay = Boolean(btn && btn.dataset.speaking === "1");
-  if (window.speechSynthesis.speaking || window.speechSynthesis.pending || nutDocDangHoatDong) {
+  const canHuyTruoc = Boolean(
+    window.speechSynthesis.speaking
+    || window.speechSynthesis.pending
+    || nutDocDangHoatDong
+  );
+
+  phienDocVanBanId += 1;
+  const sessionId = phienDocVanBanId;
+  ttsUtteranceHienTai = null;
+
+  if (canHuyTruoc) {
     window.speechSynthesis.cancel();
     khoiPhucNutDocVanBan(nutDocDangHoatDong);
     if (dangDocChinhNutNay) {
@@ -4437,13 +4547,19 @@ function docVanBanTrong(elementId, btn) {
       return;
     }
   }
+
   const el = document.getElementById(elementId);
   if (!el) return;
-  const text = (el.innerText || el.textContent || "").replace(/[🔊⏹️]/g, "").trim();
+  const text = layVanBanDeDoc(el);
   if (!text) return;
-  const utter = new SpeechSynthesisUtterance(text);
+
+  const chunks = tachDoanDocVanBan(text, 180);
+  if (chunks.length === 0) return;
+
   const mon = (document.getElementById("hienThiMonHocTag")?.textContent || "").toLowerCase();
-  utter.lang = mon.includes("anh") || mon.includes("english") ? "en-US" : "vi-VN";
+  const targetLang = mon.includes("anh") || mon.includes("english") ? "en-US" : "vi-VN";
+  const matchedVoice = chonGiongDocPhuHop(targetLang);
+
   if (btn) {
     if (!btn.dataset.originalLabel) btn.dataset.originalLabel = btn.textContent.trim();
     if (btn.dataset.originalTitle === undefined) btn.dataset.originalTitle = btn.title || "";
@@ -4453,9 +4569,60 @@ function docVanBanTrong(elementId, btn) {
     btn.title = "Dừng đọc";
     nutDocDangHoatDong = btn;
   }
-  utter.onend = () => khoiPhucNutDocVanBan(btn);
-  utter.onerror = () => khoiPhucNutDocVanBan(btn);
-  window.speechSynthesis.speak(utter);
+
+  const docDoanTiepTheo = (chunkIndex) => {
+    if (sessionId !== phienDocVanBanId) return;
+    if (chunkIndex >= chunks.length) {
+      ttsUtteranceHienTai = null;
+      khoiPhucNutDocVanBan(btn);
+      return;
+    }
+
+    const utter = new SpeechSynthesisUtterance(chunks[chunkIndex]);
+    utter.lang = targetLang;
+    if (matchedVoice) utter.voice = matchedVoice;
+    utter.rate = 1;
+    utter.pitch = 1;
+    ttsUtteranceHienTai = utter;
+
+    utter.onend = () => {
+      if (sessionId !== phienDocVanBanId) return;
+      docDoanTiepTheo(chunkIndex + 1);
+    };
+    utter.onerror = (ev) => {
+      if (sessionId !== phienDocVanBanId) return;
+      const errCode = ev && ev.error ? String(ev.error) : "";
+      ttsUtteranceHienTai = null;
+      khoiPhucNutDocVanBan(btn);
+      if (errCode && !["canceled", "interrupted"].includes(errCode)) {
+        const isInApp = /FBAN|FBAV|Zalo|Line|Instagram|Messenger/i.test(navigator.userAgent || "");
+        if (isInApp) {
+          thongBaoLoiDocVanBan("Trình duyệt trong Zalo/Facebook chặn phát giọng nói. Hãy mở trang bằng Chrome hoặc Safari.");
+        } else if (errCode === "language-unavailable" || errCode === "voice-unavailable") {
+          thongBaoLoiDocVanBan("Điện thoại chưa cài gói giọng đọc tiếng Việt trong Cài đặt TTS (Chuyển văn bản thành giọng nói).");
+        } else {
+          thongBaoLoiDocVanBan("Không phát được giọng đọc trên trình duyệt này (kiểm tra chế độ im lặng hoặc mở bằng Chrome/Safari).");
+        }
+      }
+    };
+
+    try {
+      if (window.speechSynthesis.paused) {
+        window.speechSynthesis.resume();
+      }
+      window.speechSynthesis.speak(utter);
+    } catch (err) {
+      ttsUtteranceHienTai = null;
+      khoiPhucNutDocVanBan(btn);
+      thongBaoLoiDocVanBan("Không thể khởi động giọng đọc trên thiết bị này.");
+    }
+  };
+
+  if (canHuyTruoc) {
+    setTimeout(() => docDoanTiepTheo(0), 60);
+  } else {
+    docDoanTiepTheo(0);
+  }
 }
 
 // --- CHẾ ĐỘ LUYỆN TẬP, FLASHCARD & SỔ TAY CÂU LÀM SAI ---
