@@ -30,9 +30,22 @@
   <main class="container main-content" id="main-content">
     <!-- Bước 1: Chọn chủ đề & bài học -->
     <section class="card selector-card">
+      <div class="student-search-hero">
+        <div class="student-search-input-wrap">
+          <label for="timKiemBaiHoc" class="field-label">🔍 Tìm kiếm bài học nhanh:</label>
+          <div class="selector-row">
+            <input type="search" id="timKiemBaiHoc" placeholder="Nhập tên bài, chủ đề, môn học hoặc tên giáo viên..." oninput="locBaiHocTheoChuDe()">
+            <button type="button" id="btnXoaLocHocSinh" class="btn-secondary btn-sm" onclick="datLaiBoLocHocSinh()" hidden>✕ Xóa lọc</button>
+            <button type="button" class="btn-outline btn-sm" onclick="taiDanhSachBaiHoc()">🔄 Làm mới</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="boLocNhanhMonHoc" class="quick-filter-chips" aria-label="Lọc nhanh theo môn học"></div>
+
       <div class="lesson-filters">
         <div class="input-group">
-          <label for="chonLopHoc" class="field-label">1. Chọn lớp:</label>
+          <label for="chonLopHoc" class="field-label">Khối lớp:</label>
           <select id="chonLopHoc" onchange="locBaiHocTheoChuDe()">
             <option value="">-- Tất cả các lớp --</option>
             <option value="1">Lớp 1</option>
@@ -50,15 +63,15 @@
           </select>
         </div>
         <div class="input-group">
-          <label for="chonMonHoc" class="field-label">2. Chọn môn học:</label>
+          <label for="chonMonHoc" class="field-label">Môn học:</label>
           <select id="chonMonHoc" onchange="locBaiHocTheoChuDe()">
-            <option value="">-- Đang tải môn học... --</option>
+            <option value="">-- Tất cả môn học --</option>
           </select>
         </div>
         <div class="input-group">
-          <label for="chonChuDe" class="field-label">3. Chọn chủ đề:</label>
+          <label for="chonChuDe" class="field-label">Chủ đề:</label>
           <select id="chonChuDe" onchange="locBaiHocTheoChuDe()">
-            <option value="">-- Đang tải chủ đề... --</option>
+            <option value="">-- Tất cả chủ đề --</option>
           </select>
         </div>
         <div class="input-group">
@@ -72,25 +85,29 @@
           </select>
         </div>
         <div class="input-group">
-          <label for="timKiemBaiHoc" class="field-label">4. Tìm bài học:</label>
-          <input type="search" id="timKiemBaiHoc" placeholder="Tên bài, lớp, môn hoặc chủ đề" oninput="locBaiHocTheoChuDe()">
+          <label for="chonTrangThaiOnTap" class="field-label">Trạng thái học tập:</label>
+          <select id="chonTrangThaiOnTap" onchange="locBaiHocTheoChuDe()">
+            <option value="">-- Tất cả bài học --</option>
+            <option value="unattempted">Chưa làm</option>
+            <option value="completed">Đã làm</option>
+            <option value="review">Cần ôn lại (&lt; 7.0đ)</option>
+          </select>
         </div>
         <div class="input-group">
-          <label for="chonBaiHoc" class="field-label">5. Chọn bài học:</label>
-          <div class="selector-row">
-            <select id="chonBaiHoc" onchange="hienThiBaiHoc()">
-              <option value="">-- Chọn bài học --</option>
-            </select>
-            <button type="button" class="btn-outline" onclick="taiDanhSachBaiHoc()">Làm mới</button>
-          </div>
+          <label for="chonBaiHoc" class="field-label">Chọn nhanh bài học:</label>
+          <select id="chonBaiHoc" onchange="hienThiBaiHoc()">
+            <option value="">-- Chọn bài học --</option>
+          </select>
         </div>
       </div>
+
       <p id="trangThaiBaiHoc" class="inline-status" role="status" aria-live="polite">Đang tải danh sách bài học...</p>
       <div class="btn-group" style="margin-top:10px;">
         <button type="button" class="btn-secondary btn-sm" onclick="moDeCuongTongHop()">📖 Đề cương ôn tập tổng hợp</button>
         <button type="button" class="btn-secondary btn-sm" onclick="moPhieuTongKet()">📄 Phiếu tổng kết ôn tập</button>
       </div>
       <div id="khungTienDoOnTap" class="study-checklist-panel" hidden></div>
+      <div id="danhSachTheBaiHoc" class="student-lesson-grid" aria-live="polite"></div>
     </section>
 
     <!-- Nội dung ôn tập -->
@@ -102,6 +119,7 @@
           <span class="lesson-tag" id="hienThiChuDeTag">Tóm tắt bài học</span>
           <h2 id="hienThiTieuDe"></h2>
           <p id="hienThiGiaoVien" class="lesson-author"></p>
+          <div id="hienThiThongTinBai" class="lesson-quick-meta" hidden></div>
         </div>
         <div class="summary-tools">
           <button type="button" class="btn-secondary btn-sm" onclick="docVanBanTrong('hienThiTomTat', this)">🔊 Nghe tóm tắt</button>

@@ -1,6 +1,7 @@
 const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxSJ9aMYrXAobg-PN26Zae4uzIeErNzP7CikVZCiKdnZ7TUMDbMwZ4eJcfstmfbdRbBwg/exec";
 const ESSAY_API_URL = "https://script.google.com/macros/s/AKfycbwyuJYw7w-clcvLnwO1fbDARWsvWVY05xgL8LI5jpICqRq_wdahMeYoE7km_RPuS0kTVw/exec";
-const LESSON_BACKEND_VERSION = "teacher-auth-v2.6";
+const LESSON_BACKEND_VERSION = "teacher-auth-v2.7";
+const SUPPORTED_BACKEND_VERSIONS = ["teacher-auth-v2.6", "teacher-auth-v2.7"];
 const KHOA_DANH_SACH_GIAO_VIEN = "schoolTeacherProfiles";
 const KHOA_PHIEN_GIAO_VIEN = "schoolTeacherSession";
 const KHOA_GIAO_DIEN = "hocTapTheme";
@@ -98,7 +99,7 @@ async function kiemTraPhienBanBackend() {
     } catch (error) {
       throw new Error("Apps Script không trả về thông tin phiên bản.");
     }
-    if (data.version !== LESSON_BACKEND_VERSION) {
+    if (!SUPPORTED_BACKEND_VERSIONS.includes(data.version)) {
       throw new Error(
         "Apps Script đang chạy phiên bản cũ hoặc URL chưa đúng. Hãy cập nhật Code.gs từ lesson_backend.gs, triển khai New version và kiểm tra SCRIPT_URL."
       );
@@ -2781,13 +2782,15 @@ function chonBaiHocTuUrl() {
 function capNhatBoLocBaiHoc() {
   const selectMon = document.getElementById("chonMonHoc");
   const selectChuDe = document.getElementById("chonChuDe");
+  const monDangChon = selectMon ? selectMon.value : "";
+  const chuDeDangChon = selectChuDe ? selectChuDe.value : "";
   const monHoc = [...new Set(duLieuBaiHoc.map((row) => (row[5] || "Chưa phân loại").trim()))];
   const chuDe = [...new Set(duLieuBaiHoc.map((row) => (row[4] || "Chủ đề chung").trim()))];
 
   [
-    { select: selectMon, placeholder: "-- Tất cả môn học --", values: monHoc },
-    { select: selectChuDe, placeholder: "-- Tất cả chủ đề --", values: chuDe }
-  ].forEach(({ select, placeholder, values }) => {
+    { select: selectMon, placeholder: "-- Tất cả môn học --", values: monHoc, prev: monDangChon },
+    { select: selectChuDe, placeholder: "-- Tất cả chủ đề --", values: chuDe, prev: chuDeDangChon }
+  ].forEach(({ select, placeholder, values, prev }) => {
     if (!select) return;
     select.innerHTML = "";
     const optionTatCa = document.createElement("option");
@@ -2800,7 +2803,64 @@ function capNhatBoLocBaiHoc() {
       option.textContent = value;
       select.appendChild(option);
     });
+    if (prev && values.includes(prev)) select.value = prev;
   });
+
+  renderBoLocNhanhMonHoc(monHoc);
+}
+
+function renderBoLocNhanhMonHoc(monHocList) {
+  const container = document.getElementById("boLocNhanhMonHoc");
+  if (!container) return;
+  const monDangChon = document.getElementById("chonMonHoc")?.value || "";
+  const counts = new Map();
+  duLieuBaiHoc.forEach((row) => {
+    const mon = (row[5] || "Chưa phân loại").trim();
+    counts.set(mon, (counts.get(mon) || 0) + 1);
+  });
+  const buttons = [
+    `<button type="button" class="filter-chip${!monDangChon ? " is-active" : ""}" onclick="chonMonHocNhanh('')">Tất cả (${duLieuBaiHoc.length})</button>`
+  ].concat(
+    monHocList.map((mon) => (
+      `<button type="button" class="filter-chip${monDangChon === mon ? " is-active" : ""}" onclick="chonMonHocNhanh('${encodeURIComponent(mon)}')">${maHoaHTML(mon)} (${counts.get(mon) || 0})</button>`
+    ))
+  );
+  container.innerHTML = buttons.join("");
+}
+
+function chonMonHocNhanh(encodedMon) {
+  const mon = encodedMon ? decodeURIComponent(encodedMon) : "";
+  const selectMon = document.getElementById("chonMonHoc");
+  if (selectMon) selectMon.value = mon;
+  locBaiHocTheoChuDe();
+}
+
+function datLaiBoLocHocSinh() {
+  ["chonLopHoc", "chonMonHoc", "chonChuDe", "chonHocKy", "chonTrangThaiOnTap", "timKiemBaiHoc"].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.value = "";
+  });
+  locBaiHocTheoChuDe();
+}
+
+function layThongTinNganBaiHoc(row) {
+  let soCau = 0;
+  let coTuLuan = false;
+  try {
+    const qs = JSON.parse(row[3] || "[]");
+    if (Array.isArray(qs)) {
+      soCau = qs.length;
+      coTuLuan = qs.some((q) => q && q.type === "essay");
+    }
+  } catch (_) {}
+  return {
+    soCau,
+    coTuLuan,
+    thoiLuong: Number(row[11] || 0),
+    coMa: Boolean(String(row[15] || "").trim()),
+    moLuc: String(row[16] || "").trim(),
+    dongLuc: String(row[17] || "").trim()
+  };
 }
 
 function locBaiHocTheoChuDe() {
@@ -2808,25 +2868,35 @@ function locBaiHocTheoChuDe() {
   const monDangChon = document.getElementById("chonMonHoc")?.value || "";
   const chuDeDangChon = document.getElementById("chonChuDe")?.value || "";
   const hocKyDangChon = document.getElementById("chonHocKy")?.value || "";
+  const trangThaiOnTap = document.getElementById("chonTrangThaiOnTap")?.value || "";
   const selectBai = document.getElementById("chonBaiHoc");
   if (!selectBai) return;
 
   const tuKhoa = chuanHoaTimKiem(document.getElementById("timKiemBaiHoc")?.value);
+  const progressMap = docTienDoOnTap();
   const baiDangChon = selectBai.value;
   const baiPhuHop = [];
   duLieuBaiHoc.forEach((row, index) => {
     const chuDeCuaBai = (row[4] || "Chủ đề chung").trim();
     const monHocCuaBai = (row[5] || "Chưa phân loại").trim();
     const lopCuaBai = String(row[10] || "").trim();
-    const thongTin = chuanHoaTimKiem(`${row[1] || ""} ${chuDeCuaBai} ${monHocCuaBai} ${row[6] || ""} ${lopCuaBai ? `Lớp ${lopCuaBai}` : ""}`);
+    const hocKyCuaBai = String(row[19] || "").trim();
+    const thongTin = chuanHoaTimKiem(`${row[1] || ""} ${chuDeCuaBai} ${monHocCuaBai} ${row[6] || ""} ${hocKyCuaBai} ${lopCuaBai ? `Lớp ${lopCuaBai}` : ""}`);
+    const idBai = String(row[0] || row[1] || "").trim();
+    const rec = progressMap[idBai];
+    const khopTrangThai = !trangThaiOnTap
+      || (trangThaiOnTap === "unattempted" && !rec)
+      || (trangThaiOnTap === "completed" && Boolean(rec))
+      || (trangThaiOnTap === "review" && Boolean(rec) && Number(rec.bestScore || 0) < 7);
     if (
       (!lopDangChon || lopCuaBai === lopDangChon)
       && (!monDangChon || monHocCuaBai === monDangChon)
       && (!chuDeDangChon || chuDeCuaBai === chuDeDangChon)
-      && (!hocKyDangChon || String(row[19] || "").trim() === hocKyDangChon)
+      && (!hocKyDangChon || hocKyCuaBai === hocKyDangChon)
+      && khopTrangThai
       && thongTin.includes(tuKhoa)
     ) {
-      baiPhuHop.push({ row, index });
+      baiPhuHop.push({ row, index, rec });
     }
   });
 
@@ -2845,18 +2915,91 @@ function locBaiHocTheoChuDe() {
   const giuBaiDangChon = baiPhuHop.some(({ index }) => String(index) === baiDangChon);
   if (giuBaiDangChon) selectBai.value = baiDangChon;
 
+  const coBoLoc = Boolean(lopDangChon || monDangChon || chuDeDangChon || hocKyDangChon || trangThaiOnTap || tuKhoa);
+  const btnXoaLoc = document.getElementById("btnXoaLocHocSinh");
+  if (btnXoaLoc) btnXoaLoc.hidden = !coBoLoc;
+
+  const monList = [...new Set(duLieuBaiHoc.map((row) => (row[5] || "Chưa phân loại").trim()))];
+  renderBoLocNhanhMonHoc(monList);
+
   const trangThai = document.getElementById("trangThaiBaiHoc");
   if (trangThai) {
     trangThai.classList.remove("error");
     trangThai.textContent = baiPhuHop.length === 0
       ? duLieuBaiHoc.length === 0 ? "Kho dùng chung hiện chưa có bài học." : "Không tìm thấy bài học phù hợp."
-      : `Tìm thấy ${baiPhuHop.length} bài học.`;
+      : `Tìm thấy ${baiPhuHop.length} bài học${coBoLoc ? ` (trên tổng ${duLieuBaiHoc.length} bài)` : ""}.`;
   }
+
+  renderDanhSachTheBaiHoc(baiPhuHop, giuBaiDangChon ? baiDangChon : "");
 
   const noiDung = document.getElementById("noiDungBaiHoc");
   if (noiDung && !giuBaiDangChon) noiDung.style.display = "none";
   capNhatTienDo();
   capNhatTienDoOnTapUI(baiPhuHop.map((item) => item.row));
+}
+
+function renderDanhSachTheBaiHoc(baiPhuHop, activeIndex) {
+  const grid = document.getElementById("danhSachTheBaiHoc");
+  if (!grid) return;
+
+  if (baiPhuHop.length === 0) {
+    grid.innerHTML = `<div class="student-empty-state">🔍 Không có bài học nào khớp với điều kiện tìm kiếm. Hãy thử xóa bộ lọc hoặc đổi từ khóa khác.</div>`;
+    return;
+  }
+
+  const nowTime = Date.now();
+  grid.innerHTML = baiPhuHop.map(({ row, index, rec }) => {
+    const info = layThongTinNganBaiHoc(row);
+    const idBai = encodeURIComponent(String(row[0] || row[1]));
+    const isActive = String(index) === String(activeIndex);
+    const sapMo = info.moLuc && Number.isFinite(Date.parse(info.moLuc)) && nowTime < Date.parse(info.moLuc);
+    const daDong = info.dongLuc && Number.isFinite(Date.parse(info.dongLuc)) && nowTime > Date.parse(info.dongLuc);
+    const statusPill = rec
+      ? `<span class="student-progress-pill is-done">✅ Đã làm (${Number(rec.bestScore || 0).toFixed(1)}đ)</span>`
+      : `<span class="student-progress-pill is-new">🆕 Chưa làm</span>`;
+    const schedulePill = sapMo
+      ? `<span class="student-lock-pill">⏰ Sắp mở</span>`
+      : daDong
+        ? `<span class="student-lock-pill is-closed">🔒 Đã đóng</span>`
+        : info.coMa
+          ? `<span class="student-lock-pill">🔑 Có mã</span>`
+          : "";
+    return `
+      <article class="student-lesson-card${isActive ? " is-active" : ""}" data-lesson-index="${index}">
+        <div class="student-lesson-card-top">
+          <div class="student-lesson-badges">
+            <span class="grade-tag">${row[10] ? `Lớp ${maHoaHTML(row[10])}` : "Chưa phân lớp"}</span>
+            <span class="subject-tag">${maHoaHTML(row[5] || "Chưa phân loại")}</span>
+            ${row[19] ? `<span class="lesson-tag">${maHoaHTML(row[19])}</span>` : ""}
+          </div>
+          ${statusPill}
+        </div>
+        <h3 class="student-lesson-title">${maHoaHTML(row[1] || "Bài học chưa có tiêu đề")}</h3>
+        <p class="student-lesson-topic">${maHoaHTML(row[4] || "Chủ đề chung")}${row[6] ? ` · GV: ${maHoaHTML(row[6])}` : ""}</p>
+        <div class="student-lesson-meta">
+          <span>📝 ${info.soCau} câu hỏi</span>
+          <span>⏱️ ${info.thoiLuong > 0 ? `${info.thoiLuong} phút` : "Tự do"}</span>
+          ${info.coTuLuan ? `<span>🤖 Chấm tự luận AI</span>` : ""}
+          ${schedulePill}
+        </div>
+        <div class="student-lesson-actions">
+          <button type="button" class="btn-secondary btn-sm" onclick="chonVaXemBaiHoc(${index})">📖 Xem tóm tắt</button>
+          <a class="btn-primary btn-sm button-link" href="lam-bai.html?bai=${idBai}">✏️ Làm bài ngay</a>
+        </div>
+      </article>
+    `;
+  }).join("");
+}
+
+function chonVaXemBaiHoc(index) {
+  const selectBai = document.getElementById("chonBaiHoc");
+  if (!selectBai) return;
+  selectBai.value = String(index);
+  hienThiBaiHoc();
+  const noiDung = document.getElementById("noiDungBaiHoc");
+  if (noiDung && noiDung.style.display !== "none") {
+    noiDung.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
 }
 
 function luuTienDoBaiHoc(baiHoc, cauHoi) {
@@ -2905,12 +3048,23 @@ function capNhatTienDo(luuTienDo = true) {
     const dapAn = layDapAnHocSinh(item, i);
     if (daTraLoiCauHoi(item, dapAn)) daLam++;
     const cauHoiEl = document.querySelector(`.question-item[data-question-index="${i}"]`);
+    const daLamCau = daTraLoiCauHoi(item, dapAn);
     if (cauHoiEl) {
       cauHoiEl.querySelectorAll('input[type="radio"]').forEach((radio) => {
         const lbl = radio.closest(".option-label");
         if (lbl) lbl.classList.toggle("selected", radio.checked);
       });
+      if (item.type === "essay") {
+        const counter = cauHoiEl.querySelector(".essay-char-counter");
+        if (counter) {
+          const text = typeof dapAn === "string" ? dapAn.trim() : "";
+          const words = text ? text.split(/\s+/).length : 0;
+          counter.textContent = `${words} từ · ${typeof dapAn === "string" ? dapAn.length : 0}/10.000 ký tự`;
+        }
+      }
     }
+    const navBtn = document.querySelector(`.q-nav-pill[data-question-index="${i}"]`);
+    if (navBtn) navBtn.classList.toggle("is-answered", daLamCau);
   });
 
   thanhThongKe.style.display = "flex";
@@ -3012,11 +3166,35 @@ function hienThiBaiHoc() {
   document.getElementById("hienThiChuDeTag").innerText = bai[4] || "Tóm tắt bài học";
   document.getElementById("hienThiTieuDe").innerText = bai[1];
   document.getElementById("hienThiGiaoVien").textContent = bai[6] ? `Giáo viên: ${bai[6]}` : "";
+  document.querySelectorAll(".student-lesson-card").forEach((card) => {
+    card.classList.toggle("is-active", card.dataset.lessonIndex === String(idx));
+  });
+  const thongTinBaiEl = document.getElementById("hienThiThongTinBai");
+  if (thongTinBaiEl) {
+    const info = layThongTinNganBaiHoc(bai);
+    thongTinBaiEl.innerHTML = [
+      `<span>📝 ${info.soCau} câu hỏi</span>`,
+      `<span>⏱️ ${info.thoiLuong > 0 ? `${info.thoiLuong} phút` : "Không giới hạn thời gian"}</span>`,
+      info.coTuLuan ? `<span>🤖 Có phần tự luận chấm AI</span>` : ""
+    ].filter(Boolean).join("");
+    thongTinBaiEl.hidden = false;
+  }
   if (!laTrangLamBai) {
     document.getElementById("hienThiTomTat").innerHTML = bai[2];
     renderMathTrong(document.getElementById("hienThiTomTat"));
     document.getElementById("btnLamBai").href = `lam-bai.html?bai=${encodeURIComponent(String(bai[0] || bai[1]))}`;
     return;
+  }
+
+  const quizMetaBar = document.getElementById("quizMetaBar");
+  if (quizMetaBar) {
+    const info = layThongTinNganBaiHoc(bai);
+    quizMetaBar.innerHTML = [
+      `<span>📝 ${cauHoi.length} câu hỏi</span>`,
+      `<span>⏱️ ${info.thoiLuong > 0 ? `${info.thoiLuong} phút` : "Không giới hạn"}</span>`,
+      info.coTuLuan ? `<span>🤖 Chấm tự luận AI theo barem</span>` : ""
+    ].filter(Boolean).join("");
+    quizMetaBar.hidden = false;
   }
 
   const maTruyCap = String(bai[15] || "").trim();
@@ -3058,15 +3236,31 @@ function hienThiBaiHoc() {
   const nhanY = ["a", "b", "c", "d"];
   khuVuc.innerHTML = "";
 
+  const navStrip = document.getElementById("thanhDieuHuongCauHoi");
+  if (navStrip) {
+    navStrip.innerHTML = cauTrucBaiLamHienTai.questionOrder.map((originalIndex, displayIndex) => (
+      `<button type="button" class="q-nav-pill" data-question-index="${originalIndex}" onclick="cuonDenCauHoi(${originalIndex})">${displayIndex + 1}</button>`
+    )).join("");
+    navStrip.hidden = cauTrucBaiLamHienTai.questionOrder.length <= 1;
+  }
+
   cauTrucBaiLamHienTai.questionOrder.forEach((originalIndex, displayIndex) => {
     const item = cauHoi[originalIndex];
     const optionOrder = cauTrucBaiLamHienTai.optionOrders[originalIndex];
     let html = `<div class="question-item" data-question-index="${originalIndex}"><div class="q-title" id="tieuDeCauHoi${originalIndex}"><span class="q-badge">Câu ${displayIndex + 1}</span> ${item.q} <button type="button" class="btn-tts-inline" onclick="docVanBanTrong('tieuDeCauHoi${originalIndex}', this)" title="Nghe đọc câu hỏi">🔊</button></div>`;
     if (item.type === "essay") {
+      const rubricHtml = Array.isArray(item.rubric) && item.rubric.length > 0
+        ? `<details class="essay-rubric-preview">
+            <summary>📋 Xem tiêu chí chấm điểm (${item.rubric.length} tiêu chí · tối đa ${layDiemToiDaCauHoi(item)} điểm)</summary>
+            <ul class="essay-rubric-list">${item.rubric.map((c) => `<li><strong>${maHoaHTML(c.criterion)}</strong> (${c.maxPoints} điểm): ${maHoaHTML(c.description)}</li>`).join("")}</ul>
+          </details>`
+        : "";
       html += `
         <div class="essay-question">
-          <label for="essayAnswer${originalIndex}">Câu trả lời:</label>
-          <textarea id="essayAnswer${originalIndex}" name="q${originalIndex}" class="essay-answer" rows="7" maxlength="10000" oninput="capNhatTienDo()" placeholder="Nhập câu trả lời của bạn (tối đa 10.000 ký tự)"></textarea>
+          ${rubricHtml}
+          <label for="essayAnswer${originalIndex}">Câu trả lời của bạn:</label>
+          <textarea id="essayAnswer${originalIndex}" name="q${originalIndex}" class="essay-answer" rows="7" maxlength="10000" oninput="capNhatTienDo()" placeholder="Nhập câu trả lời rõ ý theo từng tiêu chí (tối đa 10.000 ký tự)..."></textarea>
+          <div class="essay-char-counter">0 từ · 0/10.000 ký tự</div>
         </div>
       `;
     } else if (item.type === "trueFalse") {
@@ -3156,6 +3350,9 @@ function hienThiBaiHoc() {
         `Hoàn thành bài làm cho ${savedResult.hoTen} (Lớp ${savedResult.lop})`;
       document.getElementById("ketQuaDiem").textContent = `Điểm số: ${savedResult.diemSo} / 10`;
       document.getElementById("ketQuaSoCau").textContent = savedResult.tomTatDiem || "";
+      if (Array.isArray(savedResult.essayResults) && savedResult.essayResults.length > 0) {
+        hienThiKetQuaTuLuan(savedResult.essayResults, cauTrucBaiLamHienTai.questionOrder);
+      }
       document.getElementById("ketQuaThi").style.display = "block";
     }
     const nutNopBai = document.querySelector(".quiz-actions .btn-primary");
@@ -3169,6 +3366,11 @@ function hienThiBaiHoc() {
   }
   capNhatTienDo();
   batDauDongHoBaiLam();
+}
+
+function cuonDenCauHoi(originalIndex) {
+  const el = document.querySelector(`.question-item[data-question-index="${originalIndex}"]`);
+  if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
 }
 
 function lamLaiBai() {
@@ -3209,16 +3411,17 @@ function taoChiTietChamTuLuan(data, cauHoiTuLuan) {
       if (
         !graded
         || !Number.isFinite(points)
-        || points < 0
-        || points > maxPoints
+        || points < -0.001
+        || points > maxPoints + 0.001
         || typeof graded.feedback !== "string"
       ) {
         throw new Error("Điểm AI trả về nằm ngoài barem hoặc thiếu nhận xét");
       }
-      score += points;
+      const normalizedPoints = Math.round(Math.min(maxPoints, Math.max(0, points)) * 100) / 100;
+      score = Math.round((score + normalizedPoints) * 100) / 100;
       return {
         criterion: criterion.criterion,
-        score: points,
+        score: normalizedPoints,
         maxPoints,
         feedback: graded.feedback
       };
@@ -3227,20 +3430,28 @@ function taoChiTietChamTuLuan(data, cauHoiTuLuan) {
     const questionPoints = layDiemToiDaCauHoi(question);
     if (
       !Number.isFinite(Number(result.score))
-      || Math.abs(Number(result.score) - score) > 0.01
+      || Math.abs(Number(result.score) - score) > 0.05
       || !Number.isFinite(Number(result.maxPoints))
-      || Math.abs(Number(result.maxPoints) - maxPoints) > 0.01
+      || Math.abs(Number(result.maxPoints) - maxPoints) > 0.05
     ) {
       throw new Error("Tổng điểm AI trả về không khớp điểm từng tiêu chí");
     }
+    const strengths = Array.isArray(result.strengths)
+      ? result.strengths.map((s) => String(s || "").trim()).filter(Boolean)
+      : [];
+    const improvements = Array.isArray(result.improvements)
+      ? result.improvements.map((s) => String(s || "").trim()).filter(Boolean)
+      : [];
     return {
       questionIndex: index,
       question: question.q,
       score,
       maxPoints,
       questionPoints,
-      weightedScore: score / maxPoints * questionPoints,
+      weightedScore: maxPoints > 0 ? (score / maxPoints) * questionPoints : 0,
       criteria,
+      strengths,
+      improvements,
       feedback: typeof result.feedback === "string" ? result.feedback : ""
     };
   });
@@ -3254,22 +3465,104 @@ function hienThiKetQuaTuLuan(ketQua, questionOrder) {
   );
   ketQua.forEach((item) => {
     const section = document.createElement("section");
-    section.className = "essay-result";
+    section.className = "essay-result essay-result-card";
+
+    const ratio = item.questionPoints > 0 ? item.weightedScore / item.questionPoints : 0;
+    const levelInfo = ratio >= 0.85
+      ? { text: "Xuất sắc", cls: "is-excellent" }
+      : ratio >= 0.65
+        ? { text: "Khá tốt", cls: "is-good" }
+        : ratio >= 0.45
+          ? { text: "Đạt yêu cầu", cls: "is-average" }
+          : { text: "Cần cố gắng", cls: "is-low" };
+
+    const header = document.createElement("div");
+    header.className = "essay-result-header";
     const heading = document.createElement("h4");
     const questionPoints = item.questionPoints.toLocaleString("vi-VN", { maximumFractionDigits: 2 });
     const displayIndex = displayIndexByOriginal.get(item.questionIndex);
-    heading.textContent = `Câu ${(displayIndex === undefined ? item.questionIndex : displayIndex) + 1} — ${item.weightedScore.toFixed(2)} / ${questionPoints} điểm`;
-    section.appendChild(heading);
-    const list = document.createElement("ul");
+    heading.textContent = `🤖 Câu ${(displayIndex === undefined ? item.questionIndex : displayIndex) + 1} (Tự luận AI)`;
+
+    const scoreWrap = document.createElement("div");
+    scoreWrap.className = "essay-score-badges";
+    const scoreBadge = document.createElement("span");
+    scoreBadge.className = "essay-score-pill";
+    scoreBadge.textContent = `${item.weightedScore.toFixed(2)} / ${questionPoints} điểm`;
+    const levelBadge = document.createElement("span");
+    levelBadge.className = `essay-level-pill ${levelInfo.cls}`;
+    levelBadge.textContent = levelInfo.text;
+    scoreWrap.append(scoreBadge, levelBadge);
+    header.append(heading, scoreWrap);
+    section.appendChild(header);
+
+    const list = document.createElement("div");
+    list.className = "essay-criteria-list";
     item.criteria.forEach((criterion) => {
-      const row = document.createElement("li");
-      row.textContent = `${criterion.criterion}: ${criterion.score} / ${criterion.maxPoints} — ${criterion.feedback}`;
+      const pct = criterion.maxPoints > 0 ? Math.min(100, Math.round((criterion.score / criterion.maxPoints) * 100)) : 0;
+      const row = document.createElement("div");
+      row.className = "essay-criterion-item";
+      const top = document.createElement("div");
+      top.className = "essay-criterion-top";
+      const nameEl = document.createElement("strong");
+      nameEl.textContent = criterion.criterion;
+      const ptsEl = document.createElement("span");
+      ptsEl.className = "essay-criterion-pts";
+      ptsEl.textContent = `${criterion.score} / ${criterion.maxPoints} đ`;
+      top.append(nameEl, ptsEl);
+
+      const bar = document.createElement("div");
+      bar.className = "essay-criterion-bar";
+      const fill = document.createElement("span");
+      fill.style.width = `${pct}%`;
+      bar.appendChild(fill);
+
+      const fb = document.createElement("p");
+      fb.className = "essay-criterion-feedback";
+      fb.textContent = criterion.feedback;
+
+      row.append(top, bar, fb);
       list.appendChild(row);
     });
     section.appendChild(list);
+
+    if (Array.isArray(item.strengths) && item.strengths.length > 0) {
+      const box = document.createElement("div");
+      box.className = "essay-insight-box is-strength";
+      const title = document.createElement("strong");
+      title.textContent = "✅ Điểm làm tốt:";
+      const ul = document.createElement("ul");
+      item.strengths.forEach((s) => {
+        const li = document.createElement("li");
+        li.textContent = s;
+        ul.appendChild(li);
+      });
+      box.append(title, ul);
+      section.appendChild(box);
+    }
+
+    if (Array.isArray(item.improvements) && item.improvements.length > 0) {
+      const box = document.createElement("div");
+      box.className = "essay-insight-box is-improve";
+      const title = document.createElement("strong");
+      title.textContent = "💡 Gợi ý cải thiện:";
+      const ul = document.createElement("ul");
+      item.improvements.forEach((s) => {
+        const li = document.createElement("li");
+        li.textContent = s;
+        ul.appendChild(li);
+      });
+      box.append(title, ul);
+      section.appendChild(box);
+    }
+
     if (item.feedback) {
-      const feedback = document.createElement("p");
-      feedback.textContent = item.feedback;
+      const feedback = document.createElement("div");
+      feedback.className = "essay-overall-feedback";
+      const label = document.createElement("strong");
+      label.textContent = "Nhận xét chung của AI: ";
+      const text = document.createElement("span");
+      text.textContent = item.feedback;
+      feedback.append(label, text);
       section.appendChild(feedback);
     }
     vungKetQua.appendChild(section);
@@ -3485,6 +3778,7 @@ async function nopBai(tuDong = daHetGioBaiLam) {
             questionIndex: index,
             question: question.q,
             answer: dapAnDaChon[index],
+            guide: question.explanation || "",
             rubric: question.rubric
           }))
         })
@@ -3520,12 +3814,24 @@ async function nopBai(tuDong = daHetGioBaiLam) {
     luuCauLamSaiVaoSoTay(bai, cauHoi, dapAnDaChon);
     luuTienDoOnTap(bai, Number(diem));
     ganNutAiGiaiThichCauSai(cauHoi, dapAnDaChon);
-    const chiTietBaiLam = cauHoi.map((q, qIdx) => ({
-      q: q.q,
-      type: q.type || "multiple",
-      answer: dapAnDaChon[qIdx],
-      correct: q.type === "multiple" || !q.type ? q.ans : q.type === "trueFalse" ? q.answers : null
-    }));
+    const essayResultByIdx = new Map(ketQuaTuLuan.map((r) => [r.questionIndex, r]));
+    const chiTietBaiLam = cauHoi.map((q, qIdx) => {
+      const essayRes = essayResultByIdx.get(qIdx);
+      return {
+        q: q.q,
+        type: q.type || "multiple",
+        answer: dapAnDaChon[qIdx],
+        correct: q.type === "multiple" || !q.type ? q.ans : q.type === "trueFalse" ? q.answers : null,
+        ...(essayRes ? {
+          essayResult: {
+            weightedScore: Number(essayRes.weightedScore.toFixed(2)),
+            questionPoints: essayRes.questionPoints,
+            feedback: essayRes.feedback,
+            criteria: essayRes.criteria
+          }
+        } : {})
+      };
+    });
     ketQuaChoLuu = {
       hoTen,
       lop,
@@ -3535,7 +3841,13 @@ async function nopBai(tuDong = daHetGioBaiLam) {
       chiTietJSON: JSON.stringify(chiTietBaiLam)
     };
     cauTrucBaiLamHienTai.submitted = true;
-    cauTrucBaiLamHienTai.result = { hoTen, lop, diemSo: diem, tomTatDiem: tomTatDiemText };
+    cauTrucBaiLamHienTai.result = {
+      hoTen,
+      lop,
+      diemSo: diem,
+      tomTatDiem: tomTatDiemText,
+      essayResults: ketQuaTuLuan
+    };
     cauTrucBaiLamHienTai.resultToSave = ketQuaChoLuu;
     luuCauTrucBaiLam(bai, cauTrucBaiLamHienTai);
     try {
@@ -3810,6 +4122,8 @@ function xemTruocBaiHoc() {
   renderMathTrong(container);
 }
 
+let hienThiTatCaKetQuaThongKe = false;
+
 async function taiThongKeKetQua() {
   const panel = document.getElementById("bangThongKeKetQua");
   const status = document.getElementById("trangThaiLopKetQua");
@@ -3826,6 +4140,7 @@ async function taiThongKeKetQua() {
       ? rows.filter((row) => layLopTuDongKetQua(row, lopIndex).toLocaleLowerCase() === lopDangChon.toLocaleLowerCase())
       : rows;
     if (ketQua.length === 0) {
+      window._ketQuaThongKeCache = [];
       panel.hidden = true;
       if (status) status.textContent = lopDangChon ? `Chưa có dữ liệu cho lớp ${lopDangChon}.` : "Chưa có kết quả học tập.";
       return;
@@ -3851,14 +4166,21 @@ async function taiThongKeKetQua() {
     const dat = parsed.filter((r) => r.diem >= 5).length;
     const tyLeDat = ((dat / tong) * 100).toFixed(1);
 
-    const recentRows = parsed.slice(-30).reverse().map((r) => `
+    const hienThiList = (hienThiTatCaKetQuaThongKe ? parsed : parsed.slice(-30)).slice().reverse();
+    const recentRows = hienThiList.map((r) => `
       <tr>
+        <td class="results-check-col"><input type="checkbox" class="chk-ket-qua-row" value="${r.idx}" aria-label="Chọn lượt nộp của ${maHoaHTML(String(r.hoTen || ""))}" onchange="capNhatNutXoaKetQua()"></td>
         <td>${maHoaHTML(String(r.ngay || "").slice(0, 16).replace("T", " "))}</td>
         <td>${maHoaHTML(String(r.hoTen || ""))}</td>
         <td>${maHoaHTML(String(r.lop || ""))}</td>
         <td>${maHoaHTML(String(r.baiHoc || ""))}</td>
         <td><strong>${r.diem.toFixed(2)}</strong></td>
-        <td><button type="button" class="btn-secondary btn-sm" onclick="moChiTietKetQua(${r.idx})">Chi tiết / Sửa</button></td>
+        <td>
+          <div class="results-row-actions">
+            <button type="button" class="btn-secondary btn-sm" onclick="moChiTietKetQua(${r.idx})">Chi tiết / Sửa</button>
+            <button type="button" class="btn-delete btn-sm" onclick="xoaMotKetQua(${r.idx})">Xóa</button>
+          </div>
+        </td>
       </tr>
     `).join("");
 
@@ -3869,15 +4191,33 @@ async function taiThongKeKetQua() {
         <div class="stat-card"><span>Điểm cao nhất</span><strong>${maxScore}</strong></div>
         <div class="stat-card"><span>Tỷ lệ đạt (≥ 5.0)</span><strong>${tyLeDat}%</strong></div>
       </div>
+      <div class="results-toolbar">
+        <div class="btn-group">
+          <button type="button" id="btnXoaKetQuaDaChon" class="btn-delete btn-sm" onclick="xoaCacKetQuaDaChon()" disabled>🗑️ Xóa đã chọn (0)</button>
+          ${tong > 30 ? `<button type="button" class="btn-outline btn-sm" onclick="chuyenCheDoHienThiTatCaKetQua()">${hienThiTatCaKetQuaThongKe ? "Thu gọn 30 lượt gần nhất" : `Xem tất cả ${tong} lượt`}</button>` : ""}
+        </div>
+        <span class="hint-text">Đang hiển thị ${hienThiList.length}/${tong} lượt nộp</span>
+      </div>
       <div class="results-table-wrap">
         <table class="results-table">
-          <thead><tr><th>Thời gian</th><th>Họ tên</th><th>Lớp</th><th>Bài học</th><th>Điểm</th><th>Thao tác</th></tr></thead>
+          <thead>
+            <tr>
+              <th class="results-check-col"><input type="checkbox" id="chonTatCaKetQua" aria-label="Chọn tất cả lượt nộp" onchange="chonTatCaKetQuaTrongBang(this.checked)"></th>
+              <th>Thời gian</th>
+              <th>Họ tên</th>
+              <th>Lớp</th>
+              <th>Bài học</th>
+              <th>Điểm</th>
+              <th>Thao tác</th>
+            </tr>
+          </thead>
           <tbody>${recentRows}</tbody>
         </table>
       </div>
       ${taoHtmlThongKeNangCao(parsed)}
     `;
     panel.hidden = false;
+    capNhatNutXoaKetQua();
     if (status) status.textContent = `Đang hiển thị thống kê của ${tong} lượt nộp${lopDangChon ? ` (Lớp ${lopDangChon})` : ""}.`;
   } catch (error) {
     console.error("Không thể tải thống kê:", error);
@@ -3886,6 +4226,90 @@ async function taiThongKeKetQua() {
       status.classList.add("error");
     }
   }
+}
+
+function chuyenCheDoHienThiTatCaKetQua() {
+  hienThiTatCaKetQuaThongKe = !hienThiTatCaKetQuaThongKe;
+  taiThongKeKetQua();
+}
+
+function chonTatCaKetQuaTrongBang(checked) {
+  document.querySelectorAll(".chk-ket-qua-row").forEach((cb) => {
+    cb.checked = Boolean(checked);
+  });
+  capNhatNutXoaKetQua();
+}
+
+function capNhatNutXoaKetQua() {
+  const checkboxes = Array.from(document.querySelectorAll(".chk-ket-qua-row"));
+  const checkedCount = checkboxes.filter((cb) => cb.checked).length;
+  const btn = document.getElementById("btnXoaKetQuaDaChon");
+  if (btn) {
+    btn.disabled = checkedCount === 0;
+    btn.textContent = `🗑️ Xóa đã chọn (${checkedCount})`;
+  }
+  const selectAll = document.getElementById("chonTatCaKetQua");
+  if (selectAll) {
+    selectAll.checked = checkboxes.length > 0 && checkedCount === checkboxes.length;
+    selectAll.indeterminate = checkedCount > 0 && checkedCount < checkboxes.length;
+  }
+}
+
+async function thucHienXoaKetQua(items) {
+  if (!Array.isArray(items) || items.length === 0) return;
+  const status = document.getElementById("trangThaiLopKetQua");
+  if (status) {
+    status.classList.remove("error");
+    status.textContent = `Đang xóa ${items.length} lượt đã nộp...`;
+  }
+  try {
+    const payloadItems = items.map((item) => ({
+      rowNumber: item.sheetRowNumber,
+      ngay: String(item.ngay || ""),
+      hoTen: String(item.hoTen || ""),
+      lop: String(item.lop || ""),
+      baiHoc: String(item.baiHoc || "")
+    }));
+    const result = await postAuthenticatedApi("deleteResults", { items: payloadItems });
+    const deletedCount = Number(result.deleted || items.length);
+    await taiThongKeKetQua();
+    taiDanhSachLopKetQua();
+    if (status) {
+      status.classList.remove("error");
+      status.textContent = `Đã xóa ${deletedCount} lượt đã nộp bài khỏi bảng kết quả.`;
+    }
+  } catch (error) {
+    console.error("Không thể xóa lượt nộp bài:", error);
+    const msg = /Unknown action/i.test(error.message)
+      ? "Apps Script chưa có chức năng xóa lượt nộp. Hãy cập nhật Code.gs từ lesson_backend.gs và triển khai New version."
+      : error.message;
+    if (status) {
+      status.textContent = `Không thể xóa lượt nộp: ${msg}`;
+      status.classList.add("error");
+    }
+    alert(`Không thể xóa lượt nộp: ${msg}`);
+  }
+}
+
+async function xoaMotKetQua(cacheIdx) {
+  const item = (window._ketQuaThongKeCache || []).find((r) => r.idx === cacheIdx);
+  if (!item) return;
+  if (!confirm(`Xóa vĩnh viễn lượt nộp của "${item.hoTen}" (Lớp ${item.lop} · Bài "${item.baiHoc}" · ${item.diem.toFixed(2)} điểm)?`)) {
+    return;
+  }
+  await thucHienXoaKetQua([item]);
+}
+
+async function xoaCacKetQuaDaChon() {
+  const selectedIds = new Set(
+    Array.from(document.querySelectorAll(".chk-ket-qua-row:checked")).map((cb) => Number(cb.value))
+  );
+  const items = (window._ketQuaThongKeCache || []).filter((r) => selectedIds.has(r.idx));
+  if (items.length === 0) return;
+  if (!confirm(`Bạn có chắc muốn xóa vĩnh viễn ${items.length} lượt đã nộp bài khỏi Google Sheet?`)) {
+    return;
+  }
+  await thucHienXoaKetQua(items);
 }
 
 
@@ -4272,12 +4696,21 @@ function moChiTietKetQua(cacheIdx) {
       const list = JSON.parse(item.chiTietJSON);
       if (Array.isArray(list) && list.length > 0) {
         const nhan = ["A", "B", "C", "D"];
-        detailsHtml = list.map((c, i) => `
-          <div class="preview-card">
-            <div><strong>Câu ${i + 1}:</strong> ${c.q || ""}</div>
-            <div>Trả lời: <code>${maHoaHTML(c.type === "multiple" && c.answer !== null ? (nhan[c.answer] || String(c.answer)) : JSON.stringify(c.answer))}</code></div>
-          </div>
-        `).join("");
+        detailsHtml = list.map((c, i) => {
+          const essayBlock = c.essayResult
+            ? `<div class="essay-admin-review">
+                <div><strong>AI chấm:</strong> ${Number(c.essayResult.weightedScore || 0).toFixed(2)} / ${maHoaHTML(String(c.essayResult.questionPoints || ""))} điểm</div>
+                ${c.essayResult.feedback ? `<div class="hint-text">${maHoaHTML(c.essayResult.feedback)}</div>` : ""}
+              </div>`
+            : "";
+          return `
+            <div class="preview-card">
+              <div><strong>Câu ${i + 1}:</strong> ${c.q || ""}</div>
+              <div>Trả lời: <code>${maHoaHTML(c.type === "multiple" && c.answer !== null ? (nhan[c.answer] || String(c.answer)) : c.type === "essay" ? String(c.answer || "") : JSON.stringify(c.answer))}</code></div>
+              ${essayBlock}
+            </div>
+          `;
+        }).join("");
       }
     } catch (_) {}
   }
@@ -4289,6 +4722,7 @@ function moChiTietKetQua(cacheIdx) {
       <div class="selector-row">
         <input type="number" id="diemPhucKhaoMoi" min="0" max="10" step="0.01" value="${item.diem}">
         <button type="button" class="btn-primary" onclick="luuDiemPhucKhao(${item.sheetRowNumber})">Lưu điểm mới</button>
+        <button type="button" class="btn-delete" onclick="xoaKetQuaTuModal(${item.idx})">Xóa lượt nộp này</button>
       </div>
     </div>
     <hr>
@@ -4297,6 +4731,14 @@ function moChiTietKetQua(cacheIdx) {
   `;
   modal.hidden = false;
   renderMathTrong(container);
+}
+
+async function xoaKetQuaTuModal(cacheIdx) {
+  const item = (window._ketQuaThongKeCache || []).find((r) => r.idx === cacheIdx);
+  if (!item) return;
+  if (!confirm(`Xóa vĩnh viễn lượt nộp của "${item.hoTen}" (Lớp ${item.lop})?`)) return;
+  dongModal("modalChiTietKetQua");
+  await thucHienXoaKetQua([item]);
 }
 
 async function luuDiemPhucKhao(sheetRowNumber) {

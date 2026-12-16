@@ -63,6 +63,7 @@
           <span class="lesson-tag" id="hienThiChuDeTag"></span>
           <h2 id="hienThiTieuDe"></h2>
           <p id="hienThiGiaoVien" class="lesson-author"></p>
+          <div id="quizMetaBar" class="lesson-quick-meta" hidden></div>
         </div>
 
         <div class="quiz-header">
@@ -104,11 +105,12 @@
         </div>
 
         <p id="thongBaoTienDo" class="inline-status" role="status" aria-live="polite"></p>
+        <nav id="thanhDieuHuongCauHoi" class="question-nav-strip" aria-label="Chuyển nhanh câu hỏi" hidden></nav>
         <div id="khuVucCauHoi" class="questions-list"></div>
         <div id="aiEssayConsent" class="essay-consent" hidden>
           <label for="dongYChamAI">
             <input type="checkbox" id="dongYChamAI">
-            Tôi đồng ý gửi nội dung câu trả lời tự luận và barem đến Google Gemini để chấm điểm. Tên và lớp không gửi cho Gemini; bài làm và kết quả sẽ được lưu trong bảng tính của nhà trường.
+            Tôi đồng ý gửi nội dung câu trả lời tự luận và barem đến Google Gemini để chấm điểm chi tiết theo từng tiêu chí, kèm nhận xét và gợi ý cải thiện. Tên và lớp không gửi cho Gemini; bài làm và kết quả sẽ được lưu trong bảng tính của nhà trường.
           </label>
           <p class="hint-text">Không ghi thông tin cá nhân nhạy cảm trong câu trả lời. AI chấm sơ bộ theo barem; giáo viên nên rà soát kết quả. Nếu không đồng ý, bạn chưa thể nộp bài có câu tự luận.</p>
           <p id="trangThaiChamAI" class="inline-status" role="status" aria-live="polite"></p>

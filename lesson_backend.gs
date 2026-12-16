@@ -39,7 +39,7 @@ const TEACHER_ACCOUNT_HEADERS = [
 ];
 const PASSWORD_HASH_ITERATIONS = 100000;
 const SESSION_LIFETIME_SECONDS = 8 * 60 * 60;
-const LESSON_BACKEND_VERSION = "teacher-auth-v2.6";
+const LESSON_BACKEND_VERSION = "teacher-auth-v2.7";
 
 function doGet(e) {
   try {
@@ -162,6 +162,22 @@ function doPost(e) {
       return jsonOutput({ success: true });
     }
 
+    if (request.action === "deleteResult" || request.action === "deleteResults") {
+      const user = authenticateSession(request.sessionToken);
+      requireAdmin(user);
+      const items = request.action === "deleteResult"
+        ? [{
+          rowNumber: request.rowNumber,
+          ngay: request.ngay,
+          hoTen: request.hoTen,
+          lop: request.lop,
+          baiHoc: request.baiHoc
+        }]
+        : request.items;
+      const deleted = withScriptLock(() => deleteResultRows(items));
+      return jsonOutput({ success: true, deleted });
+    }
+
     if (request.action === "saveLesson") {
       const user = requireTeacher(request.sessionToken);
       withScriptLock(() => saveLesson(request, user));
@@ -192,7 +208,9 @@ function doPost(e) {
       "migrateLegacyLessonOwners",
       "importLegacyLessons",
       "getResults",
-      "updateResultScore"
+      "updateResultScore",
+      "deleteResult",
+      "deleteResults"
     ].includes(request.action)) {
       return jsonOutput({
         success: false,
@@ -1203,6 +1221,46 @@ function updateResultScore(request) {
     throw new Error("Không tìm thấy dòng kết quả cần cập nhật");
   }
   sheet.getRange(rowNumber, 5).setValue(Number(newScore.toFixed(2)));
+}
+
+function deleteResultRows(items) {
+  if (!Array.isArray(items) || items.length === 0) {
+    throw new Error("Chưa chọn lượt nộp bài nào để xóa");
+  }
+  if (items.length > 200) {
+    throw new Error("Mỗi lần chỉ có thể xóa tối đa 200 lượt nộp bài");
+  }
+
+  const sheet = getResultSheet();
+  const values = sheet.getDataRange().getDisplayValues();
+  const verifiedRows = new Set();
+
+  items.forEach((item) => {
+    const rowNumber = Number(item && item.rowNumber);
+    if (!Number.isInteger(rowNumber) || rowNumber < 2 || rowNumber > values.length) {
+      throw new Error("Không tìm thấy dòng kết quả cần xóa; hãy làm mới danh sách rồi thử lại");
+    }
+    const row = values[rowNumber - 1];
+    const rowDate = String(row[0] || "").trim();
+    const rowName = String(row[1] || "").trim();
+    const rowClass = String(row[2] || "").trim();
+    const rowLesson = String(row[3] || "").trim();
+    if (
+      (item.ngay !== undefined && String(item.ngay || "").trim() !== rowDate)
+      || (item.hoTen !== undefined && String(item.hoTen || "").trim() !== rowName)
+      || (item.lop !== undefined && String(item.lop || "").trim() !== rowClass)
+      || (item.baiHoc !== undefined && String(item.baiHoc || "").trim() !== rowLesson)
+    ) {
+      throw new Error("Dữ liệu kết quả đã thay đổi; hãy làm mới thống kê trước khi xóa");
+    }
+    verifiedRows.add(rowNumber);
+  });
+
+  const sortedDescending = Array.from(verifiedRows).sort((a, b) => b - a);
+  sortedDescending.forEach((rowNumber) => {
+    sheet.deleteRow(rowNumber);
+  });
+  return sortedDescending.length;
 }
 
 function jsonOutput(value) {
