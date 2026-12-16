@@ -752,10 +752,12 @@ function layTatCaBaiHocDiaPhuong() {
 }
 
 function thongBaoTienDo(noiDung, laLoi = false) {
-  const thongBao = document.getElementById("thongBaoTienDo");
-  if (!thongBao) return;
-  thongBao.textContent = noiDung;
-  thongBao.classList.toggle("error", laLoi);
+  ["thongBaoTienDo", "trangThaiNopBai"].forEach((id) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.textContent = noiDung;
+    el.classList.toggle("error", laLoi);
+  });
 }
 
 function khoaCacDapAnHocSinh() {
@@ -3782,10 +3784,25 @@ async function nopBai(tuDong = daHetGioBaiLam) {
       });
       let data = null;
       for (let attempt = 0; attempt < 2; attempt += 1) {
-        const response = await fetch(ESSAY_API_URL, {
-          method: "POST",
-          body: essayPayload
-        });
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 45000);
+        let response;
+        try {
+          response = await fetch(ESSAY_API_URL, {
+            method: "POST",
+            body: essayPayload,
+            signal: controller.signal
+          });
+        } catch (fetchErr) {
+          clearTimeout(timeoutId);
+          if (fetchErr && fetchErr.name === "AbortError") {
+            throw new Error("Quá thời gian chờ chấm tự luận (45 giây). Hãy bấm nộp lại để thử lại.");
+          }
+          throw fetchErr;
+        } finally {
+          clearTimeout(timeoutId);
+        }
+        const rawText = await response.text();
         if (!response.ok) {
           if ((response.status === 503 || response.status === 429) && attempt === 0) {
             thongBaoTienDo("Máy chủ chấm AI đang bận, hệ thống đang tự thử lại...");
@@ -3794,7 +3811,11 @@ async function nopBai(tuDong = daHetGioBaiLam) {
           }
           throw new Error(`HTTP ${response.status}`);
         }
-        data = await response.json();
+        try {
+          data = JSON.parse(rawText);
+        } catch (_) {
+          throw new Error("Máy chủ chấm AI trả về phản hồi không hợp lệ; hãy kiểm tra Apps Script và thử lại.");
+        }
         if (
           data
           && data.success === false

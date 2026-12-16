@@ -6,7 +6,7 @@
 2. Tạo hoặc chọn Google Sheet cho kết quả. Trong **Project Settings → Script Properties**, cấu hình:
    - `GEMINI_API_KEY`: khóa Gemini mới (chỉ lưu ở Script Properties, không đưa vào `app.js` hoặc repository). Nếu khóa từng được chia sẻ qua chat, ảnh chụp hoặc mã nguồn, thu hồi khóa đó và tạo khóa mới.
    - `ESSAY_SPREADSHEET_ID`: ID của Google Sheet nhận kết quả.
-   - Có thể đặt `GEMINI_MODEL` (mặc định `gemini-2.5-flash`) và `MAX_DAILY_GRADES` (mặc định 100 câu tự luận/ngày).
+   - Có thể đặt `GEMINI_MODEL` (mặc định `gemini-2.5-flash-lite`) và `MAX_DAILY_GRADES` (mặc định 100 câu tự luận/ngày).
 3. Triển khai Apps Script dưới dạng **Web app**, chạy với quyền chủ sở hữu và cho phép người dùng truy cập ứng dụng. Backend chỉ nhận bài sau khi học sinh đồng ý trên trang.
 4. Sao chép URL triển khai có đuôi `/exec` vào hằng `ESSAY_API_URL` ở đầu `app.js`, rồi cập nhật lại trang web.
 
