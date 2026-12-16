@@ -8,10 +8,10 @@
   <meta property="og:type" content="website">
   <meta property="og:locale" content="vi_VN">
   <meta property="og:site_name" content="Thầy Điền Tin Học">
-  <meta property="og:url" content="http://thaydientinhoc.id.vn/">
+  <meta property="og:url" content="https://thaydientinhoc.id.vn/">
   <meta property="og:title" content="Thầy Điền Tin Học — Website Học Tin Học Trực Tuyến">
   <meta property="og:description" content="Hệ thống học tập, ôn tập tóm tắt bài học và làm bài kiểm tra trực tuyến (trắc nghiệm, đúng/sai, tự luận chấm AI) dành cho học sinh.">
-  <meta property="og:image" content="http://thaydientinhoc.id.vn/og-preview.png">
+  <meta property="og:image" content="https://thaydientinhoc.id.vn/og-preview.png">
   <meta property="og:image:type" content="image/png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
@@ -19,7 +19,8 @@
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Thầy Điền Tin Học — Website Học Tin Học Trực Tuyến">
   <meta name="twitter:description" content="Hệ thống học tập, ôn tập tóm tắt bài học và làm bài kiểm tra trực tuyến dành cho học sinh.">
-  <meta name="twitter:image" content="http://thaydientinhoc.id.vn/og-preview.png">
+  <meta name="twitter:image" content="https://thaydientinhoc.id.vn/og-preview.png">
+  <link rel="canonical" href="https://thaydientinhoc.id.vn/">
   <link rel="icon" type="image/png" href="logo.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -72,18 +73,6 @@
             <label for="chonLopHoc" class="field-label">Khối lớp:</label>
             <select id="chonLopHoc" onchange="locBaiHocTheoChuDe()">
               <option value="">-- Tất cả các lớp --</option>
-              <option value="1">Lớp 1</option>
-              <option value="2">Lớp 2</option>
-              <option value="3">Lớp 3</option>
-              <option value="4">Lớp 4</option>
-              <option value="5">Lớp 5</option>
-              <option value="6">Lớp 6</option>
-              <option value="7">Lớp 7</option>
-              <option value="8">Lớp 8</option>
-              <option value="9">Lớp 9</option>
-              <option value="10">Lớp 10</option>
-              <option value="11">Lớp 11</option>
-              <option value="12">Lớp 12</option>
             </select>
           </div>
           <div class="input-group">
@@ -102,10 +91,6 @@
             <label for="chonHocKy" class="field-label">Học kỳ / Đợt ôn tập:</label>
             <select id="chonHocKy" onchange="locBaiHocTheoChuDe()">
               <option value="">-- Tất cả học kỳ --</option>
-              <option value="Giữa kỳ 1">Giữa kỳ 1</option>
-              <option value="Cuối kỳ 1">Cuối kỳ 1</option>
-              <option value="Giữa kỳ 2">Giữa kỳ 2</option>
-              <option value="Cuối kỳ 2">Cuối kỳ 2</option>
             </select>
           </div>
           <div class="input-group">
@@ -194,9 +179,24 @@
     </div>
   </main>
 
+  <footer class="site-footer">
+    <div class="container site-footer-inner">
+      <div class="site-footer-brand">
+        <strong>Thầy Điền Tin Học</strong>
+        <span>Website học tập, ôn tập &amp; kiểm tra trực tuyến — thaydientinhoc.id.vn</span>
+      </div>
+      <nav class="site-footer-links" aria-label="Liên kết chân trang">
+        <a href="index.html">Trang ôn tập</a>
+        <a href="lam-bai.html">Trang làm bài</a>
+        <a href="admin.html">Trang giáo viên</a>
+      </nav>
+    </div>
+  </footer>
+
   <script defer src="https://cdn.jsdelivr.net/npm/dompurify@3.2.4/dist/purify.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.21/dist/katex.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.21/dist/contrib/auto-render.min.js"></script>
-  <script defer src="app.js"></script>
+  <script defer src="common.js"></script>
+  <script defer src="student.js"></script>
 </body>
 </html>

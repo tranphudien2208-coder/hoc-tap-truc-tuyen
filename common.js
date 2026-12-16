@@ -1,0 +1,867 @@
+const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxSJ9aMYrXAobg-PN26Zae4uzIeErNzP7CikVZCiKdnZ7TUMDbMwZ4eJcfstmfbdRbBwg/exec";
+const ESSAY_API_URL = "https://script.google.com/macros/s/AKfycbwyuJYw7w-clcvLnwO1fbDARWsvWVY05xgL8LI5jpICqRq_wdahMeYoE7km_RPuS0kTVw/exec";
+const LESSON_BACKEND_VERSION = "teacher-auth-v2.8";
+const SUPPORTED_BACKEND_VERSIONS = ["teacher-auth-v2.6", "teacher-auth-v2.7", "teacher-auth-v2.8"];
+const KHOA_DANH_SACH_GIAO_VIEN = "schoolTeacherProfiles";
+const KHOA_PHIEN_GIAO_VIEN = "schoolTeacherSession";
+const KHOA_GIAO_DIEN = "hocTapTheme";
+const KHOA_CAU_LAM_SAI = "hocTapCauLamSai";
+const KHOA_TIEN_DO_ON_TAP = "hocTapTienDoOnTap";
+
+const TIEN_TO_KHO_BAI = "schoolTeacherLessons:";
+const TIEN_TO_BAN_NHAP = "teacherLessonDraft:";
+
+let duLieuBaiHoc = [];
+
+function moTrangAdmin() {
+  window.location.href = "admin.html";
+}
+
+
+function chuanHoaTimKiem(giaTri) {
+  return String(giaTri || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/g, "d")
+    .toLowerCase()
+    .trim();
+}
+
+function khoaTheoTenGiaoVien(tenGiaoVien) {
+  return encodeURIComponent(String(tenGiaoVien || "").trim().toLowerCase());
+}
+
+function diemMacDinhCuaLoaiCauHoi(loai) {
+  if (loai === "trueFalse" || loai === "essay") return 1;
+  return 0.25;
+}
+
+function laDiemCauHoiHopLe(diem, choPhepBanNhap = false) {
+  const giaTri = Number(diem);
+  return Number.isFinite(giaTri)
+    && giaTri <= 100
+    && (choPhepBanNhap ? giaTri >= 0 : giaTri > 0);
+}
+
+function layDiemToiDaCauHoi(cauHoi) {
+  if (cauHoi && cauHoi.points !== undefined) return Number(cauHoi.points);
+  return diemMacDinhCuaLoaiCauHoi(cauHoi && cauHoi.type);
+}
+
+function layKhoaKhoBai(tenGiaoVien) {
+  return `${TIEN_TO_KHO_BAI}${khoaTheoTenGiaoVien(tenGiaoVien)}`;
+}
+
+function docDanhSachHoSoGiaoVien() {
+  const raw = localStorage.getItem(KHOA_DANH_SACH_GIAO_VIEN);
+  if (!raw) return [];
+  const data = JSON.parse(raw);
+  if (data.version !== 1 || !Array.isArray(data.names) || !data.names.every((name) => typeof name === "string")) {
+    throw new Error("Danh sách hồ sơ giáo viên không hợp lệ");
+  }
+  return data.names;
+}
+
+function laCauHoiHopLe(item, choPhepBanNhap = false, anDapAn = false) {
+  if (!item || typeof item.q !== "string") return false;
+  if (
+    item.explanation !== undefined
+    && (typeof item.explanation !== "string" || item.explanation.length > 20000)
+  ) return false;
+  if (item.points !== undefined && !laDiemCauHoiHopLe(item.points, choPhepBanNhap)) return false;
+  if (item.type === "essay") {
+    return laBaremHopLe(item.rubric, choPhepBanNhap, anDapAn);
+  }
+  if (item.type === "trueFalse") {
+    const coCau = Array.isArray(item.statements)
+      && item.statements.length === 4
+      && item.statements.every((statement) => typeof statement === "string");
+    if (!coCau) return false;
+    if (anDapAn && item.answers === undefined) return true;
+    return Array.isArray(item.answers)
+      && item.answers.length === 4
+      && item.answers.every((answer) => typeof answer === "boolean");
+  }
+  const coLuaChon = (!item.type || item.type === "multiple")
+    && Array.isArray(item.opts)
+    && item.opts.length === 4
+    && item.opts.every((option) => typeof option === "string");
+  if (!coLuaChon) return false;
+  if (anDapAn && item.ans === undefined) return true;
+  return Number.isInteger(Number(item.ans))
+    && Number(item.ans) >= 0
+    && Number(item.ans) <= 3;
+}
+
+function laBaremHopLe(rubric, choPhepDangNhap = false, anMoTa = false) {
+  return Array.isArray(rubric)
+    && rubric.length > 0
+    && rubric.every((criterion) => (
+      criterion
+      && typeof criterion.criterion === "string"
+      && (choPhepDangNhap || criterion.criterion.trim())
+      && (anMoTa
+        ? (criterion.description === undefined || typeof criterion.description === "string")
+        : (typeof criterion.description === "string" && (choPhepDangNhap || criterion.description.trim())))
+      && Number.isFinite(Number(criterion.maxPoints))
+      && (choPhepDangNhap ? Number(criterion.maxPoints) >= 0 : Number(criterion.maxPoints) > 0)
+    ))
+    && rubric.reduce((sum, criterion) => sum + Number(criterion.maxPoints), 0) <= 100;
+}
+
+function docKhoBaiGiaoVien(tenGiaoVien) {
+  const raw = localStorage.getItem(layKhoaKhoBai(tenGiaoVien));
+  if (!raw) return [];
+  const data = JSON.parse(raw);
+  const baiHopLe = (bai) => (
+    bai
+    && typeof bai.id === "string"
+    && typeof bai.tieuDe === "string"
+    && typeof bai.monHoc === "string"
+    && typeof bai.chuDe === "string"
+    && typeof bai.tomTat === "string"
+    && typeof bai.giaoVien === "string"
+    && (bai.lopHoc === undefined || (typeof bai.lopHoc === "string" && /^(?:[1-9]|1[0-2])?$/.test(bai.lopHoc)))
+    && (bai.thoiLuongPhut === undefined
+      || (Number.isInteger(Number(bai.thoiLuongPhut)) && Number(bai.thoiLuongPhut) >= 0 && Number(bai.thoiLuongPhut) <= 480))
+    && (bai.tronCauHoi === undefined || typeof bai.tronCauHoi === "boolean")
+    && (bai.tronDapAn === undefined || typeof bai.tronDapAn === "boolean")
+    && Array.isArray(bai.cauHoi)
+    && bai.cauHoi.every(laCauHoiHopLe)
+  );
+  if (data.version !== 1 || !Array.isArray(data.lessons) || !data.lessons.every(baiHopLe)) {
+    throw new Error(`Kho bài của ${tenGiaoVien} không hợp lệ`);
+  }
+  return data.lessons.map((bai) => ({ ...bai, lopHoc: bai.lopHoc || "" }));
+}
+
+function luuKhoBaiGiaoVien(tenGiaoVien, danhSachBai) {
+  localStorage.setItem(layKhoaKhoBai(tenGiaoVien), JSON.stringify({ version: 1, lessons: danhSachBai }));
+}
+
+function layTatCaBaiHocDiaPhuong() {
+  const danhSachGiaoVien = docDanhSachHoSoGiaoVien();
+  const daCoHoSo = new Set(danhSachGiaoVien.map((name) => khoaTheoTenGiaoVien(name)));
+  for (let index = 0; index < localStorage.length; index += 1) {
+    const key = localStorage.key(index);
+    if (!key || !key.startsWith(TIEN_TO_KHO_BAI)) continue;
+    try {
+      const name = decodeURIComponent(key.slice(TIEN_TO_KHO_BAI.length)).trim();
+      const normalizedName = khoaTheoTenGiaoVien(name);
+      if (name && !daCoHoSo.has(normalizedName)) {
+        daCoHoSo.add(normalizedName);
+        danhSachGiaoVien.push(name);
+      }
+    } catch (error) {
+      console.warn("Bỏ qua khóa kho bài cục bộ không hợp lệ:", error);
+    }
+  }
+  return danhSachGiaoVien.flatMap((tenGiaoVien) => (
+    docKhoBaiGiaoVien(tenGiaoVien).map((bai) => [
+      bai.id,
+      bai.tieuDe,
+      bai.tomTat,
+      JSON.stringify(bai.cauHoi),
+      bai.chuDe,
+      bai.monHoc,
+      bai.giaoVien,
+      "",
+      "",
+      "",
+      bai.lopHoc || "",
+      Number(bai.thoiLuongPhut || 0),
+      bai.tronCauHoi === true,
+      bai.tronDapAn === true,
+      bai.trangThai || "published",
+      bai.maTruyCap || "",
+      bai.thoiGianMo || "",
+      bai.thoiGianDong || "",
+      bai.gioiHanLuotNop || 0,
+      bai.hocKy || "",
+      bai.chiKiemTra === true,
+      "",
+      bai.ngayTao || ""
+    ])
+  ));
+}
+
+function thongBaoTienDo(noiDung, laLoi = false) {
+  ["thongBaoTienDo", "trangThaiNopBai"].forEach((id) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.textContent = noiDung;
+    el.classList.toggle("error", laLoi);
+  });
+}
+
+
+function laDeKiemTraKhoaCheDo(baiHoc) {
+  if (!baiHoc) return false;
+  if (baiHoc[20] === true || String(baiHoc[20] || "").trim().toLowerCase() === "true") return true;
+  try {
+    const meta = baiHoc[21] ? JSON.parse(baiHoc[21]) : null;
+    if (meta && meta.examLocked === true) return true;
+  } catch (_) {}
+  const thoiLuong = Number(baiHoc[10] || 0);
+  const coPin = Boolean(String(baiHoc[15] || "").trim());
+  const gioiHanLuot = Number(baiHoc[18] || 0);
+  return thoiLuong > 0 || coPin || gioiHanLuot > 0;
+}
+
+function layCauHoi(baiHoc) {
+  try {
+    const cauHoi = JSON.parse(baiHoc[3] || "[]");
+    if (!Array.isArray(cauHoi)) throw new Error("Danh sách câu hỏi không hợp lệ");
+    const anDapAn = laDeKiemTraKhoaCheDo(baiHoc);
+    const duLieuHopLe = cauHoi.every((item) => laCauHoiHopLe(item, false, anDapAn));
+    if (!duLieuHopLe) throw new Error("Nội dung câu hỏi không hợp lệ");
+    return cauHoi;
+  } catch (error) {
+    console.error("Không đọc được dữ liệu câu hỏi:", error);
+    thongBaoTienDo("Không tải được câu hỏi của bài học này. Vui lòng tải lại trang hoặc báo giáo viên.", true);
+    return null;
+  }
+}
+
+// Kiểm tra vùng soạn thảo có chữ thực sự hay không
+function coNoiDung(html) {
+  if (!html) return false;
+  const temp = document.createElement("div");
+  temp.innerHTML = lamSachHTML(html);
+  return temp.textContent.trim().length > 0;
+}
+
+function maHoaHTML(giaTri) {
+  return String(giaTri).replace(/[&<>"']/g, (kyTu) => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  })[kyTu]);
+}
+
+let daCauHinhDOMPurify = false;
+function laNguonNhungAnToan(src) {
+  const s = String(src || "").trim();
+  return /^https:\/\/(?:www\.youtube\.com\/embed\/|www\.youtube-nocookie\.com\/embed\/|player\.vimeo\.com\/video\/|drive\.google\.com\/file\/)/i.test(s);
+}
+
+function lamSachHTML(html) {
+  const raw = String(html || "");
+  if (!raw) return "";
+  if (window.DOMPurify && typeof window.DOMPurify.sanitize === "function") {
+    if (!daCauHinhDOMPurify && typeof window.DOMPurify.addHook === "function") {
+      window.DOMPurify.addHook("uponSanitizeElement", (node, data) => {
+        if (data.tagName === "iframe") {
+          const src = node.getAttribute ? node.getAttribute("src") : "";
+          if (!laNguonNhungAnToan(src) && node.parentNode) {
+            node.parentNode.removeChild(node);
+          }
+        }
+      });
+      daCauHinhDOMPurify = true;
+    }
+    return window.DOMPurify.sanitize(raw, {
+      ADD_TAGS: ["iframe"],
+      ADD_ATTR: ["allow", "allowfullscreen", "frameborder", "loading", "referrerpolicy", "scrolling", "target", "rel"],
+      FORBID_TAGS: ["script", "style", "object", "embed", "form", "input", "button", "textarea", "select"],
+      ALLOW_DATA_ATTR: false
+    });
+  }
+  try {
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(raw, "text/html");
+    doc.querySelectorAll("script, style, object, embed, form, input, button, textarea, select, link, meta").forEach((el) => el.remove());
+    doc.querySelectorAll("iframe").forEach((el) => {
+      if (!laNguonNhungAnToan(el.getAttribute("src"))) el.remove();
+    });
+    doc.querySelectorAll("*").forEach((el) => {
+      Array.from(el.attributes).forEach((attr) => {
+        const name = attr.name.toLowerCase();
+        const val = String(attr.value || "").trim();
+        if (name.startsWith("on") || name === "srcdoc" || ((name === "href" || name === "src" || name === "xlink:href") && /^(?:javascript|vbscript|data:text\/html)/i.test(val))) {
+          el.removeAttribute(attr.name);
+        }
+      });
+    });
+    return doc.body.innerHTML;
+  } catch (_) {
+    return maHoaHTML(raw);
+  }
+}
+
+function renderMathTrong(vung) {
+  if (!vung || typeof window.renderMathInElement !== "function") return;
+  try {
+    window.renderMathInElement(vung, {
+      delimiters: [
+        { left: "$$", right: "$$", display: true },
+        { left: "\\[", right: "\\]", display: true },
+        { left: "\\(", right: "\\)", display: false },
+        { left: "$", right: "$", display: false }
+      ],
+      throwOnError: false,
+      ignoredTags: ["script", "noscript", "style", "textarea", "pre", "code"]
+    });
+  } catch (error) {
+    console.error("Không thể hiển thị công thức:", error);
+  }
+}
+
+function loaiBoBaiHocTrungLap(danhSachBai) {
+  const daCo = new Set();
+  return danhSachBai.filter((bai) => {
+    const khoa = String(bai && (bai[0] || bai[1]) ? (bai[0] || bai[1]) : "").trim();
+    if (!khoa) return true;
+    if (daCo.has(khoa)) return false;
+    daCo.add(khoa);
+    return true;
+  });
+}
+
+function layThongTinNganBaiHoc(row) {
+  let soCau = 0;
+  let coTuLuan = false;
+  let coDuLieuCauHoi = false;
+  try {
+    if (String(row[3] || "").trim()) {
+      const qs = JSON.parse(row[3]);
+      if (Array.isArray(qs)) {
+        soCau = qs.length;
+        coTuLuan = qs.some((q) => q && q.type === "essay");
+        coDuLieuCauHoi = true;
+      }
+    }
+  } catch (_) {}
+  if (!coDuLieuCauHoi && row[21]) {
+    try {
+      const meta = typeof row[21] === "string" ? JSON.parse(row[21]) : row[21];
+      if (meta && typeof meta === "object") {
+        soCau = Number(meta.questionCount || 0);
+        coTuLuan = meta.hasEssay === true;
+      }
+    } catch (_) {}
+  }
+  return {
+    soCau,
+    coTuLuan,
+    thoiLuong: Number(row[11] || 0),
+    coMa: Boolean(String(row[15] || "").trim()),
+    moLuc: String(row[16] || "").trim(),
+    dongLuc: String(row[17] || "").trim()
+  };
+}
+
+function dongModal(modalId) {
+  const modal = document.getElementById(modalId);
+  if (modal) modal.hidden = true;
+}
+
+
+function apDungGiaoDienDaLuu() {
+  let dark = false;
+  try {
+    dark = localStorage.getItem(KHOA_GIAO_DIEN) === "dark";
+  } catch (_) {}
+  document.body.classList.toggle("dark-mode", dark);
+  document.querySelectorAll(".btn-theme-toggle").forEach((btn) => {
+    btn.textContent = dark ? "☀️ Sáng" : "🌙 Tối";
+  });
+  const boLocChiTiet = document.getElementById("boLocNangCaoChiTiet");
+  if (boLocChiTiet && !boLocChiTiet.dataset.initialized && window.innerWidth <= 650) {
+    boLocChiTiet.open = false;
+    boLocChiTiet.dataset.initialized = "1";
+  }
+}
+
+function chuyenDoiGiaoDien() {
+  const isDark = !document.body.classList.contains("dark-mode");
+  try {
+    localStorage.setItem(KHOA_GIAO_DIEN, isDark ? "dark" : "light");
+  } catch (_) {}
+  apDungGiaoDienDaLuu();
+}
+
+let nutDocDangHoatDong = null;
+let phienDocVanBanId = 0;
+let ttsUtteranceHienTai = null;
+let danhSachGiongDoc = [];
+let ttsAudioElement = null;
+let ttsWatchdogTimer = null;
+const ttsAudioCache = new Map();
+const SILENT_WAV_DATA_URI = "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA";
+
+function taiDanhSachGiongDoc() {
+  if (!("speechSynthesis" in window) || typeof window.speechSynthesis.getVoices !== "function") return [];
+  const voices = window.speechSynthesis.getVoices();
+  if (Array.isArray(voices) && voices.length > 0) {
+    danhSachGiongDoc = voices;
+  }
+  return danhSachGiongDoc;
+}
+
+if ("speechSynthesis" in window) {
+  taiDanhSachGiongDoc();
+  if (typeof window.speechSynthesis.addEventListener === "function") {
+    window.speechSynthesis.addEventListener("voiceschanged", taiDanhSachGiongDoc);
+  } else {
+    window.speechSynthesis.onvoiceschanged = taiDanhSachGiongDoc;
+  }
+}
+
+function khoiPhucNutDocVanBan(btn) {
+  if (!btn) return;
+  btn.dataset.speaking = "0";
+  btn.classList.remove("is-speaking");
+  if (btn.dataset.originalLabel) {
+    btn.textContent = btn.dataset.originalLabel;
+  }
+  if (btn.dataset.originalTitle !== undefined) {
+    btn.title = btn.dataset.originalTitle;
+  }
+  if (nutDocDangHoatDong === btn) {
+    nutDocDangHoatDong = null;
+  }
+}
+
+function datTrangThaiNutDoc(btn, state) {
+  if (!btn) return;
+  if (!btn.dataset.originalLabel) btn.dataset.originalLabel = btn.textContent.trim();
+  if (btn.dataset.originalTitle === undefined) btn.dataset.originalTitle = btn.title || "";
+  const isCompact = btn.dataset.originalLabel === "🔊";
+  btn.dataset.speaking = "1";
+  btn.classList.add("is-speaking");
+  if (state === "loading") {
+    btn.textContent = isCompact ? "⏳" : "⏳ Đang tải giọng...";
+    btn.title = "Đang tải giọng đọc";
+  } else {
+    btn.textContent = isCompact ? "⏹️" : "⏹️ Dừng đọc";
+    btn.title = "Dừng đọc";
+  }
+  nutDocDangHoatDong = btn;
+}
+
+function layVanBanDeDoc(el) {
+  const clone = el.cloneNode(true);
+  clone.querySelectorAll(".btn-tts-inline, .katex-mathml, script, style").forEach((node) => node.remove());
+  return (clone.innerText || clone.textContent || "")
+    .replace(/[🔊⏹️⏳]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function tachDoanDocVanBan(text, maxLen = 180) {
+  const clean = String(text || "").trim();
+  if (!clean) return [];
+  if (clean.length <= maxLen) return [clean];
+
+  const parts = clean.match(/[^.!?;:\n]+[.!?;:\n]*/g) || [clean];
+  const chunks = [];
+  let current = "";
+  parts.forEach((part) => {
+    const trimmed = part.trim();
+    if (!trimmed) return;
+    if (trimmed.length > maxLen) {
+      if (current) {
+        chunks.push(current);
+        current = "";
+      }
+      const words = trimmed.split(/\s+/);
+      words.forEach((w) => {
+        if (!current) {
+          current = w;
+        } else if (current.length + 1 + w.length <= maxLen) {
+          current += ` ${w}`;
+        } else {
+          chunks.push(current);
+          current = w;
+        }
+      });
+      return;
+    }
+    if (!current) {
+      current = trimmed;
+    } else if (current.length + 1 + trimmed.length <= maxLen) {
+      current += ` ${trimmed}`;
+    } else {
+      chunks.push(current);
+      current = trimmed;
+    }
+  });
+  if (current) chunks.push(current);
+  return chunks;
+}
+
+function chonGiongDocPhuHop(targetLang) {
+  const voices = taiDanhSachGiongDoc();
+  if (!voices.length) return null;
+  const langLower = String(targetLang || "vi-VN").toLowerCase();
+  const shortLang = langLower.split("-")[0];
+  return voices.find((v) => v.lang && v.lang.toLowerCase().replace("_", "-") === langLower)
+    || voices.find((v) => v.lang && v.lang.toLowerCase().startsWith(shortLang))
+    || null;
+}
+
+function thongBaoLoiDocVanBan(noiDung) {
+  if (document.body.dataset.page === "quiz") {
+    thongBaoTienDo(noiDung, true);
+  } else {
+    const el = document.getElementById("trangThaiBaiHoc");
+    if (el) {
+      el.textContent = noiDung;
+      el.classList.add("error");
+    } else {
+      alert(noiDung);
+    }
+  }
+}
+
+function moKhoaAudioTrenDienThoai() {
+  if (typeof Audio !== "function") return;
+  if (!ttsAudioElement) {
+    ttsAudioElement = new Audio();
+  }
+  try {
+    ttsAudioElement.src = SILENT_WAV_DATA_URI;
+    const p = ttsAudioElement.play();
+    if (p && typeof p.catch === "function") p.catch(() => {});
+  } catch (_) {}
+}
+
+function dungAudioTTS() {
+  if (ttsWatchdogTimer) {
+    clearTimeout(ttsWatchdogTimer);
+    ttsWatchdogTimer = null;
+  }
+  if (ttsAudioElement) {
+    try {
+      ttsAudioElement.onended = null;
+      ttsAudioElement.onerror = null;
+      ttsAudioElement.pause();
+      ttsAudioElement.removeAttribute("src");
+    } catch (_) {}
+  }
+}
+
+async function phatAudioTTSDuPhong(text, targetLang, btn, sessionId) {
+  if (!ESSAY_API_URL) {
+    khoiPhucNutDocVanBan(btn);
+    thongBaoLoiDocVanBan("Thiết bị chưa có giọng đọc tiếng Việt và chưa cấu hình máy chủ phát âm thanh.");
+    return;
+  }
+  const cacheKey = `${targetLang}:${text.slice(0, 1500)}`;
+  let payload = ttsAudioCache.get(cacheKey);
+  if (!payload) {
+    datTrangThaiNutDoc(btn, "loading");
+    try {
+      const response = await fetch(ESSAY_API_URL, {
+        method: "POST",
+        body: JSON.stringify({
+          action: "tts",
+          text: text.slice(0, 1500),
+          lang: targetLang
+        })
+      });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const data = await response.json();
+      if (!data || !data.success || !Array.isArray(data.audioChunks) || data.audioChunks.length === 0) {
+        throw new Error((data && data.error) || "Không tạo được âm thanh đọc.");
+      }
+      payload = { mimeType: data.mimeType || "audio/mpeg", chunks: data.audioChunks };
+      ttsAudioCache.set(cacheKey, payload);
+    } catch (error) {
+      if (sessionId !== phienDocVanBanId) return;
+      khoiPhucNutDocVanBan(btn);
+      const msg = /Hành động không hợp lệ/i.test(error.message || "")
+        ? "Apps Script chấm tự luận chưa cập nhật chức năng đọc giọng nói (tts). Hãy dán essay_backend.gs mới và Deploy New version."
+        : `Không phát được giọng nói trên điện thoại: ${error.message}`;
+      thongBaoLoiDocVanBan(msg);
+      return;
+    }
+  }
+
+  if (sessionId !== phienDocVanBanId) return;
+  datTrangThaiNutDoc(btn, "speaking");
+  if (!ttsAudioElement) ttsAudioElement = new Audio();
+
+  const playChunk = (idx) => {
+    if (sessionId !== phienDocVanBanId) return;
+    if (idx >= payload.chunks.length) {
+      khoiPhucNutDocVanBan(btn);
+      return;
+    }
+    ttsAudioElement.onended = () => {
+      if (sessionId !== phienDocVanBanId) return;
+      playChunk(idx + 1);
+    };
+    ttsAudioElement.onerror = () => {
+      if (sessionId !== phienDocVanBanId) return;
+      khoiPhucNutDocVanBan(btn);
+      thongBaoLoiDocVanBan("Không thể phát tệp âm thanh trên trình duyệt này (kiểm tra âm lượng / chế độ im lặng).");
+    };
+    ttsAudioElement.src = `data:${payload.mimeType};base64,${payload.chunks[idx]}`;
+    const playPromise = ttsAudioElement.play();
+    if (playPromise && typeof playPromise.catch === "function") {
+      playPromise.catch(() => {
+        if (sessionId !== phienDocVanBanId) return;
+        khoiPhucNutDocVanBan(btn);
+        thongBaoLoiDocVanBan("Trình duyệt chặn tự phát âm thanh; hãy bấm lại nút nghe.");
+      });
+    }
+  };
+  playChunk(0);
+}
+
+function docVanBanTrong(elementId, btn) {
+  const dangDocChinhNutNay = Boolean(btn && btn.dataset.speaking === "1");
+  const coHoTroSpeech = Boolean("speechSynthesis" in window && typeof window.SpeechSynthesisUtterance === "function");
+  const canHuyTruoc = Boolean(
+    (coHoTroSpeech && (window.speechSynthesis.speaking || window.speechSynthesis.pending))
+    || ttsAudioElement
+    || nutDocDangHoatDong
+  );
+
+  phienDocVanBanId += 1;
+  const sessionId = phienDocVanBanId;
+  ttsUtteranceHienTai = null;
+  dungAudioTTS();
+
+  if (canHuyTruoc) {
+    if (coHoTroSpeech) window.speechSynthesis.cancel();
+    khoiPhucNutDocVanBan(nutDocDangHoatDong);
+    if (dangDocChinhNutNay) {
+      khoiPhucNutDocVanBan(btn);
+      return;
+    }
+  }
+
+  const el = document.getElementById(elementId);
+  if (!el) return;
+  const text = layVanBanDeDoc(el);
+  if (!text) return;
+
+  const mon = (document.getElementById("hienThiMonHocTag")?.textContent || "").toLowerCase();
+  const targetLang = mon.includes("anh") || mon.includes("english") ? "en-US" : "vi-VN";
+  const matchedVoice = coHoTroSpeech ? chonGiongDocPhuHop(targetLang) : null;
+  const laThietBiDiDong = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || "");
+
+  if (ESSAY_API_URL) {
+    moKhoaAudioTrenDienThoai();
+  }
+
+  if (!coHoTroSpeech || (laThietBiDiDong && ESSAY_API_URL)) {
+    if (ESSAY_API_URL) {
+      phatAudioTTSDuPhong(text, targetLang, btn, sessionId);
+    } else {
+      alert("Trình duyệt trên điện thoại chưa hỗ trợ giọng đọc tiếng Việt.");
+    }
+    return;
+  }
+
+  const chunks = tachDoanDocVanBan(text, 180);
+  if (chunks.length === 0) return;
+
+  datTrangThaiNutDoc(btn, "speaking");
+  let daBatDauDoc = false;
+
+  const chuyenSangDuPhongNeuThatBai = () => {
+    if (sessionId !== phienDocVanBanId) return;
+    if (ttsWatchdogTimer) {
+      clearTimeout(ttsWatchdogTimer);
+      ttsWatchdogTimer = null;
+    }
+    window.speechSynthesis.cancel();
+    ttsUtteranceHienTai = null;
+    if (ESSAY_API_URL) {
+      phatAudioTTSDuPhong(text, targetLang, btn, sessionId);
+    } else {
+      khoiPhucNutDocVanBan(btn);
+      thongBaoLoiDocVanBan("Điện thoại chưa có gói giọng đọc tiếng Việt hoặc trình duyệt không hỗ trợ phát tiếng.");
+    }
+  };
+
+  const docDoanTiepTheo = (chunkIndex) => {
+    if (sessionId !== phienDocVanBanId) return;
+    if (chunkIndex >= chunks.length) {
+      if (ttsWatchdogTimer) {
+        clearTimeout(ttsWatchdogTimer);
+        ttsWatchdogTimer = null;
+      }
+      ttsUtteranceHienTai = null;
+      khoiPhucNutDocVanBan(btn);
+      return;
+    }
+
+    const utter = new SpeechSynthesisUtterance(chunks[chunkIndex]);
+    utter.lang = targetLang;
+    if (matchedVoice) utter.voice = matchedVoice;
+    utter.rate = 1;
+    utter.pitch = 1;
+    ttsUtteranceHienTai = utter;
+
+    utter.onstart = () => {
+      if (sessionId !== phienDocVanBanId) return;
+      daBatDauDoc = true;
+      if (ttsWatchdogTimer) {
+        clearTimeout(ttsWatchdogTimer);
+        ttsWatchdogTimer = null;
+      }
+    };
+    utter.onend = () => {
+      if (sessionId !== phienDocVanBanId) return;
+      docDoanTiepTheo(chunkIndex + 1);
+    };
+    utter.onerror = (ev) => {
+      if (sessionId !== phienDocVanBanId) return;
+      const errCode = ev && ev.error ? String(ev.error) : "";
+      if (errCode && ["canceled", "interrupted"].includes(errCode)) {
+        return;
+      }
+      if (!daBatDauDoc && ESSAY_API_URL) {
+        chuyenSangDuPhongNeuThatBai();
+        return;
+      }
+      ttsUtteranceHienTai = null;
+      khoiPhucNutDocVanBan(btn);
+      thongBaoLoiDocVanBan("Không phát được giọng đọc trên trình duyệt này.");
+    };
+
+    if (chunkIndex === 0 && !daBatDauDoc) {
+      if (ttsWatchdogTimer) clearTimeout(ttsWatchdogTimer);
+      ttsWatchdogTimer = setTimeout(() => {
+        if (sessionId === phienDocVanBanId && !daBatDauDoc) {
+          chuyenSangDuPhongNeuThatBai();
+        }
+      }, 1400);
+    }
+
+    try {
+      if (window.speechSynthesis.paused) {
+        window.speechSynthesis.resume();
+      }
+      window.speechSynthesis.speak(utter);
+    } catch (_) {
+      chuyenSangDuPhongNeuThatBai();
+    }
+  };
+
+  if (canHuyTruoc) {
+    setTimeout(() => docDoanTiepTheo(0), 60);
+  } else {
+    docDoanTiepTheo(0);
+  }
+}
+
+function docDanhSachCauLamSai() {
+  try {
+    const raw = localStorage.getItem(KHOA_CAU_LAM_SAI);
+    const arr = raw ? JSON.parse(raw) : [];
+    return Array.isArray(arr) ? arr : [];
+  } catch (_) {
+    return [];
+  }
+}
+
+function capNhatNutCauLamSai() {
+  const btn = document.getElementById("btnOnCauSai");
+  if (!btn) return;
+  const list = docDanhSachCauLamSai();
+  btn.hidden = list.length === 0;
+  btn.textContent = `Ôn câu hay sai (${list.length})`;
+}
+
+function docTienDoOnTap() {
+  try {
+    const raw = localStorage.getItem(KHOA_TIEN_DO_ON_TAP);
+    const obj = raw ? JSON.parse(raw) : {};
+    return obj && typeof obj === "object" ? obj : {};
+  } catch (_) {
+    return {};
+  }
+}
+
+function luuTienDoOnTap(bai, diem) {
+  const id = String(bai[0] || bai[1] || "").trim();
+  if (!id || !Number.isFinite(diem)) return;
+  const map = docTienDoOnTap();
+  const prev = map[id] || {
+    id,
+    title: String(bai[1] || ""),
+    subject: String(bai[5] || ""),
+    grade: String(bai[10] || ""),
+    hocKy: String(bai[19] || ""),
+    bestScore: 0,
+    attempts: 0
+  };
+  prev.bestScore = Math.max(Number(prev.bestScore || 0), diem);
+  prev.lastScore = diem;
+  prev.attempts = Number(prev.attempts || 0) + 1;
+  prev.updatedAt = new Date().toISOString();
+  map[id] = prev;
+  try {
+    localStorage.setItem(KHOA_TIEN_DO_ON_TAP, JSON.stringify(map));
+  } catch (_) {}
+}
+
+function inVungModal(containerId) {
+  const el = document.getElementById(containerId);
+  if (!el) return;
+  document.body.classList.add("printing-modal");
+  el.closest(".app-modal")?.classList.add("print-target");
+  window.print();
+  setTimeout(() => {
+    document.body.classList.remove("printing-modal");
+    el.closest(".app-modal")?.classList.remove("print-target");
+  }, 300);
+}
+
+function taiDanhSachBaiHoc() {
+  let baiHocDiaPhuong = [];
+  let loiKhoDiaPhuong = null;
+  try {
+    baiHocDiaPhuong = layTatCaBaiHocDiaPhuong();
+  } catch (error) {
+    console.error("Không thể đọc bài học lưu trên trình duyệt:", error);
+    loiKhoDiaPhuong = error;
+  }
+
+  const taiDanhSachCongKhai = async () => {
+    const resV28 = await fetch(`${SCRIPT_URL}?action=getStudentLessons`, { cache: "no-store" });
+    if (!resV28.ok) throw new Error(`HTTP ${resV28.status}`);
+    const dataV28 = await resV28.json();
+    if (Array.isArray(dataV28)) {
+      return { data: dataV28, fromV28: true };
+    }
+    const resOld = await fetch(`${SCRIPT_URL}?action=getLessons`, { cache: "no-store" });
+    if (!resOld.ok) throw new Error(`HTTP ${resOld.status}`);
+    return { data: await resOld.json(), fromV28: false };
+  };
+
+  taiDanhSachCongKhai()
+    .then(({ data, fromV28 }) => {
+      if (!Array.isArray(data)) throw new Error("Dữ liệu bài học không hợp lệ");
+      const dongTuServer = data.slice(1).map((row) => {
+        if (fromV28 && Array.isArray(row)) row._fromServerV28 = true;
+        return row;
+      });
+      duLieuBaiHoc = loaiBoBaiHocTrungLap(dongTuServer).filter(
+        (row) => String(row[14] || "published").trim().toLowerCase() !== "hidden"
+      );
+      if (typeof khoiTaoSauKhiTaiBaiHoc === "function") {
+        khoiTaoSauKhiTaiBaiHoc({ baiHocDiaPhuong, loiKhoDiaPhuong, fromCatch: false });
+      }
+    })
+    .catch((error) => {
+      console.error("Không tải được danh sách bài học:", error);
+      duLieuBaiHoc = baiHocDiaPhuong.filter(
+        (row) => String(row[14] || "published").trim().toLowerCase() !== "hidden"
+      );
+      if (typeof khoiTaoSauKhiTaiBaiHoc === "function") {
+        khoiTaoSauKhiTaiBaiHoc({ baiHocDiaPhuong, loiKhoDiaPhuong, fromCatch: true });
+      }
+    });
+}
+
+apDungGiaoDienDaLuu();
+capNhatNutCauLamSai();

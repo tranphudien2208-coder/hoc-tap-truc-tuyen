@@ -8,10 +8,11 @@
   <meta property="og:type" content="website">
   <meta property="og:locale" content="vi_VN">
   <meta property="og:site_name" content="Thầy Điền Tin Học">
-  <meta property="og:url" content="http://thaydientinhoc.id.vn/admin.html">
+  <meta name="robots" content="noindex, nofollow">
+  <meta property="og:url" content="https://thaydientinhoc.id.vn/admin.html">
   <meta property="og:title" content="Không gian Giáo viên — Thầy Điền Tin Học">
   <meta property="og:description" content="Soạn bài học, quản lý ngân hàng câu hỏi và thống kê kết quả làm bài học sinh tại website Thầy Điền Tin Học.">
-  <meta property="og:image" content="http://thaydientinhoc.id.vn/og-preview.png">
+  <meta property="og:image" content="https://thaydientinhoc.id.vn/og-preview.png">
   <meta property="og:image:type" content="image/png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
@@ -19,7 +20,7 @@
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Không gian Giáo viên — Thầy Điền Tin Học">
   <meta name="twitter:description" content="Soạn bài học, quản lý câu hỏi và thống kê kết quả tại website Thầy Điền Tin Học.">
-  <meta name="twitter:image" content="http://thaydientinhoc.id.vn/og-preview.png">
+  <meta name="twitter:image" content="https://thaydientinhoc.id.vn/og-preview.png">
   <link rel="icon" type="image/png" href="logo.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -59,7 +60,10 @@
       </div>
       <div class="input-group">
         <label for="matKhauDangNhap">Mật khẩu</label>
-        <input type="password" id="matKhauDangNhap" minlength="12" maxlength="128" autocomplete="current-password" required>
+        <div class="password-input-wrap">
+          <input type="password" id="matKhauDangNhap" minlength="12" maxlength="128" autocomplete="current-password" required>
+          <button type="button" class="password-toggle-btn" onclick="chuyenDoiHienMatKhau('matKhauDangNhap', this)" aria-label="Hiện mật khẩu" title="Hiện mật khẩu">👁️</button>
+        </div>
       </div>
       <button type="submit" class="btn-primary">Đăng nhập</button>
     </form>
@@ -118,7 +122,10 @@
           </div>
           <div class="input-group">
             <label for="matKhauTaiKhoanForm">Mật khẩu ban đầu / mật khẩu mới</label>
-            <input type="password" id="matKhauTaiKhoanForm" minlength="12" maxlength="128" autocomplete="new-password" required>
+            <div class="password-input-wrap">
+              <input type="password" id="matKhauTaiKhoanForm" minlength="12" maxlength="128" autocomplete="new-password" required>
+              <button type="button" class="password-toggle-btn" onclick="chuyenDoiHienMatKhau('matKhauTaiKhoanForm', this)" aria-label="Hiện mật khẩu" title="Hiện mật khẩu">👁️</button>
+            </div>
             <small id="goiYMatKhauTaiKhoan">Ít nhất 12 ký tự; khi sửa, để trống nếu không đổi.</small>
           </div>
           <div>
@@ -640,10 +647,25 @@
       </div>
     </div>
   </main>
+
+  <footer class="site-footer">
+    <div class="container site-footer-inner">
+      <div class="site-footer-brand">
+        <strong>Thầy Điền Tin Học</strong>
+        <span>Không gian làm việc của giáo viên — thaydientinhoc.id.vn</span>
+      </div>
+      <nav class="site-footer-links" aria-label="Liên kết chân trang">
+        <a href="index.html">Trang ôn tập</a>
+        <a href="lam-bai.html">Trang làm bài</a>
+      </nav>
+    </div>
+  </footer>
+
   <script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.4/dist/purify.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/katex@0.16.21/dist/katex.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/katex@0.16.21/dist/contrib/auto-render.min.js"></script>
-  <script src="app.js"></script>
+  <script src="common.js"></script>
+  <script src="admin.js"></script>
 </body>
 </html>

@@ -1,0 +1,467 @@
+function khoiTaoSauKhiTaiBaiHoc({ baiHocDiaPhuong, loiKhoDiaPhuong, fromCatch }) {
+  capNhatBoLocBaiHoc();
+  locBaiHocTheoChuDe();
+  chonBaiHocTuUrl();
+  const trangThai = document.getElementById("trangThaiBaiHoc");
+  if (!trangThai) return;
+  if (fromCatch) {
+    trangThai.textContent = loiKhoDiaPhuong
+      ? "Không tải được bài học chung hoặc kho bài cục bộ."
+      : `Không tải được bài học chung; đang hiển thị ${baiHocDiaPhuong.length} bài lưu trên trình duyệt này.`;
+    trangThai.classList.add("error");
+    return;
+  }
+  if (loiKhoDiaPhuong) {
+    trangThai.textContent = "Kho chung đã tải; kho bài cục bộ trên thiết bị này không đọc được.";
+    trangThai.classList.add("error");
+  } else if (baiHocDiaPhuong.length > 0 && !new URLSearchParams(window.location.search).has("bai")) {
+    trangThai.textContent = `Đang hiển thị dữ liệu chung. Có ${baiHocDiaPhuong.length} bài khác chỉ lưu trên thiết bị này và chưa được chia sẻ.`;
+    trangThai.classList.add("error");
+  }
+}
+
+function chonBaiHocTuUrl() {
+  const khoaBai = new URLSearchParams(window.location.search).get("bai");
+  const trangThai = document.getElementById("trangThaiBaiHoc");
+  if (!khoaBai) return;
+
+  const index = duLieuBaiHoc.findIndex((bai) => String(bai[0] || bai[1]) === khoaBai);
+  if (index < 0) {
+    if (trangThai) {
+      trangThai.textContent = "Không tìm thấy bài học. Hãy quay lại trang ôn tập và chọn lại bài.";
+      trangThai.classList.add("error");
+    }
+    return;
+  }
+
+  const selectBai = document.getElementById("chonBaiHoc");
+  if (!selectBai) return;
+  selectBai.value = String(index);
+  if (selectBai.value !== String(index)) {
+    if (trangThai) {
+      trangThai.textContent = "Không thể mở bài học đã chọn. Hãy quay lại trang ôn tập và chọn lại bài.";
+      trangThai.classList.add("error");
+    }
+    return;
+  }
+
+  hienThiBaiHoc();
+}
+
+function hienThiBaiHoc() {
+  const idx = document.getElementById("chonBaiHoc")?.value || "";
+  const noiDung = document.getElementById("noiDungBaiHoc");
+  if (!noiDung) return;
+  if (idx === "") {
+    noiDung.style.display = "none";
+    return;
+  }
+  const bai = duLieuBaiHoc[idx];
+  if (!bai) {
+    noiDung.style.display = "none";
+    return;
+  }
+
+  const moLuc = String(bai[16] || "").trim();
+  const dongLuc = String(bai[17] || "").trim();
+  const nowTime = Date.now();
+  const lichMsgEl = document.getElementById("trangThaiLichMo");
+  let thongBaoLich = "";
+  if (moLuc && Number.isFinite(Date.parse(moLuc)) && nowTime < Date.parse(moLuc)) {
+    thongBaoLich = `Bài học/đề kiểm tra sẽ mở vào lúc ${new Date(moLuc).toLocaleString("vi-VN")}.`;
+  } else if (dongLuc && Number.isFinite(Date.parse(dongLuc)) && nowTime > Date.parse(dongLuc)) {
+    thongBaoLich = `Bài học/đề kiểm tra đã đóng lúc ${new Date(dongLuc).toLocaleString("vi-VN")}.`;
+  }
+  if (lichMsgEl) {
+    lichMsgEl.hidden = !thongBaoLich;
+    lichMsgEl.textContent = thongBaoLich;
+  }
+
+  noiDung.style.display = "block";
+  document.getElementById("hienThiMonHocTag").textContent = bai[5] || "Chưa phân loại";
+  if (document.getElementById("hienThiLopHocTag")) {
+    document.getElementById("hienThiLopHocTag").textContent = bai[10] ? `Lớp ${bai[10]}` : "Chưa phân lớp";
+  }
+  document.getElementById("hienThiChuDeTag").innerText = bai[4] || "Tóm tắt bài học";
+  document.getElementById("hienThiTieuDe").innerText = bai[1] || "Bài học";
+  document.getElementById("hienThiGiaoVien").textContent = bai[6] ? `Giáo viên: ${bai[6]}` : "";
+  document.querySelectorAll(".student-lesson-card").forEach((card) => {
+    card.classList.toggle("is-active", card.dataset.lessonIndex === String(idx));
+  });
+  const thongTinBaiEl = document.getElementById("hienThiThongTinBai");
+  if (thongTinBaiEl) {
+    const info = layThongTinNganBaiHoc(bai);
+    thongTinBaiEl.innerHTML = [
+      `<span>📝 ${info.soCau} câu hỏi</span>`,
+      `<span>⏱️ ${info.thoiLuong > 0 ? `${info.thoiLuong} phút` : "Không giới hạn thời gian"}</span>`,
+      info.coTuLuan ? `<span>🤖 Có phần tự luận chấm AI</span>` : ""
+    ].filter(Boolean).join("");
+    thongTinBaiEl.hidden = false;
+  }
+  const summaryEl = document.getElementById("hienThiTomTat");
+  summaryEl.innerHTML = lamSachHTML(bai[2] || "");
+  renderMathTrong(summaryEl);
+  document.getElementById("btnLamBai").href = `lam-bai.html?bai=${encodeURIComponent(String(bai[0] || bai[1]))}`;
+}
+
+function capNhatBoLocBaiHoc() {
+  const selectLop = document.getElementById("chonLopHoc");
+  const selectMon = document.getElementById("chonMonHoc");
+  const selectChuDe = document.getElementById("chonChuDe");
+  const selectHocKy = document.getElementById("chonHocKy");
+  const lopDangChon = selectLop ? selectLop.value : "";
+  const monDangChon = selectMon ? selectMon.value : "";
+  const chuDeDangChon = selectChuDe ? selectChuDe.value : "";
+  const hocKyDangChon = selectHocKy ? selectHocKy.value : "";
+
+  const lopHoc = [...new Set(duLieuBaiHoc.map((row) => String(row[10] || "").trim()).filter(Boolean))]
+    .sort((a, b) => Number(a) - Number(b) || a.localeCompare(b, "vi", { numeric: true }));
+  const monHoc = [...new Set(duLieuBaiHoc.map((row) => (row[5] || "Chưa phân loại").trim()))];
+  const chuDe = [...new Set(duLieuBaiHoc.map((row) => (row[4] || "Chủ đề chung").trim()))];
+  const thuTuHocKy = ["Giữa kỳ 1", "Cuối kỳ 1", "Giữa kỳ 2", "Cuối kỳ 2"];
+  const hocKy = [...new Set(duLieuBaiHoc.map((row) => String(row[19] || "").trim()).filter(Boolean))]
+    .sort((a, b) => {
+      const ia = thuTuHocKy.indexOf(a);
+      const ib = thuTuHocKy.indexOf(b);
+      if (ia >= 0 && ib >= 0) return ia - ib;
+      if (ia >= 0) return -1;
+      if (ib >= 0) return 1;
+      return a.localeCompare(b, "vi");
+    });
+
+  [
+    {
+      select: selectLop,
+      placeholder: "-- Tất cả các lớp --",
+      values: lopHoc,
+      prev: lopDangChon,
+      labelFn: (v) => (/^\d+$/.test(v) ? `Lớp ${v}` : v)
+    },
+    { select: selectMon, placeholder: "-- Tất cả môn học --", values: monHoc, prev: monDangChon },
+    { select: selectChuDe, placeholder: "-- Tất cả chủ đề --", values: chuDe, prev: chuDeDangChon },
+    { select: selectHocKy, placeholder: "-- Tất cả học kỳ --", values: hocKy, prev: hocKyDangChon }
+  ].forEach(({ select, placeholder, values, prev, labelFn }) => {
+    if (!select) return;
+    select.innerHTML = "";
+    const optionTatCa = document.createElement("option");
+    optionTatCa.value = "";
+    optionTatCa.textContent = placeholder;
+    select.appendChild(optionTatCa);
+    values.forEach((value) => {
+      const option = document.createElement("option");
+      option.value = value;
+      option.textContent = labelFn ? labelFn(value) : value;
+      select.appendChild(option);
+    });
+    if (prev && values.includes(prev)) select.value = prev;
+  });
+
+  renderBoLocNhanhMonHoc(monHoc);
+}
+
+function renderBoLocNhanhMonHoc(monHocList) {
+  const container = document.getElementById("boLocNhanhMonHoc");
+  if (!container) return;
+  const monDangChon = document.getElementById("chonMonHoc")?.value || "";
+  const counts = new Map();
+  duLieuBaiHoc.forEach((row) => {
+    const mon = (row[5] || "Chưa phân loại").trim();
+    counts.set(mon, (counts.get(mon) || 0) + 1);
+  });
+  const buttons = [
+    `<button type="button" class="filter-chip${!monDangChon ? " is-active" : ""}" onclick="chonMonHocNhanh('')">Tất cả (${duLieuBaiHoc.length})</button>`
+  ].concat(
+    monHocList.map((mon) => (
+      `<button type="button" class="filter-chip${monDangChon === mon ? " is-active" : ""}" onclick="chonMonHocNhanh('${encodeURIComponent(mon)}')">${maHoaHTML(mon)} (${counts.get(mon) || 0})</button>`
+    ))
+  );
+  container.innerHTML = buttons.join("");
+}
+
+function chonMonHocNhanh(encodedMon) {
+  const mon = encodedMon ? decodeURIComponent(encodedMon) : "";
+  const selectMon = document.getElementById("chonMonHoc");
+  if (selectMon) selectMon.value = mon;
+  locBaiHocTheoChuDe();
+}
+
+function datLaiBoLocHocSinh() {
+  ["chonLopHoc", "chonMonHoc", "chonChuDe", "chonHocKy", "chonTrangThaiOnTap", "timKiemBaiHoc"].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.value = "";
+  });
+  locBaiHocTheoChuDe();
+}
+
+function locBaiHocTheoChuDe() {
+  const lopDangChon = document.getElementById("chonLopHoc")?.value || "";
+  const monDangChon = document.getElementById("chonMonHoc")?.value || "";
+  const chuDeDangChon = document.getElementById("chonChuDe")?.value || "";
+  const hocKyDangChon = document.getElementById("chonHocKy")?.value || "";
+  const trangThaiOnTap = document.getElementById("chonTrangThaiOnTap")?.value || "";
+  const selectBai = document.getElementById("chonBaiHoc");
+  if (!selectBai) return;
+
+  const tuKhoa = chuanHoaTimKiem(document.getElementById("timKiemBaiHoc")?.value);
+  const progressMap = docTienDoOnTap();
+  const baiDangChon = selectBai.value;
+  const baiPhuHop = [];
+  duLieuBaiHoc.forEach((row, index) => {
+    const chuDeCuaBai = (row[4] || "Chủ đề chung").trim();
+    const monHocCuaBai = (row[5] || "Chưa phân loại").trim();
+    const lopCuaBai = String(row[10] || "").trim();
+    const hocKyCuaBai = String(row[19] || "").trim();
+    const thongTin = chuanHoaTimKiem(`${row[1] || ""} ${chuDeCuaBai} ${monHocCuaBai} ${row[6] || ""} ${hocKyCuaBai} ${lopCuaBai ? `Lớp ${lopCuaBai}` : ""}`);
+    const idBai = String(row[0] || row[1] || "").trim();
+    const rec = progressMap[idBai];
+    const khopTrangThai = !trangThaiOnTap
+      || (trangThaiOnTap === "unattempted" && !rec)
+      || (trangThaiOnTap === "completed" && Boolean(rec))
+      || (trangThaiOnTap === "review" && Boolean(rec) && Number(rec.bestScore || 0) < 7);
+    if (
+      (!lopDangChon || lopCuaBai === lopDangChon)
+      && (!monDangChon || monHocCuaBai === monDangChon)
+      && (!chuDeDangChon || chuDeCuaBai === chuDeDangChon)
+      && (!hocKyDangChon || hocKyCuaBai === hocKyDangChon)
+      && khopTrangThai
+      && thongTin.includes(tuKhoa)
+    ) {
+      baiPhuHop.push({ row, index, rec });
+    }
+  });
+
+  selectBai.innerHTML = "";
+  const chonBai = document.createElement("option");
+  chonBai.value = "";
+  chonBai.textContent = "-- Chọn bài học --";
+  selectBai.appendChild(chonBai);
+  baiPhuHop.forEach(({ row, index }) => {
+    const option = document.createElement("option");
+    option.value = String(index);
+    option.textContent = row[1] || "Bài học chưa có tiêu đề";
+    selectBai.appendChild(option);
+  });
+
+  const giuBaiDangChon = baiPhuHop.some(({ index }) => String(index) === baiDangChon);
+  if (giuBaiDangChon) selectBai.value = baiDangChon;
+
+  const coBoLoc = Boolean(lopDangChon || monDangChon || chuDeDangChon || hocKyDangChon || trangThaiOnTap || tuKhoa);
+  const btnXoaLoc = document.getElementById("btnXoaLocHocSinh");
+  if (btnXoaLoc) btnXoaLoc.hidden = !coBoLoc;
+
+  const monList = [...new Set(duLieuBaiHoc.map((row) => (row[5] || "Chưa phân loại").trim()))];
+  renderBoLocNhanhMonHoc(monList);
+
+  const trangThai = document.getElementById("trangThaiBaiHoc");
+  if (trangThai) {
+    trangThai.classList.remove("error");
+    trangThai.textContent = baiPhuHop.length === 0
+      ? duLieuBaiHoc.length === 0 ? "Kho dùng chung hiện chưa có bài học." : "Không tìm thấy bài học phù hợp."
+      : `Tìm thấy ${baiPhuHop.length} bài học${coBoLoc ? ` (trên tổng ${duLieuBaiHoc.length} bài)` : ""}.`;
+  }
+
+  renderDanhSachTheBaiHoc(baiPhuHop, giuBaiDangChon ? baiDangChon : "");
+
+  const noiDung = document.getElementById("noiDungBaiHoc");
+  if (noiDung && !giuBaiDangChon) noiDung.style.display = "none";
+  capNhatTienDoOnTapUI(baiPhuHop.map((item) => item.row));
+}
+
+function renderDanhSachTheBaiHoc(baiPhuHop, activeIndex) {
+  const grid = document.getElementById("danhSachTheBaiHoc");
+  if (!grid) return;
+
+  if (baiPhuHop.length === 0) {
+    grid.innerHTML = `<div class="student-empty-state">🔍 Không có bài học nào khớp với điều kiện tìm kiếm. Hãy thử xóa bộ lọc hoặc đổi từ khóa khác.</div>`;
+    return;
+  }
+
+  const nowTime = Date.now();
+  grid.innerHTML = baiPhuHop.map(({ row, index, rec }) => {
+    const info = layThongTinNganBaiHoc(row);
+    const idBai = encodeURIComponent(String(row[0] || row[1]));
+    const isActive = String(index) === String(activeIndex);
+    const sapMo = info.moLuc && Number.isFinite(Date.parse(info.moLuc)) && nowTime < Date.parse(info.moLuc);
+    const daDong = info.dongLuc && Number.isFinite(Date.parse(info.dongLuc)) && nowTime > Date.parse(info.dongLuc);
+    const statusPill = rec
+      ? `<span class="student-progress-pill is-done">✅ Đã làm (${Number(rec.bestScore || 0).toFixed(1)}đ)</span>`
+      : `<span class="student-progress-pill is-new">🆕 Chưa làm</span>`;
+    const schedulePill = sapMo
+      ? `<span class="student-lock-pill">⏰ Sắp mở</span>`
+      : daDong
+        ? `<span class="student-lock-pill is-closed">🔒 Đã đóng</span>`
+        : info.coMa
+          ? `<span class="student-lock-pill">🔑 Có mã</span>`
+          : "";
+    return `
+      <article class="student-lesson-card${isActive ? " is-active" : ""}" data-lesson-index="${index}">
+        <div class="student-lesson-card-top">
+          <div class="student-lesson-badges">
+            <span class="grade-tag">${row[10] ? `Lớp ${maHoaHTML(row[10])}` : "Chưa phân lớp"}</span>
+            <span class="subject-tag">${maHoaHTML(row[5] || "Chưa phân loại")}</span>
+            ${row[19] ? `<span class="lesson-tag">${maHoaHTML(row[19])}</span>` : ""}
+          </div>
+          ${statusPill}
+        </div>
+        <h3 class="student-lesson-title">${maHoaHTML(row[1] || "Bài học chưa có tiêu đề")}</h3>
+        <p class="student-lesson-topic">${maHoaHTML(row[4] || "Chủ đề chung")}${row[6] ? ` · GV: ${maHoaHTML(row[6])}` : ""}</p>
+        <div class="student-lesson-meta">
+          <span>📝 ${info.soCau} câu hỏi</span>
+          <span>⏱️ ${info.thoiLuong > 0 ? `${info.thoiLuong} phút` : "Tự do"}</span>
+          ${info.coTuLuan ? `<span>🤖 Chấm tự luận AI</span>` : ""}
+          ${schedulePill}
+        </div>
+        <div class="student-lesson-actions">
+          <button type="button" class="btn-secondary btn-sm" onclick="chonVaXemBaiHoc(${index})">📖 Xem tóm tắt</button>
+          <a class="btn-primary btn-sm button-link" href="lam-bai.html?bai=${idBai}">✏️ Làm bài ngay</a>
+        </div>
+      </article>
+    `;
+  }).join("");
+}
+
+function chonVaXemBaiHoc(index) {
+  const selectBai = document.getElementById("chonBaiHoc");
+  if (!selectBai) return;
+  selectBai.value = String(index);
+  hienThiBaiHoc();
+  const noiDung = document.getElementById("noiDungBaiHoc");
+  if (noiDung && noiDung.style.display !== "none") {
+    noiDung.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+}
+
+function moModalCauLamSai() {
+  const modal = document.getElementById("modalOnCauSai");
+  const container = document.getElementById("noiDungOnCauSai");
+  if (!modal || !container) return;
+  const list = docDanhSachCauLamSai();
+  const nhan = ["A", "B", "C", "D"];
+  if (list.length === 0) {
+    container.innerHTML = "<p>Bạn chưa có câu làm sai nào được lưu.</p>";
+  } else {
+    container.innerHTML = `
+      <div class="btn-group" style="margin-bottom:12px;">
+        <button type="button" class="btn-delete btn-sm" onclick="xoaTatCaCauLamSai()">Xóa toàn bộ sổ tay</button>
+      </div>
+      ${list.map((item, i) => `
+        <div class="preview-card">
+          <div class="hint-text">${maHoaHTML(item.bai || "")}</div>
+          <div><strong>Câu ${i + 1}:</strong> ${lamSachHTML(item.q)}</div>
+          <div><strong>Đáp án đúng:</strong> ${nhan[item.ans]}. ${lamSachHTML(item.opts[item.ans] || "")}</div>
+          ${item.explanation ? `<div class="question-explanation"><strong>Giải thích:</strong> ${lamSachHTML(item.explanation)}</div>` : ""}
+        </div>
+      `).join("")}
+    `;
+  }
+  modal.hidden = false;
+  renderMathTrong(container);
+}
+
+function xoaTatCaCauLamSai() {
+  try { localStorage.removeItem(KHOA_CAU_LAM_SAI); } catch (_) {}
+  capNhatNutCauLamSai();
+  dongModal("modalOnCauSai");
+}
+
+
+function capNhatTienDoOnTapUI(danhSachLoc) {
+  const panel = document.getElementById("khungTienDoOnTap");
+  if (!panel) return;
+  if (!Array.isArray(danhSachLoc) || danhSachLoc.length === 0) {
+    panel.hidden = true;
+    return;
+  }
+  const map = docTienDoOnTap();
+  let daLam = 0;
+  let tongDiem = 0;
+  const canOnLai = [];
+  danhSachLoc.forEach((row) => {
+    const id = String(row[0] || row[1] || "").trim();
+    const rec = map[id];
+    if (rec) {
+      daLam += 1;
+      tongDiem += Number(rec.bestScore || 0);
+      if (Number(rec.bestScore || 0) < 7) canOnLai.push(rec.title || row[1]);
+    }
+  });
+  const tb = daLam > 0 ? (tongDiem / daLam).toFixed(2) : "—";
+  panel.innerHTML = `
+    <div class="checklist-summary">
+      <strong>Tiến độ ôn tập:</strong> Đã hoàn thành <strong>${daLam}/${danhSachLoc.length}</strong> bài · Điểm TB cao nhất: <strong>${tb}</strong>
+      ${canOnLai.length ? `<div class="hint-text">Gợi ý ôn lại (dưới 7.0 điểm): ${maHoaHTML(canOnLai.slice(0, 4).join(", "))}</div>` : ""}
+    </div>
+  `;
+  panel.hidden = false;
+}
+
+function moDeCuongTongHop() {
+  const modal = document.getElementById("modalDeCuong");
+  const container = document.getElementById("noiDungDeCuong");
+  if (!modal || !container) return;
+
+  const lopDangChon = document.getElementById("chonLopHoc")?.value || "";
+  const monDangChon = document.getElementById("chonMonHoc")?.value || "";
+  const hocKyDangChon = document.getElementById("chonHocKy")?.value || "";
+  const matched = duLieuBaiHoc.filter((row) => (
+    (!lopDangChon || String(row[10] || "").trim() === lopDangChon)
+    && (!monDangChon || (row[5] || "Chưa phân loại").trim() === monDangChon)
+    && (!hocKyDangChon || String(row[19] || "").trim() === hocKyDangChon)
+  ));
+
+  if (matched.length === 0) {
+    container.innerHTML = "<p>Không có bài học nào khớp bộ lọc hiện tại để ghép đề cương.</p>";
+  } else {
+    container.innerHTML = `
+      <div class="study-guide-header">
+        <h3>Đề cương ôn tập${hocKyDangChon ? ` — ${maHoaHTML(hocKyDangChon)}` : ""}</h3>
+        <p class="hint-text">${monDangChon ? `Môn: ${maHoaHTML(monDangChon)} · ` : ""}${lopDangChon ? `Lớp ${maHoaHTML(lopDangChon)} · ` : ""}Tổng hợp ${matched.length} bài học</p>
+      </div>
+      ${matched.map((row, i) => `
+        <article class="study-guide-item">
+          <h4>${i + 1}. ${maHoaHTML(row[1] || "Bài học")}</h4>
+          <p class="hint-text">${maHoaHTML(row[4] || "")}</p>
+          <div class="summary-content">${row[2] ? lamSachHTML(row[2]) : "<em>Chưa có nội dung tóm tắt.</em>"}</div>
+        </article>
+      `).join("")}
+    `;
+  }
+  modal.hidden = false;
+  renderMathTrong(container);
+}
+
+function moPhieuTongKet() {
+  const modal = document.getElementById("modalPhieuTongKet");
+  const container = document.getElementById("noiDungPhieuTongKet");
+  if (!modal || !container) return;
+  const map = docTienDoOnTap();
+  const list = Object.values(map);
+  if (list.length === 0) {
+    container.innerHTML = "<p>Bạn chưa hoàn thành bài luyện tập nào trên thiết bị này.</p>";
+  } else {
+    const tb = (list.reduce((s, r) => s + Number(r.bestScore || 0), 0) / list.length).toFixed(2);
+    container.innerHTML = `
+      <div class="study-guide-header">
+        <h3>Phiếu tổng kết ôn tập cá nhân</h3>
+        <p class="hint-text">Ngày xuất: ${new Date().toLocaleString("vi-VN")} · Số bài đã ôn: <strong>${list.length}</strong> · Điểm trung bình: <strong>${tb}</strong></p>
+      </div>
+      <div class="results-table-wrap">
+        <table class="results-table">
+          <thead><tr><th>Bài học</th><th>Môn</th><th>Học kỳ</th><th>Số lượt</th><th>Điểm cao nhất</th></tr></thead>
+          <tbody>
+            ${list.map((r) => `
+              <tr>
+                <td>${maHoaHTML(r.title)}</td>
+                <td>${maHoaHTML(r.subject || "")}</td>
+                <td>${maHoaHTML(r.hocKy || "—")}</td>
+                <td>${r.attempts}</td>
+                <td><strong>${Number(r.bestScore || 0).toFixed(2)}</strong></td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      </div>
+    `;
+  }
+  modal.hidden = false;
+}

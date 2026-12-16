@@ -1549,6 +1549,11 @@ function deleteResultRows(items) {
   return sortedDescending.length;
 }
 
+function capQuyenKetNoiAI() {
+  const res = UrlFetchApp.fetch("https://www.google.com/generate_204", { muteHttpExceptions: true });
+  Logger.log(`External request OK: HTTP ${res.getResponseCode()}`);
+}
+
 function jsonOutput(value) {
   return ContentService
     .createTextOutput(JSON.stringify(value))
