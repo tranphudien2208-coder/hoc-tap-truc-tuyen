@@ -11,6 +11,9 @@ const DEFAULT_DAILY_GRADE_LIMIT = 100;
 function doPost(e) {
   try {
     const request = JSON.parse(e && e.postData && e.postData.contents ? e.postData.contents : "{}");
+    if (request.action === "tts") {
+      return jsonOutput(synthesizeSpeechFallback(request));
+    }
     if (request.action === "explainQuestion") {
       const properties = PropertiesService.getScriptProperties();
       const apiKey = properties.getProperty("GEMINI_API_KEY");
@@ -704,4 +707,73 @@ function explainQuestionWithGemini(request, apiKey, model) {
     .trim();
   if (!text) throw new Error("AI chưa trả về lời giải thích");
   return text;
+}
+
+function splitTtsTextChunks(text, maxLen) {
+  const clean = String(text || "").replace(/\s+/g, " ").trim();
+  if (!clean) return [];
+  if (clean.length <= maxLen) return [clean];
+  const sentences = clean.match(/[^.!?;:]+[.!?;:]*/g) || [clean];
+  const chunks = [];
+  let current = "";
+  sentences.forEach((part) => {
+    const t = part.trim();
+    if (!t) return;
+    if (t.length > maxLen) {
+      if (current) {
+        chunks.push(current);
+        current = "";
+      }
+      t.split(/\s+/).forEach((word) => {
+        if (!current) current = word;
+        else if (current.length + 1 + word.length <= maxLen) current += ` ${word}`;
+        else {
+          chunks.push(current);
+          current = word;
+        }
+      });
+      return;
+    }
+    if (!current) current = t;
+    else if (current.length + 1 + t.length <= maxLen) current += ` ${t}`;
+    else {
+      chunks.push(current);
+      current = t;
+    }
+  });
+  if (current) chunks.push(current);
+  return chunks;
+}
+
+function synthesizeSpeechFallback(request) {
+  const rawText = String(request.text || "").replace(/\s+/g, " ").trim().slice(0, 1500);
+  if (!rawText) throw new Error("Thiếu nội dung cần đọc");
+  const tl = String(request.lang || "vi").toLowerCase().indexOf("en") === 0 ? "en" : "vi";
+  const chunks = splitTtsTextChunks(rawText, 180).slice(0, 10);
+  if (chunks.length === 0) throw new Error("Không có nội dung hợp lệ để đọc");
+
+  const requests = chunks.map((chunk) => ({
+    url: `https://translate.googleapis.com/translate_tts?ie=UTF-8&client=gtx&tl=${encodeURIComponent(tl)}&q=${encodeURIComponent(chunk)}`,
+    method: "get",
+    headers: { "User-Agent": "Mozilla/5.0" },
+    muteHttpExceptions: true
+  }));
+
+  const responses = UrlFetchApp.fetchAll(requests);
+  const audioChunks = responses.map((res) => {
+    if (res.getResponseCode() < 200 || res.getResponseCode() >= 300) {
+      throw new Error(`Không tạo được âm thanh đọc (HTTP ${res.getResponseCode()})`);
+    }
+    const bytes = res.getContent();
+    if (!bytes || bytes.length === 0) {
+      throw new Error("Dịch vụ đọc giọng nói trả về dữ liệu trống");
+    }
+    return Utilities.base64Encode(bytes);
+  });
+
+  return {
+    success: true,
+    mimeType: "audio/mpeg",
+    audioChunks
+  };
 }

@@ -4410,6 +4410,10 @@ let nutDocDangHoatDong = null;
 let phienDocVanBanId = 0;
 let ttsUtteranceHienTai = null;
 let danhSachGiongDoc = [];
+let ttsAudioElement = null;
+let ttsWatchdogTimer = null;
+const ttsAudioCache = new Map();
+const SILENT_WAV_DATA_URI = "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA";
 
 function taiDanhSachGiongDoc() {
   if (!("speechSynthesis" in window) || typeof window.speechSynthesis.getVoices !== "function") return [];
@@ -4444,11 +4448,28 @@ function khoiPhucNutDocVanBan(btn) {
   }
 }
 
+function datTrangThaiNutDoc(btn, state) {
+  if (!btn) return;
+  if (!btn.dataset.originalLabel) btn.dataset.originalLabel = btn.textContent.trim();
+  if (btn.dataset.originalTitle === undefined) btn.dataset.originalTitle = btn.title || "";
+  const isCompact = btn.dataset.originalLabel === "🔊";
+  btn.dataset.speaking = "1";
+  btn.classList.add("is-speaking");
+  if (state === "loading") {
+    btn.textContent = isCompact ? "⏳" : "⏳ Đang tải giọng...";
+    btn.title = "Đang tải giọng đọc";
+  } else {
+    btn.textContent = isCompact ? "⏹️" : "⏹️ Dừng đọc";
+    btn.title = "Dừng đọc";
+  }
+  nutDocDangHoatDong = btn;
+}
+
 function layVanBanDeDoc(el) {
   const clone = el.cloneNode(true);
   clone.querySelectorAll(".btn-tts-inline, .katex-mathml, script, style").forEach((node) => node.remove());
   return (clone.innerText || clone.textContent || "")
-    .replace(/[🔊⏹️]/g, "")
+    .replace(/[🔊⏹️⏳]/g, "")
     .replace(/\s+/g, " ")
     .trim();
 }
@@ -4519,28 +4540,118 @@ function thongBaoLoiDocVanBan(noiDung) {
   }
 }
 
-function docVanBanTrong(elementId, btn) {
-  if (!("speechSynthesis" in window) || typeof window.SpeechSynthesisUtterance !== "function") {
-    const isInApp = /FBAN|FBAV|Zalo|Line|Instagram|Messenger/i.test(navigator.userAgent || "");
-    alert(isInApp
-      ? "Trình duyệt trong ứng dụng (Zalo/Facebook) không hỗ trợ đọc giọng nói. Hãy bấm menu ⋯ và chọn Mở bằng Chrome hoặc Safari."
-      : "Trình duyệt hiện tại không hỗ trợ đọc giọng nói.");
+function moKhoaAudioTrenDienThoai() {
+  if (typeof Audio !== "function") return;
+  if (!ttsAudioElement) {
+    ttsAudioElement = new Audio();
+  }
+  try {
+    ttsAudioElement.src = SILENT_WAV_DATA_URI;
+    const p = ttsAudioElement.play();
+    if (p && typeof p.catch === "function") p.catch(() => {});
+  } catch (_) {}
+}
+
+function dungAudioTTS() {
+  if (ttsWatchdogTimer) {
+    clearTimeout(ttsWatchdogTimer);
+    ttsWatchdogTimer = null;
+  }
+  if (ttsAudioElement) {
+    try {
+      ttsAudioElement.onended = null;
+      ttsAudioElement.onerror = null;
+      ttsAudioElement.pause();
+      ttsAudioElement.removeAttribute("src");
+    } catch (_) {}
+  }
+}
+
+async function phatAudioTTSDuPhong(text, targetLang, btn, sessionId) {
+  if (!ESSAY_API_URL) {
+    khoiPhucNutDocVanBan(btn);
+    thongBaoLoiDocVanBan("Thiết bị chưa có giọng đọc tiếng Việt và chưa cấu hình máy chủ phát âm thanh.");
     return;
   }
+  const cacheKey = `${targetLang}:${text.slice(0, 1500)}`;
+  let payload = ttsAudioCache.get(cacheKey);
+  if (!payload) {
+    datTrangThaiNutDoc(btn, "loading");
+    try {
+      const response = await fetch(ESSAY_API_URL, {
+        method: "POST",
+        body: JSON.stringify({
+          action: "tts",
+          text: text.slice(0, 1500),
+          lang: targetLang
+        })
+      });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const data = await response.json();
+      if (!data || !data.success || !Array.isArray(data.audioChunks) || data.audioChunks.length === 0) {
+        throw new Error((data && data.error) || "Không tạo được âm thanh đọc.");
+      }
+      payload = { mimeType: data.mimeType || "audio/mpeg", chunks: data.audioChunks };
+      ttsAudioCache.set(cacheKey, payload);
+    } catch (error) {
+      if (sessionId !== phienDocVanBanId) return;
+      khoiPhucNutDocVanBan(btn);
+      const msg = /Hành động không hợp lệ/i.test(error.message || "")
+        ? "Apps Script chấm tự luận chưa cập nhật chức năng đọc giọng nói (tts). Hãy dán essay_backend.gs mới và Deploy New version."
+        : `Không phát được giọng nói trên điện thoại: ${error.message}`;
+      thongBaoLoiDocVanBan(msg);
+      return;
+    }
+  }
 
+  if (sessionId !== phienDocVanBanId) return;
+  datTrangThaiNutDoc(btn, "speaking");
+  if (!ttsAudioElement) ttsAudioElement = new Audio();
+
+  const playChunk = (idx) => {
+    if (sessionId !== phienDocVanBanId) return;
+    if (idx >= payload.chunks.length) {
+      khoiPhucNutDocVanBan(btn);
+      return;
+    }
+    ttsAudioElement.onended = () => {
+      if (sessionId !== phienDocVanBanId) return;
+      playChunk(idx + 1);
+    };
+    ttsAudioElement.onerror = () => {
+      if (sessionId !== phienDocVanBanId) return;
+      khoiPhucNutDocVanBan(btn);
+      thongBaoLoiDocVanBan("Không thể phát tệp âm thanh trên trình duyệt này (kiểm tra âm lượng / chế độ im lặng).");
+    };
+    ttsAudioElement.src = `data:${payload.mimeType};base64,${payload.chunks[idx]}`;
+    const playPromise = ttsAudioElement.play();
+    if (playPromise && typeof playPromise.catch === "function") {
+      playPromise.catch(() => {
+        if (sessionId !== phienDocVanBanId) return;
+        khoiPhucNutDocVanBan(btn);
+        thongBaoLoiDocVanBan("Trình duyệt chặn tự phát âm thanh; hãy bấm lại nút nghe.");
+      });
+    }
+  };
+  playChunk(0);
+}
+
+function docVanBanTrong(elementId, btn) {
   const dangDocChinhNutNay = Boolean(btn && btn.dataset.speaking === "1");
+  const coHoTroSpeech = Boolean("speechSynthesis" in window && typeof window.SpeechSynthesisUtterance === "function");
   const canHuyTruoc = Boolean(
-    window.speechSynthesis.speaking
-    || window.speechSynthesis.pending
+    (coHoTroSpeech && (window.speechSynthesis.speaking || window.speechSynthesis.pending))
+    || ttsAudioElement
     || nutDocDangHoatDong
   );
 
   phienDocVanBanId += 1;
   const sessionId = phienDocVanBanId;
   ttsUtteranceHienTai = null;
+  dungAudioTTS();
 
   if (canHuyTruoc) {
-    window.speechSynthesis.cancel();
+    if (coHoTroSpeech) window.speechSynthesis.cancel();
     khoiPhucNutDocVanBan(nutDocDangHoatDong);
     if (dangDocChinhNutNay) {
       khoiPhucNutDocVanBan(btn);
@@ -4553,26 +4664,53 @@ function docVanBanTrong(elementId, btn) {
   const text = layVanBanDeDoc(el);
   if (!text) return;
 
+  const mon = (document.getElementById("hienThiMonHocTag")?.textContent || "").toLowerCase();
+  const targetLang = mon.includes("anh") || mon.includes("english") ? "en-US" : "vi-VN";
+  const matchedVoice = coHoTroSpeech ? chonGiongDocPhuHop(targetLang) : null;
+  const laThietBiDiDong = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || "");
+
+  if (ESSAY_API_URL) {
+    moKhoaAudioTrenDienThoai();
+  }
+
+  if (!coHoTroSpeech || (laThietBiDiDong && ESSAY_API_URL)) {
+    if (ESSAY_API_URL) {
+      phatAudioTTSDuPhong(text, targetLang, btn, sessionId);
+    } else {
+      alert("Trình duyệt trên điện thoại chưa hỗ trợ giọng đọc tiếng Việt.");
+    }
+    return;
+  }
+
   const chunks = tachDoanDocVanBan(text, 180);
   if (chunks.length === 0) return;
 
-  const mon = (document.getElementById("hienThiMonHocTag")?.textContent || "").toLowerCase();
-  const targetLang = mon.includes("anh") || mon.includes("english") ? "en-US" : "vi-VN";
-  const matchedVoice = chonGiongDocPhuHop(targetLang);
+  datTrangThaiNutDoc(btn, "speaking");
+  let daBatDauDoc = false;
 
-  if (btn) {
-    if (!btn.dataset.originalLabel) btn.dataset.originalLabel = btn.textContent.trim();
-    if (btn.dataset.originalTitle === undefined) btn.dataset.originalTitle = btn.title || "";
-    btn.dataset.speaking = "1";
-    btn.classList.add("is-speaking");
-    btn.textContent = btn.dataset.originalLabel === "🔊" ? "⏹️" : "⏹️ Dừng đọc";
-    btn.title = "Dừng đọc";
-    nutDocDangHoatDong = btn;
-  }
+  const chuyenSangDuPhongNeuThatBai = () => {
+    if (sessionId !== phienDocVanBanId) return;
+    if (ttsWatchdogTimer) {
+      clearTimeout(ttsWatchdogTimer);
+      ttsWatchdogTimer = null;
+    }
+    window.speechSynthesis.cancel();
+    ttsUtteranceHienTai = null;
+    if (ESSAY_API_URL) {
+      phatAudioTTSDuPhong(text, targetLang, btn, sessionId);
+    } else {
+      khoiPhucNutDocVanBan(btn);
+      thongBaoLoiDocVanBan("Điện thoại chưa có gói giọng đọc tiếng Việt hoặc trình duyệt không hỗ trợ phát tiếng.");
+    }
+  };
 
   const docDoanTiepTheo = (chunkIndex) => {
     if (sessionId !== phienDocVanBanId) return;
     if (chunkIndex >= chunks.length) {
+      if (ttsWatchdogTimer) {
+        clearTimeout(ttsWatchdogTimer);
+        ttsWatchdogTimer = null;
+      }
       ttsUtteranceHienTai = null;
       khoiPhucNutDocVanBan(btn);
       return;
@@ -4585,6 +4723,14 @@ function docVanBanTrong(elementId, btn) {
     utter.pitch = 1;
     ttsUtteranceHienTai = utter;
 
+    utter.onstart = () => {
+      if (sessionId !== phienDocVanBanId) return;
+      daBatDauDoc = true;
+      if (ttsWatchdogTimer) {
+        clearTimeout(ttsWatchdogTimer);
+        ttsWatchdogTimer = null;
+      }
+    };
     utter.onend = () => {
       if (sessionId !== phienDocVanBanId) return;
       docDoanTiepTheo(chunkIndex + 1);
@@ -4592,29 +4738,34 @@ function docVanBanTrong(elementId, btn) {
     utter.onerror = (ev) => {
       if (sessionId !== phienDocVanBanId) return;
       const errCode = ev && ev.error ? String(ev.error) : "";
+      if (errCode && ["canceled", "interrupted"].includes(errCode)) {
+        return;
+      }
+      if (!daBatDauDoc && ESSAY_API_URL) {
+        chuyenSangDuPhongNeuThatBai();
+        return;
+      }
       ttsUtteranceHienTai = null;
       khoiPhucNutDocVanBan(btn);
-      if (errCode && !["canceled", "interrupted"].includes(errCode)) {
-        const isInApp = /FBAN|FBAV|Zalo|Line|Instagram|Messenger/i.test(navigator.userAgent || "");
-        if (isInApp) {
-          thongBaoLoiDocVanBan("Trình duyệt trong Zalo/Facebook chặn phát giọng nói. Hãy mở trang bằng Chrome hoặc Safari.");
-        } else if (errCode === "language-unavailable" || errCode === "voice-unavailable") {
-          thongBaoLoiDocVanBan("Điện thoại chưa cài gói giọng đọc tiếng Việt trong Cài đặt TTS (Chuyển văn bản thành giọng nói).");
-        } else {
-          thongBaoLoiDocVanBan("Không phát được giọng đọc trên trình duyệt này (kiểm tra chế độ im lặng hoặc mở bằng Chrome/Safari).");
-        }
-      }
+      thongBaoLoiDocVanBan("Không phát được giọng đọc trên trình duyệt này.");
     };
+
+    if (chunkIndex === 0 && !daBatDauDoc) {
+      if (ttsWatchdogTimer) clearTimeout(ttsWatchdogTimer);
+      ttsWatchdogTimer = setTimeout(() => {
+        if (sessionId === phienDocVanBanId && !daBatDauDoc) {
+          chuyenSangDuPhongNeuThatBai();
+        }
+      }, 1400);
+    }
 
     try {
       if (window.speechSynthesis.paused) {
         window.speechSynthesis.resume();
       }
       window.speechSynthesis.speak(utter);
-    } catch (err) {
-      ttsUtteranceHienTai = null;
-      khoiPhucNutDocVanBan(btn);
-      thongBaoLoiDocVanBan("Không thể khởi động giọng đọc trên thiết bị này.");
+    } catch (_) {
+      chuyenSangDuPhongNeuThatBai();
     }
   };
 
