@@ -693,6 +693,48 @@ body.dark-mode .lesson-tag {
   color: #d8b4fe;
 }
 
+.lesson-status-tag,
+.question-count-tag {
+  display: inline-flex;
+  align-items: center;
+  margin: 0 6px 8px 0;
+  padding: 4px 12px;
+  border-radius: var(--radius-full);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.lesson-status-tag.is-published {
+  background: #ecfdf5;
+  color: #047857;
+  border: 1px solid #a7f3d0;
+}
+
+.lesson-status-tag.is-hidden {
+  background: #fef3c7;
+  color: #b45309;
+  border: 1px solid #fcd34d;
+}
+
+.question-count-tag {
+  background: var(--bg-surface-muted);
+  color: var(--text-primary);
+  border: 1px solid var(--border-color);
+}
+
+body.dark-mode .lesson-status-tag.is-published {
+  background: rgba(16, 185, 129, 0.18);
+  color: #6ee7b7;
+  border-color: rgba(16, 185, 129, 0.35);
+}
+
+body.dark-mode .lesson-status-tag.is-hidden {
+  background: rgba(245, 158, 11, 0.2);
+  color: #fcd34d;
+  border-color: rgba(245, 158, 11, 0.4);
+}
+
 .lesson-header h2 {
   margin: 4px 0 6px 0;
   font-size: 22px;
@@ -1353,14 +1395,55 @@ body.dark-mode .lesson-tag {
   gap: 14px;
 }
 
+.admin-lesson-row.is-hidden-lesson {
+  border-style: dashed;
+  opacity: 0.92;
+}
+
 .admin-lesson-details {
   min-width: 0;
+}
+
+.admin-lesson-title {
+  display: block;
+  margin-bottom: 4px;
 }
 
 .admin-question-count {
   color: var(--text-muted);
   font-size: 13px;
   font-weight: 600;
+}
+
+.question-list-summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  margin-bottom: 12px;
+  background: var(--brand-soft);
+  border: 1px solid var(--brand-soft-border);
+  border-radius: var(--radius-md);
+  color: var(--brand-primary);
+  font-size: 14px;
+}
+
+.btn-toggle-visibility {
+  padding: 6px 12px;
+}
+
+.btn-toggle-visibility.is-hidden-lesson {
+  background: var(--success-soft, #ecfdf5);
+  color: #047857;
+  border-color: #6ee7b7;
+}
+
+body.dark-mode .btn-toggle-visibility.is-hidden-lesson {
+  background: rgba(16, 185, 129, 0.16);
+  color: #6ee7b7;
+  border-color: rgba(16, 185, 129, 0.4);
 }
 
 .preview-actions {
