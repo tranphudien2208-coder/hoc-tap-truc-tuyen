@@ -22,7 +22,9 @@ const LESSON_HEADERS = [
   "ThoiGianDong",
   "GioiHanLuotNop",
   "HocKy",
-  "ChiKiemTra"
+  "ChiKiemTra",
+  "MetaJSON",
+  "TaiLieuJSON"
 ];
 const TEACHER_ACCOUNT_HEADERS = [
   "TenDangNhap",
@@ -1037,6 +1039,7 @@ function getStudentLessonRows() {
   if (rows.length <= 1) return rows;
   const header = rows[0].slice();
   header[21] = "MetaJSON";
+  header[22] = "TaiLieuJSON";
   const result = [header];
   for (let i = 1; i < rows.length; i += 1) {
     const row = rows[i];
@@ -1207,6 +1210,21 @@ function saveLesson(request, user) {
   const gioiHanLuotNop = Math.max(0, Math.min(100, Number.isInteger(Number(lesson.gioiHanLuotNop)) ? Number(lesson.gioiHanLuotNop) : 0));
   const hocKy = String(lesson.hocKy || "").trim().slice(0, 40);
   const chiKiemTra = lesson.chiKiemTra === true;
+  const rawTaiLieu = lesson.taiLieu && typeof lesson.taiLieu === "object" ? lesson.taiLieu : {};
+  const videoUrl = String(rawTaiLieu.videoUrl || "").trim().slice(0, 500);
+  const safeVideoUrl = /^https:\/\//i.test(videoUrl) ? videoUrl : "";
+  const materials = Array.isArray(rawTaiLieu.materials)
+    ? rawTaiLieu.materials
+        .filter((m) => m && typeof m.url === "string" && /^https:\/\//i.test(m.url.trim()))
+        .slice(0, 12)
+        .map((m) => ({
+          title: String(m.title || "Tài liệu PDF").trim().slice(0, 120) || "Tài liệu PDF",
+          url: String(m.url || "").trim().slice(0, 500)
+        }))
+    : [];
+  const taiLieuJSON = safeVideoUrl || materials.length > 0
+    ? JSON.stringify({ videoUrl: safeVideoUrl, materials })
+    : "";
   const now = new Date();
   const values = [
     String(lesson.id),
@@ -1229,7 +1247,9 @@ function saveLesson(request, user) {
     thoiGianDong,
     gioiHanLuotNop,
     hocKy,
-    chiKiemTra
+    chiKiemTra,
+    "",
+    taiLieuJSON
   ];
 
   if (targetRow > 0) {

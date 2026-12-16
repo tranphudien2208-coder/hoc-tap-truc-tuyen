@@ -180,6 +180,7 @@ function layTatCaBaiHocDiaPhuong() {
       bai.hocKy || "",
       bai.chiKiemTra === true,
       "",
+      bai.taiLieu ? JSON.stringify(bai.taiLieu) : "",
       bai.ngayTao || ""
     ])
   ));
@@ -202,10 +203,100 @@ function laDeKiemTraKhoaCheDo(baiHoc) {
     const meta = baiHoc[21] ? JSON.parse(baiHoc[21]) : null;
     if (meta && meta.examLocked === true) return true;
   } catch (_) {}
-  const thoiLuong = Number(baiHoc[10] || 0);
+  const thoiLuong = Number(baiHoc[11] || 0);
   const coPin = Boolean(String(baiHoc[15] || "").trim());
   const gioiHanLuot = Number(baiHoc[18] || 0);
   return thoiLuong > 0 || coPin || gioiHanLuot > 0;
+}
+
+function docTaiLieuBaiHoc(row) {
+  const empty = { videoUrl: "", materials: [] };
+  if (!row || !row[22]) return empty;
+  try {
+    const data = typeof row[22] === "string" ? JSON.parse(row[22]) : row[22];
+    if (!data || typeof data !== "object") return empty;
+    const videoUrl = typeof data.videoUrl === "string" && /^https:\/\//i.test(data.videoUrl.trim())
+      ? data.videoUrl.trim()
+      : "";
+    const materials = Array.isArray(data.materials)
+      ? data.materials
+          .filter((m) => m && typeof m.url === "string" && /^https:\/\//i.test(m.url.trim()))
+          .map((m) => ({
+            title: String(m.title || "Tài liệu đính kèm").trim() || "Tài liệu đính kèm",
+            url: m.url.trim()
+          }))
+      : [];
+    return { videoUrl, materials };
+  } catch (_) {
+    return empty;
+  }
+}
+
+function chuanHoaLinkEmbedMedia(rawUrl) {
+  const value = String(rawUrl || "").trim();
+  if (!/^https:\/\//i.test(value)) return { kind: "invalid", embedUrl: "" };
+  try {
+    const url = new URL(value);
+    const host = url.hostname.toLowerCase();
+    if (host === "youtu.be") {
+      const id = url.pathname.replace(/^\/+/, "").split("/")[0];
+      if (id) return { kind: "iframe", embedUrl: `https://www.youtube.com/embed/${encodeURIComponent(id)}` };
+    }
+    if (host.endsWith("youtube.com") || host.endsWith("youtube-nocookie.com")) {
+      if (url.pathname.startsWith("/embed/")) return { kind: "iframe", embedUrl: url.href };
+      if (url.pathname.startsWith("/shorts/")) {
+        const id = url.pathname.slice(8).split("/")[0];
+        if (id) return { kind: "iframe", embedUrl: `https://www.youtube.com/embed/${encodeURIComponent(id)}` };
+      }
+      const v = url.searchParams.get("v");
+      if (v) return { kind: "iframe", embedUrl: `https://www.youtube.com/embed/${encodeURIComponent(v)}` };
+    }
+    if (host === "vimeo.com" || host === "player.vimeo.com") {
+      const id = url.pathname.split("/").filter(Boolean).pop();
+      if (id && /^\d+$/.test(id)) return { kind: "iframe", embedUrl: `https://player.vimeo.com/video/${id}` };
+    }
+    if (host === "drive.google.com") {
+      const m = url.pathname.match(/\/file\/d\/([a-zA-Z0-9_-]+)/);
+      const id = (m && m[1]) || url.searchParams.get("id");
+      if (id) return { kind: "iframe", embedUrl: `https://drive.google.com/file/d/${encodeURIComponent(id)}/preview` };
+    }
+    if (/\.(mp4|webm|ogg)(?:$|\?)/i.test(url.pathname)) {
+      return { kind: "video", embedUrl: url.href };
+    }
+    return { kind: "link", embedUrl: url.href };
+  } catch (_) {
+    return { kind: "invalid", embedUrl: "" };
+  }
+}
+
+function taoTrinhPhatVideoBaiGiang(rawUrl) {
+  const parsed = chuanHoaLinkEmbedMedia(rawUrl);
+  if (parsed.kind === "iframe") {
+    return `<div class="media-frame lesson-video-frame"><iframe src="${maHoaHTML(parsed.embedUrl)}" title="Video bài giảng" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div>`;
+  }
+  if (parsed.kind === "video") {
+    return `<video class="lesson-video-player" controls preload="metadata" src="${maHoaHTML(parsed.embedUrl)}">Trình duyệt không hỗ trợ phát video.</video>`;
+  }
+  if (parsed.kind === "link") {
+    return `<p><a class="btn-primary button-link" href="${maHoaHTML(parsed.embedUrl)}" target="_blank" rel="noopener noreferrer">🎬 Mở video bài giảng</a></p>`;
+  }
+  return "";
+}
+
+function chuanHoaLinkXemPDF(rawUrl) {
+  const value = String(rawUrl || "").trim();
+  if (!/^https:\/\//i.test(value)) return "";
+  try {
+    const url = new URL(value);
+    if (url.hostname.toLowerCase() === "drive.google.com") {
+      const m = url.pathname.match(/\/file\/d\/([a-zA-Z0-9_-]+)/);
+      const id = (m && m[1]) || url.searchParams.get("id");
+      if (id) return `https://drive.google.com/file/d/${encodeURIComponent(id)}/preview`;
+    }
+    return url.href;
+  } catch (_) {
+    return "";
+  }
 }
 
 function layCauHoi(baiHoc) {

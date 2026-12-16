@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Công cụ thực hành Tin học — Thầy Điền Tin Học</title>
+  <meta name="description" content="Công cụ chuyển đổi hệ đếm nhị phân, thập phân, thập lục phân; quy đổi đơn vị lưu trữ và sân chơi chạy code Python, HTML/CSS trực tiếp trên trình duyệt.">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="vi_VN">
+  <meta property="og:site_name" content="Thầy Điền Tin Học">
+  <meta property="og:url" content="https://thaydientinhoc.id.vn/cong-cu.html">
+  <meta property="og:title" content="Công cụ thực hành Tin học — Thầy Điền Tin Học">
+  <meta property="og:description" content="Chuyển đổi hệ đếm có giải thích từng bước, quy đổi đơn vị dữ liệu và chạy thử code Python, HTML/CSS trực tiếp trên trình duyệt.">
+  <meta property="og:image" content="https://thaydientinhoc.id.vn/og-preview.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Công cụ thực hành Tin học — Thầy Điền Tin Học">
+  <meta name="twitter:image" content="https://thaydientinhoc.id.vn/og-preview.png">
+  <link rel="canonical" href="https://thaydientinhoc.id.vn/cong-cu.html">
+  <link rel="icon" type="image/png" href="logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="student-page" data-page="tools">
+  <a class="skip-link" href="#main-content">Bỏ qua đến nội dung chính</a>
+  <header class="hero-header">
+    <div class="container hero-inner">
+      <div class="header-brand">
+        <a href="index.html" class="site-logo-link" aria-label="Trang chủ Thầy Điền - Tin học">
+          <img src="logo.png" alt="Logo Thầy Điền - Tin học" class="site-logo">
+        </a>
+        <div>
+          <span class="badge">Phòng Thực Hành Trực Tuyến</span>
+          <h1>Công cụ Tin học</h1>
+          <p class="subtitle">Quy đổi hệ đếm, đơn vị lưu trữ &amp; chạy code Python / HTML-CSS trực tiếp</p>
+        </div>
+      </div>
+      <div class="header-right-group">
+        <button type="button" class="btn-outline btn-theme-toggle" onclick="chuyenDoiGiaoDien()" title="Chuyển chế độ sáng/tối">🌙 Tối</button>
+        <a class="btn-admin-link button-link" href="index.html">Trang ôn tập</a>
+        <a class="btn-admin-link button-link" href="lam-bai.html">Trang làm bài</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content" id="main-content">
+    <div class="tools-tab-bar" role="tablist" aria-label="Chọn nhóm công cụ">
+      <button type="button" id="tabBtnConverter" class="filter-chip is-active" role="tab" aria-selected="true" onclick="chuyenTabCongCu('converter')">🔢 Hệ đếm &amp; Đơn vị lưu trữ</button>
+      <button type="button" id="tabBtnCode" class="filter-chip" role="tab" aria-selected="false" onclick="chuyenTabCongCu('playground')">💻 Sân chơi Python &amp; HTML/CSS</button>
+    </div>
+
+    <!-- PHẦN 1: CHUYỂN ĐỔI HỆ ĐẾM & ĐƠN VỊ LƯU TRỮ -->
+    <section id="panelConverter" class="tools-section" role="tabpanel" aria-labelledby="tabBtnConverter">
+      <div class="card">
+        <div class="section-head-row">
+          <div>
+            <h2>🔢 Chuyển đổi Hệ đếm (Cơ số 2 ↔ 8 ↔ 10 ↔ 16)</h2>
+            <p class="hint-text">Nhập số nguyên vào bất kỳ ô nào bên dưới để tự động quy đổi và xem giải thích từng bước.</p>
+          </div>
+          <div class="btn-group">
+            <button type="button" class="btn-outline btn-sm" onclick="datViDuHeDem(10, '42')">Mẫu: 42₁₀</button>
+            <button type="button" class="btn-outline btn-sm" onclick="datViDuHeDem(2, '101101')">Mẫu: 101101₂</button>
+            <button type="button" class="btn-outline btn-sm" onclick="datViDuHeDem(16, '1F')">Mẫu: 1F₁₆</button>
+            <button type="button" class="btn-outline btn-sm" onclick="datViDuHeDem(10, '255')">Mẫu: 255₁₀</button>
+          </div>
+        </div>
+
+        <div class="grid-2 converter-inputs-grid">
+          <div class="input-group">
+            <label for="base10Input">Thập phân (Decimal — cơ số 10)</label>
+            <input type="text" id="base10Input" class="mono-input" value="42" placeholder="Ví dụ: 42 (chỉ gồm 0-9)" oninput="capNhatHeDemTu(10)">
+          </div>
+          <div class="input-group">
+            <label for="base2Input">Nhị phân (Binary — cơ số 2)</label>
+            <input type="text" id="base2Input" class="mono-input" value="101010" placeholder="Ví dụ: 101010 (chỉ gồm 0, 1)" oninput="capNhatHeDemTu(2)">
+          </div>
+          <div class="input-group">
+            <label for="base8Input">Bát phân (Octal — cơ số 8)</label>
+            <input type="text" id="base8Input" class="mono-input" value="52" placeholder="Ví dụ: 52 (chỉ gồm 0-7)" oninput="capNhatHeDemTu(8)">
+          </div>
+          <div class="input-group">
+            <label for="base16Input">Thập lục phân (Hex — cơ số 16)</label>
+            <input type="text" id="base16Input" class="mono-input" value="2A" placeholder="Ví dụ: 2A (gồm 0-9, A-F)" oninput="capNhatHeDemTu(16)">
+          </div>
+        </div>
+        <p id="loiHeDem" class="inline-status error" hidden role="alert"></p>
+        <div id="giaiThichHeDem" class="steps-explain-box"></div>
+      </div>
+
+      <div class="card">
+        <div class="section-head-row">
+          <div>
+            <h2>💾 Quy đổi Đơn vị đo lường dữ liệu (Bit ↔ Byte ↔ KB ↔ MB ↔ GB ↔ TB)</h2>
+            <p class="hint-text">Hỗ trợ chuẩn Tin học phổ thông (1024) và chuẩn hệ đo lường quốc tế SI (1000).</p>
+          </div>
+        </div>
+        <div class="storage-controls-grid">
+          <div class="input-group">
+            <label for="storageValueInput">Giá trị cần đổi</label>
+            <input type="number" id="storageValueInput" min="0" step="any" value="2" oninput="capNhatDonViLuuTru()">
+          </div>
+          <div class="input-group">
+            <label for="storageUnitSelect">Đơn vị nguồn</label>
+            <select id="storageUnitSelect" onchange="capNhatDonViLuuTru()">
+              <option value="bit">Bit (b)</option>
+              <option value="B">Byte (B)</option>
+              <option value="KB">Kilobyte (KB)</option>
+              <option value="MB" selected>Megabyte (MB)</option>
+              <option value="GB">Gigabyte (GB)</option>
+              <option value="TB">Terabyte (TB)</option>
+            </select>
+          </div>
+          <div class="input-group">
+            <label for="storageStandardSelect">Quy ước bội số</label>
+            <select id="storageStandardSelect" onchange="capNhatDonViLuuTru()">
+              <option value="1024" selected>Chuẩn Tin học (1 KB = 1024 B)</option>
+              <option value="1000">Chuẩn SI ổ cứng (1 KB = 1000 B)</option>
+            </select>
+          </div>
+        </div>
+        <div id="ketQuaDonViLuuTru" class="storage-results-grid"></div>
+        <div id="giaiThichDonViLuuTru" class="steps-explain-box"></div>
+      </div>
+    </section>
+
+    <!-- PHẦN 2: SÂN CHƠI CODE PYTHON & HTML/CSS -->
+    <section id="panelPlayground" class="tools-section" role="tabpanel" aria-labelledby="tabBtnCode" hidden>
+      <div class="card">
+        <div class="section-head-row">
+          <div>
+            <h2>💻 Sân chơi lập trình trực tiếp trên trình duyệt</h2>
+            <p class="hint-text">Thực hành Python 3 hoặc thiết kế web HTML/CSS ngay không cần cài đặt phần mềm.</p>
+          </div>
+          <div class="btn-group">
+            <button type="button" id="langBtnPython" class="filter-chip is-active" onclick="chuyenNgonNguCode('python')">🐍 Python 3</button>
+            <button type="button" id="langBtnHtml" class="filter-chip" onclick="chuyenNgonNguCode('html')">🌐 HTML / CSS</button>
+          </div>
+        </div>
+
+        <!-- PYTHON SANDBOX -->
+        <div id="pythonPlayground">
+          <div class="playground-toolbar">
+            <div class="input-group" style="margin:0; flex:1 1 240px;">
+              <label for="pythonPresetSelect">Bài mẫu nhanh:</label>
+              <select id="pythonPresetSelect" onchange="napMauPython(this.value)">
+                <option value="hello">1. Xin chào &amp; tính tổng (dùng input)</option>
+                <option value="loop">2. Vòng lặp &amp; Bảng cửu chương</option>
+                <option value="prime">3. Hàm kiểm tra số nguyên tố</option>
+                <option value="list">4. Xử lý danh sách (List)</option>
+              </select>
+            </div>
+            <div class="btn-group">
+              <button type="button" id="btnRunPython" class="btn-primary" onclick="chayCodePython()">▶ Chạy Python</button>
+              <button type="button" class="btn-secondary btn-sm" onclick="xoaOutputPython()">🧹 Xóa kết quả</button>
+              <button type="button" class="btn-outline btn-sm" onclick="taiFileCode('python')">⬇️ Tải .py</button>
+            </div>
+          </div>
+
+          <p id="pythonStatus" class="inline-status" role="status" aria-live="polite">Sẵn sàng. Lần bấm Chạy đầu tiên sẽ tải bộ chạy Python (~10 MB) vào trình duyệt.</p>
+
+          <div class="playground-grid">
+            <div class="playground-editor-col">
+              <label for="pythonCodeInput" class="field-label">Mã nguồn Python:</label>
+              <textarea id="pythonCodeInput" class="code-editor-textarea" rows="13" spellcheck="false"></textarea>
+              <label for="pythonStdinInput" class="field-label" style="margin-top:10px;">Dữ liệu đầu vào cho <code>input()</code> (mỗi dòng 1 lần nhập, tùy chọn):</label>
+              <textarea id="pythonStdinInput" class="code-stdin-textarea" rows="3" placeholder="Ví dụ:&#10;An&#10;15"></textarea>
+            </div>
+            <div class="playground-output-col">
+              <label class="field-label">Kết quả chạy (Console Output):</label>
+              <pre id="pythonOutput" class="code-output-console">(Bấm "▶ Chạy Python" để xem kết quả tại đây)</pre>
+            </div>
+          </div>
+        </div>
+
+        <!-- HTML/CSS SANDBOX -->
+        <div id="htmlPlayground" hidden>
+          <div class="playground-toolbar">
+            <div class="input-group" style="margin:0; flex:1 1 240px;">
+              <label for="htmlPresetSelect">Mẫu trang web:</label>
+              <select id="htmlPresetSelect" onchange="napMauHtml(this.value)">
+                <option value="profile">1. Trang giới thiệu bản thân (HTML + CSS)</option>
+                <option value="schedule">2. Thời khóa biểu (Table HTML)</option>
+                <option value="flexbox">3. Bố cục thẻ Flexbox hiện đại</option>
+              </select>
+            </div>
+            <div class="btn-group">
+              <button type="button" class="btn-primary" onclick="chayCodeHtml()">▶ Xem kết quả</button>
+              <label class="inline-check-label"><input type="checkbox" id="htmlAutoRun" checked onchange="if(this.checked) chayCodeHtml()"> Tự cập nhật khi gõ</label>
+              <button type="button" class="btn-outline btn-sm" onclick="taiFileCode('html')">⬇️ Tải .html</button>
+            </div>
+          </div>
+
+          <div class="playground-grid">
+            <div class="playground-editor-col">
+              <label for="htmlCodeInput" class="field-label">Mã nguồn HTML / CSS:</label>
+              <textarea id="htmlCodeInput" class="code-editor-textarea" rows="16" spellcheck="false" oninput="if(document.getElementById('htmlAutoRun')?.checked) chayCodeHtml()"></textarea>
+            </div>
+            <div class="playground-output-col">
+              <label class="field-label">Kết quả hiển thị trang web:</label>
+              <iframe id="htmlPreviewFrame" class="html-preview-frame" title="Kết quả HTML/CSS" sandbox="allow-scripts"></iframe>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container site-footer-inner">
+      <div class="site-footer-brand">
+        <strong>Thầy Điền Tin Học</strong>
+        <span>Website học tập, ôn tập &amp; kiểm tra trực tuyến — thaydientinhoc.id.vn</span>
+      </div>
+      <nav class="site-footer-links" aria-label="Liên kết chân trang">
+        <a href="index.html">Trang ôn tập</a>
+        <a href="lam-bai.html">Trang làm bài</a>
+        <a href="cong-cu.html">Công cụ thực hành</a>
+        <a href="admin.html">Trang giáo viên</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script defer src="https://cdn.jsdelivr.net/npm/dompurify@3.2.4/dist/purify.min.js"></script>
+  <script defer src="common.js"></script>
+  <script defer src="tools.js"></script>
+</body>
+</html>

@@ -228,6 +228,19 @@
       <small>Dùng <code>\( ... \)</code> cho công thức trong dòng hoặc <code>$$ ... $$</code> cho công thức riêng dòng. Media được nhúng từ URL HTTPS.</small>
 
       <fieldset class="lesson-quiz-settings">
+        <legend><strong>🎬 Video bài giảng &amp; Tài liệu PDF đính kèm (tùy chọn)</strong></legend>
+        <div class="input-group">
+          <label for="videoBaiGiang">Link Video bài giảng (YouTube, Vimeo, Google Drive hoặc MP4 HTTPS):</label>
+          <input type="url" id="videoBaiGiang" maxlength="500" placeholder="Ví dụ: https://www.youtube.com/watch?v=... hoặc https://drive.google.com/file/d/.../view">
+        </div>
+        <div class="input-group">
+          <label>Tài liệu PDF / Slide bài giảng (link Google Drive hoặc HTTPS PDF):</label>
+          <div id="danhSachTaiLieuForm"></div>
+          <button type="button" class="btn-secondary btn-sm" onclick="themDongTaiLieuForm()">+ Thêm tài liệu PDF / Slide</button>
+        </div>
+      </fieldset>
+
+      <fieldset class="lesson-quiz-settings">
         <legend><strong>Cài đặt bài kiểm tra</strong></legend>
         <div class="grid-2">
           <div class="input-group">
@@ -657,6 +670,7 @@
       <nav class="site-footer-links" aria-label="Liên kết chân trang">
         <a href="index.html">Trang ôn tập</a>
         <a href="lam-bai.html">Trang làm bài</a>
+        <a href="cong-cu.html">Công cụ thực hành</a>
       </nav>
     </div>
   </footer>

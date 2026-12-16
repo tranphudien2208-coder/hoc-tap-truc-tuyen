@@ -604,6 +604,7 @@ function datLaiFormBaiHoc() {
   if (document.getElementById("gioiHanLuotNop")) document.getElementById("gioiHanLuotNop").value = "0";
   if (document.getElementById("hocKyBaiHoc")) document.getElementById("hocKyBaiHoc").value = "";
   if (document.getElementById("chiChoPhepKiemTra")) document.getElementById("chiChoPhepKiemTra").checked = false;
+  taiTaiLieuVaoForm(null);
   danhSachCauHoiTam = [];
   viTriDangSua = -1;
   idBaiHocDangSua = null;
@@ -618,6 +619,49 @@ function capNhatTrangThaiSuaBaiHoc() {
   const nutHuy = document.getElementById("btnHuySuaBaiHoc");
   if (nutLuu) nutLuu.textContent = idBaiHocDangSua ? "Cập nhật bài ở kho chung" : "Lưu lên kho chung";
   if (nutHuy) nutHuy.style.display = idBaiHocDangSua ? "inline-block" : "none";
+}
+
+function themDongTaiLieuForm(title = "", url = "") {
+  const container = document.getElementById("danhSachTaiLieuForm");
+  if (!container) return;
+  if (container.querySelectorAll(".material-form-row").length >= 12) {
+    alert("Mỗi bài học đính kèm tối đa 12 tài liệu.");
+    return;
+  }
+  const row = document.createElement("div");
+  row.className = "material-form-row";
+  row.innerHTML = `
+    <input type="text" class="material-title-input" maxlength="120" placeholder="Tên tài liệu (VD: Slide bài 1 PDF)" value="${maHoaHTML(title)}">
+    <input type="url" class="material-url-input" maxlength="500" placeholder="https://drive.google.com/file/d/... hoặc link PDF" value="${maHoaHTML(url)}">
+    <button type="button" class="btn-delete btn-sm" onclick="this.closest('.material-form-row').remove(); luuBanNhap();">Xóa</button>
+  `;
+  container.appendChild(row);
+}
+
+function docTaiLieuTuForm() {
+  const videoUrl = (document.getElementById("videoBaiGiang")?.value || "").trim();
+  const materials = [];
+  document.querySelectorAll("#danhSachTaiLieuForm .material-form-row").forEach((row) => {
+    const title = (row.querySelector(".material-title-input")?.value || "").trim();
+    const url = (row.querySelector(".material-url-input")?.value || "").trim();
+    if (url) {
+      materials.push({ title: title || "Tài liệu đính kèm", url });
+    }
+  });
+  return { videoUrl, materials };
+}
+
+function taiTaiLieuVaoForm(taiLieu) {
+  const videoEl = document.getElementById("videoBaiGiang");
+  const container = document.getElementById("danhSachTaiLieuForm");
+  if (videoEl) videoEl.value = (taiLieu && typeof taiLieu.videoUrl === "string") ? taiLieu.videoUrl : "";
+  if (container) {
+    container.innerHTML = "";
+    const list = taiLieu && Array.isArray(taiLieu.materials) ? taiLieu.materials : [];
+    list.forEach((m) => {
+      if (m && m.url) themDongTaiLieuForm(m.title || "", m.url);
+    });
+  }
 }
 
 function layDuLieuBanNhap() {
@@ -667,6 +711,7 @@ function layDuLieuBanNhap() {
     gioiHanLuotNop: document.getElementById("gioiHanLuotNop")?.value || "0",
     hocKy: document.getElementById("hocKyBaiHoc")?.value || "",
     chiKiemTra: document.getElementById("chiChoPhepKiemTra")?.checked === true,
+    taiLieu: docTaiLieuTuForm(),
     cauHoiDangSoan,
     danhSachCauHoiTam,
     viTriDangSua,
@@ -752,6 +797,7 @@ function khoiPhucBanNhap() {
     if (document.getElementById("gioiHanLuotNop")) document.getElementById("gioiHanLuotNop").value = String(banNhap.gioiHanLuotNop || 0);
     if (document.getElementById("hocKyBaiHoc")) document.getElementById("hocKyBaiHoc").value = banNhap.hocKy || "";
     if (document.getElementById("chiChoPhepKiemTra")) document.getElementById("chiChoPhepKiemTra").checked = banNhap.chiKiemTra === true;
+    taiTaiLieuVaoForm(banNhap.taiLieu || null);
     document.getElementById("qText").innerHTML = cauHoiDangSoan.q;
     document.getElementById("questionExplanation").innerHTML = cauHoiDangSoan.explanation || "";
     if (cauHoiDangSoan.type === "essay") {
@@ -1515,6 +1561,7 @@ async function luuBaiHoc() {
       gioiHanLuotNop: Number(document.getElementById("gioiHanLuotNop")?.value || 0),
       hocKy: document.getElementById("hocKyBaiHoc")?.value || "",
       chiKiemTra: document.getElementById("chiChoPhepKiemTra")?.checked === true,
+      taiLieu: docTaiLieuTuForm(),
       ngayTao: baiCu ? baiCu.ngayTao : thoiGianHienTai
     };
     if (baiCu) baiMoi.ngayCapNhat = thoiGianHienTai;
@@ -1598,14 +1645,14 @@ function taiDanhSachBaiHocAdmin() {
       baiHocCuaGiaoVien = baiHocCucBo
         .filter((row) => String(row[6] || "").trim().toLowerCase() === tenGiaoVien.toLowerCase())
         .map((row) => {
-          row[22] = row[22] || row[7] || "";
+          row[23] = row[23] || row[7] || "";
           row[7] = "local";
           return row;
         });
       baiHocCucBoKhac = baiHocCucBo
         .filter((row) => String(row[6] || "").trim().toLowerCase() !== tenGiaoVien.toLowerCase())
         .map((row) => {
-          row[22] = row[22] || row[7] || "";
+          row[23] = row[23] || row[7] || "";
           row[7] = "local-other";
           row[8] = row[6];
           return row;
@@ -1634,6 +1681,7 @@ function taiDanhSachBaiHocAdmin() {
         bai.hocKy || "",
         bai.chiKiemTra === true,
         "",
+        bai.taiLieu ? JSON.stringify(bai.taiLieu) : "",
         bai.ngayTao || ""
       ]);
     }
@@ -1666,7 +1714,7 @@ function taiDanhSachBaiHocAdmin() {
         const bai = row.slice();
         bai[5] = bai[5] || "Chưa phân loại";
         bai[6] = bai[6] || "Dữ liệu chung";
-        bai[22] = bai[7] || "";
+        bai[23] = bai[7] || "";
         bai[14] = bai[14] || "published";
         bai[15] = bai[15] || "";
         bai[16] = bai[16] || "";
@@ -1744,7 +1792,8 @@ async function damBaoDuLieuCauHoiBaiHocAdmin(idBai) {
   const chiTiet = matchedRow.slice();
   chiTiet[5] = chiTiet[5] || row[5] || "Chưa phân loại";
   chiTiet[6] = chiTiet[6] || row[6] || "Dữ liệu chung";
-  chiTiet[22] = row[22] || chiTiet[7] || "";
+  chiTiet[23] = row[23] || chiTiet[7] || "";
+  chiTiet[22] = chiTiet[22] || row[22] || "";
   chiTiet[14] = chiTiet[14] || row[14] || "published";
   chiTiet[15] = chiTiet[15] || "";
   chiTiet[16] = chiTiet[16] || "";
@@ -1830,6 +1879,7 @@ async function suaBaiHoc(idBai) {
   if (document.getElementById("chiChoPhepKiemTra")) {
     document.getElementById("chiChoPhepKiemTra").checked = baiCanSua.chiKiemTra === true;
   }
+  taiTaiLieuVaoForm(baiCanSua.taiLieu || null);
   danhSachCauHoiTam = JSON.parse(JSON.stringify(baiCanSua.cauHoi));
   idBaiHocDangSua = id;
   idBaiHocChoLuu = null;
@@ -1854,7 +1904,7 @@ function taoBaiHocTuDong(row) {
     chuDe: String(row[4] || "Chủ đề chung"),
     monHoc: String(row[5] || "Chưa phân loại"),
     giaoVien: String(row[6] || ""),
-    ngayTao: String(row[22] || row[7] || new Date().toISOString()),
+    ngayTao: String(row[23] || row[7] || new Date().toISOString()),
     lopHoc: String(row[10] || ""),
     thoiLuongPhut: Number(row[11] || 0),
     tronCauHoi: row[12] === true || String(row[12]).toLowerCase() === "true",
@@ -1865,7 +1915,8 @@ function taoBaiHocTuDong(row) {
     thoiGianDong: String(row[17] || "").trim(),
     gioiHanLuotNop: Number(row[18] || 0),
     hocKy: String(row[19] || "").trim(),
-    chiKiemTra: row[20] === true || String(row[20] || "").trim().toLowerCase() === "true"
+    chiKiemTra: row[20] === true || String(row[20] || "").trim().toLowerCase() === "true",
+    taiLieu: docTaiLieuBaiHoc(row)
   };
 }
 
@@ -2303,6 +2354,7 @@ async function nhanBanBaiHoc(idBai) {
   if (document.getElementById("chiChoPhepKiemTra")) {
     document.getElementById("chiChoPhepKiemTra").checked = baiGoc.chiKiemTra === true;
   }
+  taiTaiLieuVaoForm(baiGoc.taiLieu || null);
   danhSachCauHoiTam = JSON.parse(JSON.stringify(baiGoc.cauHoi || []));
   idBaiHocDangSua = null;
   idBaiHocChoLuu = null;
@@ -2458,6 +2510,13 @@ function xemTruocBaiHoc() {
       <p class="hint-text">Trạng thái: ${trangThai}${thoiLuong > 0 ? ` · Thời lượng: ${thoiLuong} phút` : " · Không giới hạn thời gian"}</p>
     </div>
     <div class="summary-box"><div class="summary-content">${tomTat ? lamSachHTML(tomTat) : "<em>Chưa có tóm tắt.</em>"}</div></div>
+    ${(() => {
+      const tl = docTaiLieuTuForm();
+      let extra = "";
+      if (tl.videoUrl) extra += `<h5>🎬 Video bài giảng</h5>${lamSachHTML(taoTrinhPhatVideoBaiGiang(tl.videoUrl))}`;
+      if (tl.materials.length) extra += `<h5>📚 Tài liệu đính kèm (${tl.materials.length})</h5><ul>${tl.materials.map((m) => `<li>${maHoaHTML(m.title)} — <a href="${maHoaHTML(m.url)}" target="_blank" rel="noopener noreferrer">${maHoaHTML(m.url)}</a></li>`).join("")}</ul>`;
+      return extra;
+    })()}
     <h4>Danh sách câu hỏi (${danhSachCauHoiTam.length} câu)</h4>
     ${cauHoiHtml}
   `;

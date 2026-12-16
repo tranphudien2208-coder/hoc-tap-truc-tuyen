@@ -44,6 +44,7 @@
       </div>
       <div class="header-right-group">
         <button type="button" id="btnOnCauSai" class="btn-outline" onclick="moModalCauLamSai()" hidden>Ôn câu hay sai (0)</button>
+        <a class="btn-outline button-link" href="cong-cu.html">🔧 Công cụ</a>
         <button type="button" class="btn-outline btn-theme-toggle" onclick="chuyenDoiGiaoDien()" title="Chuyển chế độ sáng/tối">🌙 Tối</button>
         <button type="button" class="btn-admin-link" onclick="moTrangAdmin()">Trang Giáo viên</button>
       </div>
@@ -115,6 +116,7 @@
       <div class="btn-group" style="margin-top:10px;">
         <button type="button" class="btn-secondary btn-sm" onclick="moDeCuongTongHop()">📖 Đề cương ôn tập tổng hợp</button>
         <button type="button" class="btn-secondary btn-sm" onclick="moPhieuTongKet()">📄 Phiếu tổng kết ôn tập</button>
+        <button type="button" class="btn-secondary btn-sm" onclick="moModalChuyenTienDo()">💾 Lưu / Nhập mã tiến độ</button>
       </div>
       <div id="khungTienDoOnTap" class="study-checklist-panel" hidden></div>
       <div id="danhSachTheBaiHoc" class="student-lesson-grid" aria-live="polite"></div>
@@ -138,6 +140,14 @@
         <div class="summary-box">
           <div id="hienThiTomTat" class="summary-content"></div>
         </div>
+      </section>
+      <section id="phanMucVideoBaiGiang" class="card media-resource-card" hidden>
+        <h3>🎬 Video bài giảng</h3>
+        <div id="noiDungVideoBaiGiang"></div>
+      </section>
+      <section id="phanMucTaiLieuBaiGiang" class="card media-resource-card" hidden>
+        <h3>📚 Tài liệu PDF &amp; Học liệu đính kèm</h3>
+        <div id="noiDungTaiLieuBaiGiang" class="materials-list"></div>
       </section>
       <div class="study-actions">
         <a id="btnLamBai" class="btn-primary btn-lg button-link" href="lam-bai.html">Bắt đầu làm bài</a>
@@ -177,6 +187,59 @@
         <div id="noiDungPhieuTongKet" class="printable-area"></div>
       </div>
     </div>
+
+    <div id="modalXemTaiLieu" class="app-modal" hidden role="dialog" aria-modal="true" aria-labelledby="tieuDeXemTaiLieu">
+      <div class="app-modal-content card modal-pdf-viewer">
+        <div class="app-modal-header">
+          <h4 id="tieuDeXemTaiLieu">Xem tài liệu đính kèm</h4>
+          <div class="btn-group">
+            <a id="linkMoTabTaiLieu" class="btn-primary btn-sm button-link" href="#" target="_blank" rel="noopener noreferrer">↗️ Mở tab mới</a>
+            <button type="button" class="btn-secondary btn-sm" onclick="dongModalTaiLieu()">Đóng</button>
+          </div>
+        </div>
+        <iframe id="khungXemTaiLieu" class="pdf-viewer-frame" title="Trình xem tài liệu đính kèm"></iframe>
+      </div>
+    </div>
+
+    <div id="modalChuyenTienDo" class="app-modal" hidden role="dialog" aria-modal="true" aria-labelledby="tieuDeChuyenTienDo">
+      <div class="app-modal-content card">
+        <div class="app-modal-header">
+          <h4 id="tieuDeChuyenTienDo">💾 Lưu &amp; Chuyển tiến độ học tập</h4>
+          <button type="button" class="btn-secondary btn-sm" onclick="dongModal('modalChuyenTienDo')">Đóng</button>
+        </div>
+        <p class="hint-text">Dùng khi học trên nhiều máy (ví dụ phòng máy trường học) để không mất danh sách <strong>Ôn câu hay sai</strong> và <strong>Phiếu tổng kết</strong>.</p>
+        <div class="progress-sync-block">
+          <h5>1. Xuất mã tiến độ từ máy này</h5>
+          <div class="input-group">
+            <label for="tenGoiNhoTienDo">Tên hoặc Mã học sinh (tùy chọn):</label>
+            <input type="text" id="tenGoiNhoTienDo" maxlength="60" placeholder="Ví dụ: Nguyễn Văn An - 6A1">
+          </div>
+          <div class="btn-group" style="margin-bottom:8px;">
+            <button type="button" class="btn-primary btn-sm" onclick="taoMaTienDoHocTap()">🔑 Tạo mã tiến độ</button>
+            <button type="button" class="btn-secondary btn-sm" onclick="saoChepMaTienDo()">📋 Sao chép mã</button>
+            <button type="button" class="btn-outline btn-sm" onclick="taiFileTienDoHocTap()">⬇️ Tải file (.json)</button>
+          </div>
+          <textarea id="oXuatMaTienDo" class="code-stdin-textarea" rows="3" readonly placeholder="Bấm 'Tạo mã tiến độ' để lấy mã sao lưu..."></textarea>
+        </div>
+        <hr>
+        <div class="progress-sync-block">
+          <h5>2. Khôi phục tiến độ trên máy mới</h5>
+          <textarea id="oNhapMaTienDo" class="code-stdin-textarea" rows="3" placeholder="Dán mã tiến độ TDTH1:... vào đây"></textarea>
+          <div class="selector-row" style="margin-top:8px;">
+            <select id="cheDoNhapTienDo">
+              <option value="merge" selected>Gộp với tiến độ hiện có (giữ điểm cao nhất)</option>
+              <option value="replace">Thay thế toàn bộ tiến độ trên máy này</option>
+            </select>
+            <button type="button" class="btn-primary btn-sm" onclick="nhapMaTienDoTuO()">✅ Khôi phục từ mã</button>
+          </div>
+          <div style="margin-top:10px;">
+            <label for="fileNhapTienDo" class="field-label">Hoặc chọn file sao lưu (.json):</label>
+            <input type="file" id="fileNhapTienDo" accept=".json,application/json" onchange="nhapTienDoTuFile(this)">
+          </div>
+          <p id="trangThaiChuyenTienDo" class="inline-status" role="status" aria-live="polite"></p>
+        </div>
+      </div>
+    </div>
   </main>
 
   <footer class="site-footer">
@@ -188,6 +251,7 @@
       <nav class="site-footer-links" aria-label="Liên kết chân trang">
         <a href="index.html">Trang ôn tập</a>
         <a href="lam-bai.html">Trang làm bài</a>
+        <a href="cong-cu.html">Công cụ thực hành</a>
         <a href="admin.html">Trang giáo viên</a>
       </nav>
     </div>

@@ -2705,3 +2705,217 @@ body.dark-mode .essay-insight-box.is-improve {
     display: none !important;
   }
 }
+
+/* ==========================================================================
+   TOOLS PLAYGROUND, VIDEO / PDF MATERIALS & PROGRESS SYNC
+   ========================================================================== */
+.tools-tab-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.section-head-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px 20px;
+  margin-bottom: 16px;
+}
+
+.mono-input {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 15px;
+}
+
+.steps-explain-box {
+  margin-top: 16px;
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  background: var(--bg-surface-muted);
+  border: 1px solid var(--border-color);
+}
+
+.explain-step + .explain-step {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--border-strong);
+}
+
+.explain-step h4 {
+  margin: 0 0 8px;
+  font-size: 15px;
+  color: var(--brand-primary);
+}
+
+.steps-table td,
+.steps-table th {
+  padding: 7px 10px;
+  font-size: 13px;
+}
+
+.storage-controls-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.storage-results-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.stat-card.is-source-unit {
+  border-color: var(--brand-primary);
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.14);
+}
+
+.playground-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.playground-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 10px;
+}
+
+.code-editor-textarea,
+.code-stdin-textarea {
+  width: 100%;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 13.5px;
+  line-height: 1.55;
+  padding: 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface-muted);
+  color: var(--text-main);
+  resize: vertical;
+}
+
+.code-output-console {
+  margin: 0;
+  min-height: 290px;
+  max-height: 480px;
+  overflow: auto;
+  padding: 14px;
+  border-radius: var(--radius-md);
+  background: #0f172a;
+  color: #e2e8f0;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 13.5px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.code-output-console.has-error {
+  border: 1px solid #ef4444;
+  color: #fecaca;
+}
+
+.html-preview-frame {
+  width: 100%;
+  min-height: 360px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: #ffffff;
+}
+
+.inline-check-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.media-resource-card h3 {
+  margin-top: 0;
+  margin-bottom: 12px;
+}
+
+.lesson-video-player {
+  width: 100%;
+  max-height: 460px;
+  border-radius: var(--radius-md);
+  background: #000000;
+}
+
+.materials-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.material-item-card {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-color);
+  background: var(--bg-surface-muted);
+}
+
+.material-item-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.material-item-icon {
+  font-size: 20px;
+}
+
+.modal-pdf-viewer {
+  max-width: 960px;
+  width: 96%;
+}
+
+.pdf-viewer-frame {
+  width: 100%;
+  height: 70vh;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: #ffffff;
+}
+
+.material-form-row {
+  display: grid;
+  grid-template-columns: 1fr 1.5fr auto;
+  gap: 8px;
+  margin-bottom: 8px;
+  align-items: center;
+}
+
+.progress-sync-block {
+  margin: 12px 0;
+}
+
+.progress-sync-block h5 {
+  margin: 0 0 8px;
+}
+
+@media (max-width: 760px) {
+  .storage-controls-grid,
+  .storage-results-grid,
+  .playground-grid,
+  .material-form-row {
+    grid-template-columns: 1fr;
+  }
+}

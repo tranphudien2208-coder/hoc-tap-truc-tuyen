@@ -101,6 +101,38 @@ function hienThiBaiHoc() {
   const summaryEl = document.getElementById("hienThiTomTat");
   summaryEl.innerHTML = lamSachHTML(bai[2] || "");
   renderMathTrong(summaryEl);
+
+  const taiLieu = docTaiLieuBaiHoc(bai);
+  const videoSec = document.getElementById("phanMucVideoBaiGiang");
+  const videoBox = document.getElementById("noiDungVideoBaiGiang");
+  if (videoSec && videoBox) {
+    const videoHtml = taiLieu.videoUrl ? taoTrinhPhatVideoBaiGiang(taiLieu.videoUrl) : "";
+    videoBox.innerHTML = videoHtml ? lamSachHTML(videoHtml) : "";
+    videoSec.hidden = !videoHtml;
+  }
+  const matSec = document.getElementById("phanMucTaiLieuBaiGiang");
+  const matBox = document.getElementById("noiDungTaiLieuBaiGiang");
+  if (matSec && matBox) {
+    if (taiLieu.materials.length > 0) {
+      matBox.innerHTML = taiLieu.materials.map((m) => `
+        <div class="material-item-card">
+          <div class="material-item-info">
+            <span class="material-item-icon">📄</span>
+            <strong>${maHoaHTML(m.title)}</strong>
+          </div>
+          <div class="btn-group">
+            <button type="button" class="btn-primary btn-sm" onclick="moModalXemTaiLieu('${encodeURIComponent(m.url)}', '${encodeURIComponent(m.title)}')">👁️ Xem nhanh</button>
+            <a class="btn-secondary btn-sm button-link" href="${maHoaHTML(m.url)}" target="_blank" rel="noopener noreferrer">↗️ Mở / Tải về</a>
+          </div>
+        </div>
+      `).join("");
+      matSec.hidden = false;
+    } else {
+      matBox.innerHTML = "";
+      matSec.hidden = true;
+    }
+  }
+
   document.getElementById("btnLamBai").href = `lam-bai.html?bai=${encodeURIComponent(String(bai[0] || bai[1]))}`;
 }
 
@@ -464,4 +496,225 @@ function moPhieuTongKet() {
     `;
   }
   modal.hidden = false;
+}
+
+function moModalXemTaiLieu(encodedUrl, encodedTitle) {
+  const modal = document.getElementById("modalXemTaiLieu");
+  const frame = document.getElementById("khungXemTaiLieu");
+  const titleEl = document.getElementById("tieuDeXemTaiLieu");
+  const linkEl = document.getElementById("linkMoTabTaiLieu");
+  const rawUrl = decodeURIComponent(encodedUrl || "");
+  const title = decodeURIComponent(encodedTitle || "Tài liệu đính kèm");
+  const viewerUrl = chuanHoaLinkXemPDF(rawUrl);
+  if (!modal || !frame || !viewerUrl) {
+    alert("Liên kết tài liệu không hợp lệ (cần dùng HTTPS).");
+    return;
+  }
+  if (titleEl) titleEl.textContent = title;
+  if (linkEl) linkEl.href = rawUrl;
+  frame.src = viewerUrl;
+  modal.hidden = false;
+}
+
+function dongModalTaiLieu() {
+  const frame = document.getElementById("khungXemTaiLieu");
+  if (frame) frame.src = "about:blank";
+  dongModal("modalXemTaiLieu");
+}
+
+function maHoaBase64UTF8(str) {
+  const bytes = new TextEncoder().encode(str);
+  let bin = "";
+  bytes.forEach((b) => { bin += String.fromCharCode(b); });
+  return btoa(bin);
+}
+
+function giaiMaBase64UTF8(b64) {
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i += 1) bytes[i] = bin.charCodeAt(i);
+  return new TextDecoder().decode(bytes);
+}
+
+function taoDuLieuXuatTienDo() {
+  const label = (document.getElementById("tenGoiNhoTienDo")?.value || "").trim().slice(0, 60);
+  return {
+    v: 1,
+    studentLabel: label,
+    exportedAt: new Date().toISOString(),
+    wrong: docDanhSachCauLamSai(),
+    progress: docTienDoOnTap()
+  };
+}
+
+function moModalChuyenTienDo() {
+  const modal = document.getElementById("modalChuyenTienDo");
+  if (!modal) return;
+  const status = document.getElementById("trangThaiChuyenTienDo");
+  if (status) {
+    status.textContent = "";
+    status.classList.remove("error");
+  }
+  taoMaTienDoHocTap();
+  modal.hidden = false;
+}
+
+function taoMaTienDoHocTap() {
+  const out = document.getElementById("oXuatMaTienDo");
+  if (!out) return;
+  const payload = taoDuLieuXuatTienDo();
+  out.value = `TDTH1:${maHoaBase64UTF8(JSON.stringify(payload))}`;
+}
+
+function saoChepMaTienDo() {
+  const out = document.getElementById("oXuatMaTienDo");
+  if (!out || !out.value) taoMaTienDoHocTap();
+  if (!out || !out.value) return;
+  out.select();
+  const status = document.getElementById("trangThaiChuyenTienDo");
+  navigator.clipboard?.writeText(out.value).then(() => {
+    if (status) {
+      status.classList.remove("error");
+      status.textContent = "Đã sao chép mã tiến độ vào bộ nhớ tạm!";
+    }
+  }).catch(() => {
+    document.execCommand("copy");
+    if (status) {
+      status.classList.remove("error");
+      status.textContent = "Đã sao chép mã tiến độ!";
+    }
+  });
+}
+
+function taiFileTienDoHocTap() {
+  const payload = taoDuLieuXuatTienDo();
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `tien_do_hoc_tap_${new Date().toISOString().slice(0, 10)}.json`;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => {
+    URL.revokeObjectURL(a.href);
+    a.remove();
+  }, 300);
+}
+
+function apDungDuLieuTienDoNhap(rawText) {
+  const status = document.getElementById("trangThaiChuyenTienDo");
+  const mode = document.getElementById("cheDoNhapTienDo")?.value || "merge";
+  const text = String(rawText || "").trim();
+  if (!text) {
+    if (status) {
+      status.textContent = "Vui lòng dán mã tiến độ hoặc chọn file sao lưu.";
+      status.classList.add("error");
+    }
+    return;
+  }
+
+  try {
+    const jsonStr = text.startsWith("TDTH1:") ? giaiMaBase64UTF8(text.slice(6).trim()) : text;
+    const data = JSON.parse(jsonStr);
+    if (!data || typeof data !== "object") throw new Error("Dữ liệu không đúng định dạng");
+    const wrongIn = Array.isArray(data.wrong) ? data.wrong : [];
+    const progressIn = data.progress && typeof data.progress === "object" && !Array.isArray(data.progress)
+      ? data.progress
+      : {};
+
+    const cleanWrong = wrongIn
+      .filter((w) => w && typeof w.q === "string" && Array.isArray(w.opts) && Number.isInteger(Number(w.ans)))
+      .map((w) => ({
+        bai: String(w.bai || "Bài học").slice(0, 200),
+        q: w.q,
+        opts: w.opts.slice(0, 4).map((o) => String(o || "")),
+        ans: Number(w.ans),
+        explanation: typeof w.explanation === "string" ? w.explanation : ""
+      }));
+
+    const cleanProgress = {};
+    Object.entries(progressIn).forEach(([key, rec]) => {
+      if (!rec || typeof rec !== "object") return;
+      const best = Number(rec.bestScore);
+      const attempts = Number(rec.attempts);
+      if (!Number.isFinite(best)) return;
+      cleanProgress[String(key)] = {
+        id: String(rec.id || key),
+        title: String(rec.title || "Bài học"),
+        subject: String(rec.subject || ""),
+        grade: String(rec.grade || ""),
+        hocKy: String(rec.hocKy || ""),
+        bestScore: Math.max(0, Math.min(10, best)),
+        lastScore: Number.isFinite(Number(rec.lastScore)) ? Number(rec.lastScore) : Math.max(0, Math.min(10, best)),
+        attempts: Number.isInteger(attempts) && attempts > 0 ? attempts : 1,
+        updatedAt: String(rec.updatedAt || new Date().toISOString())
+      };
+    });
+
+    if (cleanWrong.length === 0 && Object.keys(cleanProgress).length === 0) {
+      throw new Error("Mã không chứa dữ liệu tiến độ hay câu làm sai hợp lệ");
+    }
+
+    let finalWrong = cleanWrong;
+    let finalProgress = cleanProgress;
+    if (mode === "merge") {
+      const curWrong = docDanhSachCauLamSai();
+      const seen = new Set(curWrong.map((w) => w.q));
+      finalWrong = curWrong.slice();
+      cleanWrong.forEach((w) => {
+        if (!seen.has(w.q)) {
+          seen.add(w.q);
+          finalWrong.push(w);
+        }
+      });
+
+      const curProg = docTienDoOnTap();
+      finalProgress = { ...curProg };
+      Object.entries(cleanProgress).forEach(([k, r]) => {
+        const prev = finalProgress[k];
+        if (!prev) {
+          finalProgress[k] = r;
+        } else {
+          finalProgress[k] = {
+            ...prev,
+            bestScore: Math.max(Number(prev.bestScore || 0), r.bestScore),
+            attempts: Math.max(Number(prev.attempts || 0), r.attempts),
+            updatedAt: prev.updatedAt > r.updatedAt ? prev.updatedAt : r.updatedAt
+          };
+        }
+      });
+    }
+
+    localStorage.setItem(KHOA_CAU_LAM_SAI, JSON.stringify(finalWrong.slice(-50)));
+    localStorage.setItem(KHOA_TIEN_DO_ON_TAP, JSON.stringify(finalProgress));
+    if (data.studentLabel && document.getElementById("tenGoiNhoTienDo")) {
+      document.getElementById("tenGoiNhoTienDo").value = String(data.studentLabel).slice(0, 60);
+    }
+    capNhatNutCauLamSai();
+    locBaiHocTheoChuDe();
+    taoMaTienDoHocTap();
+    if (status) {
+      status.classList.remove("error");
+      status.textContent = `Đã khôi phục ${Object.keys(cleanProgress).length} bài ôn tập và ${cleanWrong.length} câu hay sai!`;
+    }
+  } catch (error) {
+    if (status) {
+      status.classList.add("error");
+      status.textContent = `Không thể nhập mã tiến độ: ${error.message}`;
+    }
+  }
+}
+
+function nhapMaTienDoTuO() {
+  apDungDuLieuTienDoNhap(document.getElementById("oNhapMaTienDo")?.value || "");
+}
+
+function nhapTienDoTuFile(input) {
+  const file = input && input.files && input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    apDungDuLieuTienDoNhap(e.target.result);
+    input.value = "";
+  };
+  reader.readAsText(file, "utf-8");
 }
