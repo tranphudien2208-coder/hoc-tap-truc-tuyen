@@ -7,6 +7,7 @@ const FALLBACK_GEMINI_MODELS = [
   "gemini-3-flash-preview"
 ];
 const DEFAULT_DAILY_GRADE_LIMIT = 100;
+const DEFAULT_DAILY_EXPLAIN_LIMIT = 200;
 
 function doPost(e) {
   try {
@@ -18,9 +19,9 @@ function doPost(e) {
       const properties = PropertiesService.getScriptProperties();
       const apiKey = properties.getProperty("GEMINI_API_KEY");
       if (!apiKey) throw new Error("Chưa cấu hình GEMINI_API_KEY trong Script Properties");
-      reserveDailyGradeQuota(1);
-      const explanation = explainQuestionWithGemini(request, apiKey, properties.getProperty("GEMINI_MODEL") || DEFAULT_GEMINI_MODEL);
-      return jsonOutput({ success: true, explanation });
+      const model = properties.getProperty("GEMINI_MODEL") || DEFAULT_GEMINI_MODEL;
+      const result = explainQuestionWithCacheAndQuota(request, apiKey, model);
+      return jsonOutput({ success: true, ...result });
     }
     if (request.action !== "gradeEssays") throw new Error("Hành động không hợp lệ");
     const essays = validateEssayRequest(request);
@@ -459,25 +460,47 @@ function gradeEssayWithGemini(essay, lessonTitle) {
   return gradeEssaysInParallel([essay], lessonTitle)[0];
 }
 
-function reserveDailyGradeQuota(amount) {
+function reserveDailyQuota(amount, dateKey, usedKey, limitKey, defaultLimit, limitMessage) {
   const lock = LockService.getScriptLock();
   lock.waitLock(10000);
   try {
     const properties = PropertiesService.getScriptProperties();
     const today = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), "yyyy-MM-dd");
-    const storedDay = properties.getProperty("GRADE_QUOTA_DATE");
-    const used = storedDay === today ? Number(properties.getProperty("GRADE_QUOTA_USED") || 0) : 0;
-    const limit = Number(properties.getProperty("MAX_DAILY_GRADES") || DEFAULT_DAILY_GRADE_LIMIT);
+    const storedDay = properties.getProperty(dateKey);
+    const used = storedDay === today ? Number(properties.getProperty(usedKey) || 0) : 0;
+    const limit = Number(properties.getProperty(limitKey) || defaultLimit);
     if (!Number.isInteger(limit) || limit < 1 || used + amount > limit) {
-      throw new Error("Đã đạt giới hạn chấm AI trong ngày");
+      throw new Error(limitMessage);
     }
-    properties.setProperties({
-      GRADE_QUOTA_DATE: today,
-      GRADE_QUOTA_USED: String(used + amount)
-    });
+    const update = {};
+    update[dateKey] = today;
+    update[usedKey] = String(used + amount);
+    properties.setProperties(update);
   } finally {
     lock.releaseLock();
   }
+}
+
+function reserveDailyGradeQuota(amount) {
+  reserveDailyQuota(
+    amount,
+    "GRADE_QUOTA_DATE",
+    "GRADE_QUOTA_USED",
+    "MAX_DAILY_GRADES",
+    DEFAULT_DAILY_GRADE_LIMIT,
+    "Đã đạt giới hạn chấm AI trong ngày"
+  );
+}
+
+function reserveDailyExplainQuota(amount) {
+  reserveDailyQuota(
+    amount,
+    "EXPLAIN_QUOTA_DATE",
+    "EXPLAIN_QUOTA_USED",
+    "MAX_DAILY_EXPLAINS",
+    DEFAULT_DAILY_EXPLAIN_LIMIT,
+    "Đã đạt giới hạn giải thích AI trong ngày"
+  );
 }
 
 function getEssayResultsSheet(spreadsheet) {
@@ -676,6 +699,36 @@ function fetchGeminiWithRetry(apiKey, primaryModel, requestBody) {
     throw new Error(`Gemini đã vượt quota hoặc giới hạn tốc độ [${summary}]. Hãy thử lại sau ít phút.`);
   }
   throw new Error(`Không tìm thấy model Gemini phù hợp [${summary}]; hãy kiểm tra GEMINI_MODEL trong Script Properties.`);
+}
+
+function explainQuestionWithCacheAndQuota(request, apiKey, model) {
+  const question = String(request.question || "").replace(/<[^>]*>/g, " ").trim().slice(0, 3000);
+  const correctAnswer = String(request.correctAnswer || "").replace(/<[^>]*>/g, " ").trim().slice(0, 1000);
+  const studentAnswer = String(request.studentAnswer || "").replace(/<[^>]*>/g, " ").trim().slice(0, 1000);
+  if (!question || !correctAnswer) throw new Error("Thiếu nội dung câu hỏi hoặc đáp án đúng");
+
+  const digest = Utilities.computeDigest(
+    Utilities.DigestAlgorithm.SHA_256,
+    JSON.stringify({ question, correctAnswer, studentAnswer })
+  );
+  const cacheKey = "EXPLAIN_V1_" + Utilities.base64EncodeWebSafe(digest).slice(0, 64);
+  try {
+    const cached = CacheService.getScriptCache().get(cacheKey);
+    if (cached) {
+      return { explanation: cached, cached: true };
+    }
+  } catch (_) {}
+
+  reserveDailyExplainQuota(1);
+  const explanation = explainQuestionWithGemini(
+    { question, correctAnswer, studentAnswer },
+    apiKey,
+    model
+  );
+  try {
+    CacheService.getScriptCache().put(cacheKey, explanation, 21600);
+  } catch (_) {}
+  return { explanation, cached: false };
 }
 
 function explainQuestionWithGemini(request, apiKey, model) {

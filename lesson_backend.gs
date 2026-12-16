@@ -21,7 +21,8 @@ const LESSON_HEADERS = [
   "ThoiGianMo",
   "ThoiGianDong",
   "GioiHanLuotNop",
-  "HocKy"
+  "HocKy",
+  "ChiKiemTra"
 ];
 const TEACHER_ACCOUNT_HEADERS = [
   "TenDangNhap",
@@ -39,7 +40,7 @@ const TEACHER_ACCOUNT_HEADERS = [
 ];
 const PASSWORD_HASH_ITERATIONS = 100000;
 const SESSION_LIFETIME_SECONDS = 8 * 60 * 60;
-const LESSON_BACKEND_VERSION = "teacher-auth-v2.7";
+const LESSON_BACKEND_VERSION = "teacher-auth-v2.8";
 
 function doGet(e) {
   try {
@@ -49,20 +50,19 @@ function doGet(e) {
       return jsonOutput({ success: true, version: LESSON_BACKEND_VERSION });
     }
 
-    if (action === "getLessons") {
-      return jsonOutput(getLessonRows());
+    if (action === "getStudentLessons" || action === "getLessons" || action === "getLessonList") {
+      return jsonOutput(getStudentLessonRows());
     }
 
-    if (action === "getLessonList") {
-      return jsonOutput(getLessonListRows());
+    if (action === "getLessonDetail" || action === "getStudentLessonDetail") {
+      return jsonOutput(getStudentLessonDetailById(
+        e && e.parameter ? e.parameter.id : "",
+        e && e.parameter ? (e.parameter.pin || "") : ""
+      ));
     }
 
-    if (action === "getLessonDetail") {
-      return jsonOutput(getLessonDetailById(e && e.parameter ? e.parameter.id : ""));
-    }
-
-    if (action === "getResults") {
-      throw new Error("Cần đăng nhập quản trị viên để xem kết quả học tập");
+    if (action === "getResults" || action === "getAdminLessons") {
+      throw new Error("Cần đăng nhập giáo viên để truy cập dữ liệu quản trị");
     }
 
     return jsonOutput({ error: "Hành động không hợp lệ" });
@@ -178,6 +178,15 @@ function doPost(e) {
       return jsonOutput({ success: true, deleted });
     }
 
+    if (request.action === "getAdminLessons") {
+      requireTeacher(request.sessionToken);
+      return jsonOutput({ success: true, data: getLessonRows() });
+    }
+
+    if (request.action === "getStudentLessonDetail") {
+      return jsonOutput(getStudentLessonDetailById(request.id, request.pin || ""));
+    }
+
     if (request.action === "saveLesson") {
       const user = requireTeacher(request.sessionToken);
       withScriptLock(() => saveLesson(request, user));
@@ -191,8 +200,8 @@ function doPost(e) {
     }
 
     if (request.action === "submitQuiz") {
-      withScriptLock(() => submitQuiz(request));
-      return textOutput("Saved");
+      const result = withScriptLock(() => submitQuiz(request));
+      return jsonOutput(result);
     }
 
     return textOutput("Unknown action");
@@ -207,6 +216,9 @@ function doPost(e) {
       "deleteTeacherAccount",
       "migrateLegacyLessonOwners",
       "importLegacyLessons",
+      "getAdminLessons",
+      "getStudentLessonDetail",
+      "submitQuiz",
       "getResults",
       "updateResultScore",
       "deleteResult",
@@ -981,26 +993,121 @@ function getResultSheet() {
   return sheet;
 }
 
-function getLessonListRows() {
-  const rows = getLessonRows();
-  if (rows.length <= 1) return rows;
-  return [rows[0]].concat(rows.slice(1).map((row) => {
-    const copy = row.slice();
-    copy[3] = "";
-    return copy;
-  }));
+function isLessonExamLocked(row) {
+  const thoiLuong = Number(row[11] || 0);
+  const hasPin = Boolean(String(row[15] || "").trim());
+  const gioiHan = Number(row[18] || 0);
+  const chiKiemTra = row[20] === true || String(row[20] || "").trim().toLowerCase() === "true";
+  return thoiLuong > 0 || hasPin || gioiHan > 0 || chiKiemTra;
 }
 
-function getLessonDetailById(id) {
+function checkLessonSchedule(row) {
+  const moLuc = String(row[16] || "").trim();
+  const dongLuc = String(row[17] || "").trim();
+  const nowTime = Date.now();
+  if (moLuc && Number.isFinite(Date.parse(moLuc)) && nowTime < Date.parse(moLuc)) {
+    throw new Error(`Bài học/đề kiểm tra sẽ mở vào lúc ${new Date(moLuc).toLocaleString("vi-VN")}.`);
+  }
+  if (dongLuc && Number.isFinite(Date.parse(dongLuc)) && nowTime > Date.parse(dongLuc)) {
+    throw new Error(`Bài học/đề kiểm tra đã đóng lúc ${new Date(dongLuc).toLocaleString("vi-VN")}.`);
+  }
+}
+
+function sanitizeQuestionsForStudent(cauHoi, examLocked) {
+  if (!Array.isArray(cauHoi)) return [];
+  return cauHoi.map((q) => {
+    if (!q || typeof q !== "object") return q;
+    const copy = {};
+    Object.keys(q).forEach((k) => {
+      if (examLocked && ["ans", "answers", "explanation"].indexOf(k) !== -1) return;
+      copy[k] = q[k];
+    });
+    if (examLocked && copy.type === "essay" && Array.isArray(copy.rubric)) {
+      copy.rubric = copy.rubric.map((c) => ({
+        criterion: c.criterion,
+        maxPoints: c.maxPoints
+      }));
+    }
+    return copy;
+  });
+}
+
+function getStudentLessonRows() {
+  const rows = getLessonRows();
+  if (rows.length <= 1) return rows;
+  const header = rows[0].slice();
+  header[21] = "MetaJSON";
+  const result = [header];
+  for (let i = 1; i < rows.length; i += 1) {
+    const row = rows[i];
+    if (String(row[14] || "published").trim().toLowerCase() === "hidden") continue;
+    const copy = row.slice();
+    let questionCount = 0;
+    let hasEssay = false;
+    try {
+      const qs = JSON.parse(copy[3] || "[]");
+      if (Array.isArray(qs)) {
+        questionCount = qs.length;
+        hasEssay = qs.some((q) => q && q.type === "essay");
+      }
+    } catch (_) {}
+    copy[3] = "";
+    copy[15] = String(row[15] || "").trim() ? "1" : "";
+    copy[20] = isLessonExamLocked(row) ? "true" : "false";
+    copy[21] = JSON.stringify({
+      questionCount,
+      hasEssay,
+      examLocked: isLessonExamLocked(row)
+    });
+    result.push(copy);
+  }
+  return result;
+}
+
+function getStudentLessonDetailById(id, pin) {
   const targetId = String(id || "").trim();
   if (!targetId) throw new Error("Thiếu mã bài học");
   const rows = getLessonRows();
   for (let i = 1; i < rows.length; i += 1) {
-    if (String(rows[i][0] || "").trim() === targetId) {
-      return { success: true, lesson: rows[i] };
+    const row = rows[i];
+    if (String(row[0] || "").trim() !== targetId) continue;
+    if (String(row[14] || "published").trim().toLowerCase() === "hidden") {
+      throw new Error("Bài học hiện đang được giáo viên ẩn");
     }
+    checkLessonSchedule(row);
+    const actualPin = String(row[15] || "").trim();
+    if (actualPin) {
+      const providedPin = String(pin || "").trim();
+      if (!providedPin || providedPin !== actualPin) {
+        return {
+          success: false,
+          pinRequired: true,
+          error: providedPin ? "Mã truy cập chưa đúng. Vui lòng kiểm tra lại." : "Bài kiểm tra yêu cầu mã truy cập."
+        };
+      }
+    }
+    const examLocked = isLessonExamLocked(row);
+    const copy = row.slice();
+    let cauHoi = [];
+    try {
+      cauHoi = JSON.parse(copy[3] || "[]");
+    } catch (_) {
+      cauHoi = [];
+    }
+    copy[3] = JSON.stringify(sanitizeQuestionsForStudent(cauHoi, examLocked));
+    copy[15] = actualPin ? "1" : "";
+    copy[20] = examLocked ? "true" : "false";
+    return { success: true, lesson: copy, examLocked };
   }
   throw new Error("Không tìm thấy bài học");
+}
+
+function getLessonListRows() {
+  return getStudentLessonRows();
+}
+
+function getLessonDetailById(id) {
+  return getStudentLessonDetailById(id, "");
 }
 
 function getLessonRows() {
@@ -1099,6 +1206,7 @@ function saveLesson(request, user) {
   const thoiGianDong = String(lesson.thoiGianDong || "").trim().slice(0, 40);
   const gioiHanLuotNop = Math.max(0, Math.min(100, Number.isInteger(Number(lesson.gioiHanLuotNop)) ? Number(lesson.gioiHanLuotNop) : 0));
   const hocKy = String(lesson.hocKy || "").trim().slice(0, 40);
+  const chiKiemTra = lesson.chiKiemTra === true;
   const now = new Date();
   const values = [
     String(lesson.id),
@@ -1120,7 +1228,8 @@ function saveLesson(request, user) {
     thoiGianMo,
     thoiGianDong,
     gioiHanLuotNop,
-    hocKy
+    hocKy,
+    chiKiemTra
   ];
 
   if (targetRow > 0) {
@@ -1155,12 +1264,18 @@ function deleteLesson(id, user) {
   return false;
 }
 
+function getQuestionMaxPointsBackend(q) {
+  if (q && q.points !== undefined && Number.isFinite(Number(q.points)) && Number(q.points) > 0) {
+    return Number(q.points);
+  }
+  return q && (q.type === "trueFalse" || q.type === "essay") ? 1 : 0.25;
+}
+
 function submitQuiz(request) {
   if (
     typeof request.hoTen !== "string" ||
     typeof request.lop !== "string" ||
-    typeof request.baiHoc !== "string" ||
-    !Number.isFinite(Number(request.diemSo))
+    typeof request.baiHoc !== "string"
   ) {
     throw new Error("Dữ liệu kết quả không hợp lệ");
   }
@@ -1169,42 +1284,213 @@ function submitQuiz(request) {
   const lop = request.lop.trim().slice(0, 30);
   const baiHoc = request.baiHoc.trim().slice(0, 200);
   const maBaiHoc = typeof request.maBaiHoc === "string" ? request.maBaiHoc.trim().slice(0, 100) : "";
-  const chiTietJSON = typeof request.chiTietJSON === "string" ? request.chiTietJSON.slice(0, 45000) : "";
+  if (!hoTen || !lop) {
+    throw new Error("Thiếu họ tên hoặc lớp học sinh");
+  }
 
-  if (maBaiHoc) {
-    const lessonRows = getLessonRows();
-    for (let i = 1; i < lessonRows.length; i += 1) {
-      if (String(lessonRows[i][0] || "").trim() === maBaiHoc) {
-        const gioiHan = Number(lessonRows[i][18] || 0);
-        if (gioiHan > 0) {
-          const resultRows = getResultSheet().getDataRange().getDisplayValues();
-          let count = 0;
-          for (let r = 1; r < resultRows.length; r += 1) {
-            const rHoTen = String(resultRows[r][1] || "").trim().toLowerCase();
-            const rLop = String(resultRows[r][2] || "").trim().toLowerCase();
-            const rBai = String(resultRows[r][5] || resultRows[r][3] || "").trim();
-            if (rHoTen === hoTen.toLowerCase() && rLop === lop.toLowerCase() && (rBai === maBaiHoc || rBai === baiHoc)) {
-              count += 1;
-            }
-          }
-          if (count >= gioiHan) {
-            throw new Error(`Bạn đã vượt quá giới hạn ${gioiHan} lượt nộp cho bài kiểm tra này`);
-          }
-        }
-        break;
-      }
+  const lessonRows = getLessonRows();
+  let lessonRow = null;
+  for (let i = 1; i < lessonRows.length; i += 1) {
+    const rowId = String(lessonRows[i][0] || "").trim();
+    const rowTitle = String(lessonRows[i][1] || "").trim();
+    if ((maBaiHoc && rowId === maBaiHoc) || (!maBaiHoc && rowTitle === baiHoc)) {
+      lessonRow = lessonRows[i];
+      break;
     }
   }
+  if (!lessonRow) {
+    throw new Error("Không tìm thấy bài học trên hệ thống để chấm điểm");
+  }
+  if (String(lessonRow[14] || "published").trim().toLowerCase() === "hidden") {
+    throw new Error("Bài học hiện đang ẩn, không thể nộp bài");
+  }
+  checkLessonSchedule(lessonRow);
+
+  const actualPin = String(lessonRow[15] || "").trim();
+  if (actualPin) {
+    const providedPin = String(request.pin || "").trim();
+    if (!providedPin || providedPin !== actualPin) {
+      throw new Error("Mã truy cập bài kiểm tra không hợp lệ");
+    }
+  }
+
+  const lessonTitle = String(lessonRow[1] || baiHoc).trim().slice(0, 200);
+  const resolvedId = String(lessonRow[0] || maBaiHoc).trim().slice(0, 100);
+  const gioiHan = Number(lessonRow[18] || 0);
+  if (gioiHan > 0) {
+    const resultRows = getResultSheet().getDataRange().getDisplayValues();
+    let count = 0;
+    for (let r = 1; r < resultRows.length; r += 1) {
+      const rHoTen = String(resultRows[r][1] || "").trim().toLowerCase();
+      const rLop = String(resultRows[r][2] || "").trim().toLowerCase();
+      const rBai = String(resultRows[r][5] || resultRows[r][3] || "").trim();
+      if (rHoTen === hoTen.toLowerCase() && rLop === lop.toLowerCase() && (rBai === resolvedId || rBai === lessonTitle)) {
+        count += 1;
+      }
+    }
+    if (count >= gioiHan) {
+      throw new Error(`Bạn đã vượt quá giới hạn ${gioiHan} lượt nộp cho bài kiểm tra này`);
+    }
+  }
+
+  const cauHoi = JSON.parse(lessonRow[3] || "[]");
+  if (!Array.isArray(cauHoi) || cauHoi.length === 0) {
+    throw new Error("Bài học không có dữ liệu câu hỏi hợp lệ");
+  }
+  const answers = Array.isArray(request.answers) ? request.answers : null;
+  if (!answers || answers.length !== cauHoi.length) {
+    throw new Error("Danh sách câu trả lời không khớp cấu trúc đề bài");
+  }
+
+  let diemDat = 0;
+  let soYDung = 0;
+  let tongSoY = 0;
+  let tongDiemToiDa = 0;
+  const essayPayloads = [];
+  const essayMetaByIdx = {};
+
+  cauHoi.forEach((q, idx) => {
+    const qPoints = getQuestionMaxPointsBackend(q);
+    tongDiemToiDa += qPoints;
+    const ans = answers[idx];
+
+    if (q.type === "essay") {
+      if (typeof ans === "string" && ans.trim().length > 0) {
+        essayPayloads.push({
+          questionIndex: idx,
+          question: q.q,
+          answer: ans,
+          guide: q.explanation || "",
+          rubric: q.rubric
+        });
+        essayMetaByIdx[idx] = { question: q, questionPoints: qPoints };
+      }
+      return;
+    }
+
+    if (q.type === "trueFalse") {
+      const diemMoiY = qPoints / q.answers.length;
+      q.answers.forEach((correctBool, stmtIdx) => {
+        tongSoY += 1;
+        if (Array.isArray(ans) && ans[stmtIdx] === (correctBool === true)) {
+          diemDat += diemMoiY;
+          soYDung += 1;
+        }
+      });
+      return;
+    }
+
+    tongSoY += 1;
+    if (ans !== null && ans !== undefined && Number(ans) === Number(q.ans)) {
+      diemDat += qPoints;
+      soYDung += 1;
+    }
+  });
+
+  let essayResults = [];
+  const essayResultByIdx = {};
+  if (essayPayloads.length > 0) {
+    if (request.consent !== true) {
+      throw new Error("Cần xác nhận đồng ý gửi bài tự luận đến AI để chấm điểm");
+    }
+    const propEssayUrl = PropertiesService.getScriptProperties().getProperty("ESSAY_API_URL") || "";
+    const reqEssayUrl = typeof request.essayApiUrl === "string" ? request.essayApiUrl.trim() : "";
+    const essayApiUrl = propEssayUrl || reqEssayUrl;
+    if (!/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/i.test(essayApiUrl)) {
+      throw new Error("URL backend chấm tự luận chưa được cấu hình hợp lệ");
+    }
+    const submissionId = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    const essayResponse = UrlFetchApp.fetch(essayApiUrl, {
+      method: "post",
+      contentType: "application/json",
+      payload: JSON.stringify({
+        action: "gradeEssays",
+        submissionId,
+        studentName: hoTen,
+        studentClass: lop,
+        lessonTitle,
+        consent: true,
+        essays: essayPayloads
+      }),
+      muteHttpExceptions: true
+    });
+    if (essayResponse.getResponseCode() < 200 || essayResponse.getResponseCode() >= 300) {
+      throw new Error(`Máy chủ chấm tự luận trả về HTTP ${essayResponse.getResponseCode()}`);
+    }
+    const essayData = JSON.parse(essayResponse.getContentText() || "{}");
+    if (!essayData || essayData.success !== true || !Array.isArray(essayData.results)) {
+      throw new Error((essayData && essayData.error) || "Không thể chấm bài tự luận");
+    }
+    essayResults = essayPayloads.map((item) => {
+      const res = essayData.results.find((r) => Number(r.questionIndex) === item.questionIndex);
+      if (!res) throw new Error("Thiếu kết quả chấm cho một câu tự luận");
+      const meta = essayMetaByIdx[item.questionIndex];
+      const maxPoints = Number(res.maxPoints) || meta.question.rubric.reduce((s, c) => s + Number(c.maxPoints), 0);
+      const score = Number(res.score) || 0;
+      const weightedScore = maxPoints > 0 ? (score / maxPoints) * meta.questionPoints : 0;
+      diemDat += weightedScore;
+      const fullRes = {
+        questionIndex: item.questionIndex,
+        question: meta.question.q,
+        score,
+        maxPoints,
+        questionPoints: meta.questionPoints,
+        weightedScore,
+        criteria: Array.isArray(res.criteria) ? res.criteria : [],
+        strengths: Array.isArray(res.strengths) ? res.strengths : [],
+        improvements: Array.isArray(res.improvements) ? res.improvements : [],
+        feedback: typeof res.feedback === "string" ? res.feedback : ""
+      };
+      essayResultByIdx[item.questionIndex] = fullRes;
+      return fullRes;
+    });
+  }
+
+  const diemSo = tongDiemToiDa > 0 ? Number(((diemDat / tongDiemToiDa) * 10).toFixed(2)) : 0;
+  const chiTietBaiLam = cauHoi.map((q, qIdx) => {
+    const essayRes = essayResultByIdx[qIdx];
+    return {
+      q: q.q,
+      type: q.type || "multiple",
+      answer: answers[qIdx],
+      correct: q.type === "multiple" || !q.type ? q.ans : q.type === "trueFalse" ? q.answers : null,
+      ...(essayRes ? {
+        essayResult: {
+          weightedScore: Number(essayRes.weightedScore.toFixed(2)),
+          questionPoints: essayRes.questionPoints,
+          feedback: essayRes.feedback,
+          criteria: essayRes.criteria
+        }
+      } : {})
+    };
+  });
+  const chiTietJSON = JSON.stringify(chiTietBaiLam).slice(0, 45000);
 
   getResultSheet().appendRow([
     new Date(),
     hoTen,
     lop,
-    baiHoc,
-    Number(request.diemSo),
-    maBaiHoc,
+    lessonTitle,
+    diemSo,
+    resolvedId,
     chiTietJSON
   ]);
+
+  const questionReview = cauHoi.map((q) => ({
+    type: q.type || "multiple",
+    correct: q.type === "multiple" || !q.type ? Number(q.ans) : q.type === "trueFalse" ? q.answers : null,
+    explanation: q.explanation || "",
+    rubric: q.type === "essay" ? (q.rubric || []) : null
+  }));
+
+  return {
+    success: true,
+    diemSo: diemSo.toFixed(2),
+    soYDung,
+    tongSoY,
+    essayResults,
+    questionReview
+  };
 }
 
 function updateResultScore(request) {
