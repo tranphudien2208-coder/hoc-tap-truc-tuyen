@@ -229,6 +229,39 @@ code {
   flex-wrap: wrap;
 }
 
+.header-brand {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+}
+
+.site-logo-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  padding: 5px;
+  border-radius: 16px;
+  background: #ffffff;
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.22);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.site-logo-link:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.28);
+}
+
+.site-logo {
+  display: block;
+  width: 72px;
+  height: 72px;
+  object-fit: contain;
+  border-radius: 12px;
+}
+
 .badge {
   display: inline-flex;
   align-items: center;
@@ -2415,6 +2448,21 @@ body.dark-mode .essay-insight-box.is-improve {
   .header-right-group {
     width: 100%;
     justify-content: flex-start;
+  }
+
+  .header-brand {
+    gap: 12px;
+  }
+
+  .site-logo-link {
+    padding: 4px;
+    border-radius: 13px;
+  }
+
+  .site-logo {
+    width: 56px;
+    height: 56px;
+    border-radius: 10px;
   }
 
   .header-right-group .btn-admin-link,
