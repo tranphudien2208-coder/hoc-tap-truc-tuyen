@@ -1272,7 +1272,8 @@ function renderMathTrong(vung) {
       delimiters: [
         { left: "$$", right: "$$", display: true },
         { left: "\\[", right: "\\]", display: true },
-        { left: "\\(", right: "\\)", display: false }
+        { left: "\\(", right: "\\)", display: false },
+        { left: "$", right: "$", display: false }
       ],
       throwOnError: false,
       ignoredTags: ["script", "noscript", "style", "textarea", "pre", "code"]
@@ -3263,13 +3264,16 @@ function hienThiBaiHoc() {
     navStrip.hidden = cauTrucBaiLamHienTai.questionOrder.length <= 1;
   }
 
+  const selectCheDo = document.getElementById("cheDoLamBai");
+  cheDoLamBaiHienTai = selectCheDo ? selectCheDo.value : "exam";
+
   cauTrucBaiLamHienTai.questionOrder.forEach((originalIndex, displayIndex) => {
     const item = cauHoi[originalIndex];
     const optionOrder = cauTrucBaiLamHienTai.optionOrders[originalIndex];
     let html = `<div class="question-item" data-question-index="${originalIndex}"><div class="q-title" id="tieuDeCauHoi${originalIndex}"><span class="q-badge">Câu ${displayIndex + 1}</span> ${item.q} <button type="button" class="btn-tts-inline" onclick="docVanBanTrong('tieuDeCauHoi${originalIndex}', this)" title="Nghe đọc câu hỏi">🔊</button></div>`;
     if (item.type === "essay") {
       const rubricHtml = Array.isArray(item.rubric) && item.rubric.length > 0
-        ? `<details class="essay-rubric-preview">
+        ? `<details class="essay-rubric-preview" ${cheDoLamBaiHienTai === "practice" ? "" : "hidden"}>
             <summary>📋 Xem tiêu chí chấm điểm (${item.rubric.length} tiêu chí · tối đa ${layDiemToiDaCauHoi(item)} điểm)</summary>
             <ul class="essay-rubric-list">${item.rubric.map((c) => `<li><strong>${maHoaHTML(c.criterion)}</strong> (${c.maxPoints} điểm): ${maHoaHTML(c.description)}</li>`).join("")}</ul>
           </details>`
@@ -3359,8 +3363,8 @@ function hienThiBaiHoc() {
     daNopBai = true;
     ketQuaChoLuu = cauTrucBaiLamHienTai.resultToSave || null;
     khoaCacDapAnHocSinh();
-    khuVuc.querySelectorAll(".question-explanation").forEach((explanation) => {
-      explanation.hidden = false;
+    khuVuc.querySelectorAll(".question-explanation, .essay-rubric-preview").forEach((el) => {
+      el.hidden = false;
     });
     if (savedResult) {
       document.getElementById("hoTenHS").value = savedResult.hoTen;
@@ -3869,6 +3873,9 @@ async function nopBai(tuDong = daHetGioBaiLam) {
     ketQuaBox.style.display = "block";
     document.querySelectorAll('#khuVucCauHoi input[type="radio"], #khuVucCauHoi textarea').forEach((answer) => {
       answer.disabled = true;
+    });
+    document.querySelectorAll("#khuVucCauHoi .essay-rubric-preview").forEach((el) => {
+      el.hidden = false;
     });
     ketQuaBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
 
@@ -4399,31 +4406,70 @@ function chuyenDoiGiaoDien() {
   apDungGiaoDienDaLuu();
 }
 
+let nutDocDangHoatDong = null;
+
+function khoiPhucNutDocVanBan(btn) {
+  if (!btn) return;
+  btn.dataset.speaking = "0";
+  btn.classList.remove("is-speaking");
+  if (btn.dataset.originalLabel) {
+    btn.textContent = btn.dataset.originalLabel;
+  }
+  if (btn.dataset.originalTitle !== undefined) {
+    btn.title = btn.dataset.originalTitle;
+  }
+  if (nutDocDangHoatDong === btn) {
+    nutDocDangHoatDong = null;
+  }
+}
+
 function docVanBanTrong(elementId, btn) {
   if (!("speechSynthesis" in window)) {
     alert("Trình duyệt hiện tại không hỗ trợ đọc giọng nói.");
     return;
   }
-  if (window.speechSynthesis.speaking) {
+  const dangDocChinhNutNay = Boolean(btn && btn.dataset.speaking === "1");
+  if (window.speechSynthesis.speaking || window.speechSynthesis.pending || nutDocDangHoatDong) {
     window.speechSynthesis.cancel();
-    if (btn && btn.dataset.speaking === "1") {
-      btn.dataset.speaking = "0";
+    khoiPhucNutDocVanBan(nutDocDangHoatDong);
+    if (dangDocChinhNutNay) {
+      khoiPhucNutDocVanBan(btn);
       return;
     }
   }
   const el = document.getElementById(elementId);
   if (!el) return;
-  const text = (el.innerText || el.textContent || "").replace(/🔊/g, "").trim();
+  const text = (el.innerText || el.textContent || "").replace(/[🔊⏹️]/g, "").trim();
   if (!text) return;
   const utter = new SpeechSynthesisUtterance(text);
   const mon = (document.getElementById("hienThiMonHocTag")?.textContent || "").toLowerCase();
   utter.lang = mon.includes("anh") || mon.includes("english") ? "en-US" : "vi-VN";
-  if (btn) btn.dataset.speaking = "1";
-  utter.onend = () => { if (btn) btn.dataset.speaking = "0"; };
+  if (btn) {
+    if (!btn.dataset.originalLabel) btn.dataset.originalLabel = btn.textContent.trim();
+    if (btn.dataset.originalTitle === undefined) btn.dataset.originalTitle = btn.title || "";
+    btn.dataset.speaking = "1";
+    btn.classList.add("is-speaking");
+    btn.textContent = btn.dataset.originalLabel === "🔊" ? "⏹️" : "⏹️ Dừng đọc";
+    btn.title = "Dừng đọc";
+    nutDocDangHoatDong = btn;
+  }
+  utter.onend = () => khoiPhucNutDocVanBan(btn);
+  utter.onerror = () => khoiPhucNutDocVanBan(btn);
   window.speechSynthesis.speak(utter);
 }
 
 // --- CHẾ ĐỘ LUYỆN TẬP, FLASHCARD & SỔ TAY CÂU LÀM SAI ---
+function layChuCaiHienThi(qIdx, originalOptIdx) {
+  const nhan = ["A", "B", "C", "D"];
+  const idxNum = Number(originalOptIdx);
+  if (!Number.isInteger(idxNum) || idxNum < 0) return "";
+  const optionOrder = cauTrucBaiLamHienTai && cauTrucBaiLamHienTai.optionOrders
+    ? cauTrucBaiLamHienTai.optionOrders[qIdx]
+    : null;
+  const displayIndex = Array.isArray(optionOrder) ? optionOrder.indexOf(idxNum) : idxNum;
+  return nhan[displayIndex >= 0 ? displayIndex : idxNum] || "";
+}
+
 function doiCheDoLamBai() {
   const select = document.getElementById("cheDoLamBai");
   cheDoLamBaiHienTai = select ? select.value : "exam";
@@ -4431,8 +4477,21 @@ function doiCheDoLamBai() {
   if (nutNop) {
     nutNop.style.display = cheDoLamBaiHienTai === "practice" ? "none" : "inline-block";
   }
+  document.querySelectorAll("#khuVucCauHoi .essay-rubric-preview").forEach((el) => {
+    el.hidden = !(cheDoLamBaiHienTai === "practice" || daNopBai);
+  });
   if (cheDoLamBaiHienTai === "practice") {
     thongBaoTienDo("Đang ở chế độ Luyện tập: chọn đáp án để xem đúng/sai và lời giải ngay.");
+  } else if (!daNopBai) {
+    document.querySelectorAll("#khuVucCauHoi .practice-feedback").forEach((el) => el.remove());
+    document.querySelectorAll("#khuVucCauHoi .tf-statement .question-feedback").forEach((el) => {
+      el.textContent = "";
+      el.classList.remove("incorrect");
+    });
+    document.querySelectorAll("#khuVucCauHoi .question-explanation").forEach((el) => {
+      el.hidden = true;
+    });
+    thongBaoTienDo("");
   }
 }
 
@@ -4448,6 +4507,31 @@ document.addEventListener("change", (event) => {
   const qIdx = Number(qItem.dataset.questionIndex);
   if (!cauHoi || !cauHoi[qIdx]) return;
   const q = cauHoi[qIdx];
+  if (q.type === "trueFalse") {
+    const match = String(input.name || "").match(/^q\d+_(\d+)$/);
+    if (!match) return;
+    const stmtIdx = Number(match[1]);
+    if (!Array.isArray(q.answers) || stmtIdx < 0 || stmtIdx >= q.answers.length) return;
+    const chosenBool = input.value === "true";
+    const correctBool = q.answers[stmtIdx] === true;
+    const dungY = chosenBool === correctBool;
+    const phanHoi = qItem.querySelector(`#phanHoiCau${qIdx}_${stmtIdx}`);
+    if (phanHoi) {
+      phanHoi.textContent = dungY
+        ? "Chính xác!"
+        : `Chưa chính xác. Đáp án đúng: ${correctBool ? "Đúng" : "Sai"}.`;
+      phanHoi.classList.toggle("incorrect", !dungY);
+    }
+    const daChonDu4Y = q.answers.every((_, j) => (
+      Boolean(qItem.querySelector(`input[name="q${qIdx}_${j}"]:checked`))
+    ));
+    const explanation = qItem.querySelector(".question-explanation");
+    if (explanation && daChonDu4Y) {
+      explanation.hidden = false;
+      renderMathTrong(explanation);
+    }
+    return;
+  }
   if (q.type === "multiple" || !q.type) {
     const chosen = Number(input.value);
     const dung = chosen === Number(q.ans);
@@ -4457,9 +4541,9 @@ document.addEventListener("change", (event) => {
       fb.className = "practice-feedback";
       qItem.appendChild(fb);
     }
-    const nhan = ["A", "B", "C", "D"];
+    const chuCaiDung = layChuCaiHienThi(qIdx, q.ans);
     fb.className = `practice-feedback ${dung ? "correct" : "wrong"}`;
-    fb.innerHTML = `${dung ? "Chính xác!" : `Chưa đúng. Đáp án đúng là ${nhan[q.ans]}.`}${q.explanation ? `<div class="question-explanation"><strong>Lời giải:</strong> ${q.explanation}</div>` : ""}`;
+    fb.innerHTML = `${dung ? "Chính xác!" : `Chưa đúng. Đáp án đúng là ${chuCaiDung}.`}${q.explanation ? `<div class="question-explanation"><strong>Lời giải:</strong> ${q.explanation}</div>` : ""}`;
     renderMathTrong(fb);
   }
 });
@@ -5063,7 +5147,6 @@ function taoHtmlThongKeNangCao(parsed) {
 
 function ganNutAiGiaiThichCauSai(cauHoi, dapAnDaChon) {
   if (!ESSAY_API_URL) return;
-  const nhan = ["A", "B", "C", "D"];
   cauHoi.forEach((q, idx) => {
     if ((q.type === "multiple" || !q.type) && Number(dapAnDaChon[idx]) !== Number(q.ans)) {
       const qEl = document.querySelector(`.question-item[data-question-index="${idx}"]`);
@@ -5076,13 +5159,17 @@ function ganNutAiGiaiThichCauSai(cauHoi, dapAnDaChon) {
         btn.disabled = true;
         btn.textContent = "Đang hỏi AI...";
         try {
+          const chuCaiDung = layChuCaiHienThi(idx, q.ans);
+          const chuCaiChon = Number.isInteger(dapAnDaChon[idx]) ? layChuCaiHienThi(idx, dapAnDaChon[idx]) : "";
           const res = await fetch(ESSAY_API_URL, {
             method: "POST",
             body: JSON.stringify({
               action: "explainQuestion",
               question: q.q,
-              correctAnswer: `${nhan[q.ans]}. ${q.opts[q.ans] || ""}`,
-              studentAnswer: Number.isInteger(dapAnDaChon[idx]) ? `${nhan[dapAnDaChon[idx]]}. ${q.opts[dapAnDaChon[idx]] || ""}` : ""
+              correctAnswer: `${chuCaiDung ? `${chuCaiDung}. ` : ""}${q.opts[q.ans] || ""}`,
+              studentAnswer: Number.isInteger(dapAnDaChon[idx])
+                ? `${chuCaiChon ? `${chuCaiChon}. ` : ""}${q.opts[dapAnDaChon[idx]] || ""}`
+                : ""
             })
           });
           const data = await res.json();
@@ -5090,6 +5177,7 @@ function ganNutAiGiaiThichCauSai(cauHoi, dapAnDaChon) {
           const box = document.createElement("div");
           box.className = "question-explanation";
           box.innerHTML = `<strong>AI giải thích:</strong> ${maHoaHTML(data.explanation)}`;
+          renderMathTrong(box);
           qEl.appendChild(box);
           btn.remove();
         } catch (err) {

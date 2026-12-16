@@ -1781,6 +1781,13 @@ body.dark-mode .btn-toggle-visibility.is-hidden-lesson {
   color: var(--brand-primary);
 }
 
+.btn-tts-inline.is-speaking,
+button.is-speaking {
+  background: var(--danger-soft);
+  color: var(--danger-text);
+  border-color: var(--danger-border);
+}
+
 .inline-status {
   min-height: 1.4em;
   margin: 10px 0 0;
