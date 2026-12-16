@@ -781,6 +781,16 @@ function xuLyHetGioBaiLam() {
   nopBai(true);
 }
 
+function capNhatThanhStickyQuiz() {
+  const bar = document.getElementById("quizStickyBar");
+  if (!bar) return;
+  const timer = document.getElementById("quizTimer");
+  const stats = document.getElementById("thanhThongKe");
+  const timerVisible = Boolean(timer && !timer.hidden);
+  const statsVisible = Boolean(stats && stats.style.display !== "none");
+  bar.hidden = !(timerVisible || statsVisible);
+}
+
 function capNhatDongHoBaiLam() {
   const timer = document.getElementById("quizTimer");
   const value = document.getElementById("quizTimerValue");
@@ -788,9 +798,11 @@ function capNhatDongHoBaiLam() {
     if (timer) timer.hidden = true;
     if (boDemGioBaiLam) clearInterval(boDemGioBaiLam);
     boDemGioBaiLam = null;
+    capNhatThanhStickyQuiz();
     return;
   }
   timer.hidden = false;
+  capNhatThanhStickyQuiz();
   const deadline = Number(cauTrucBaiLamHienTai.startedAt)
     + cauTrucBaiLamHienTai.durationMinutes * 60 * 1000;
   const remaining = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
@@ -816,10 +828,12 @@ function batDauDongHoBaiLam() {
   if (!timer) return;
   if (!cauTrucBaiLamHienTai || !cauTrucBaiLamHienTai.durationMinutes) {
     timer.hidden = true;
+    capNhatThanhStickyQuiz();
     return;
   }
   if (cauTrucBaiLamHienTai.submitted) {
     timer.hidden = true;
+    capNhatThanhStickyQuiz();
     return;
   }
   capNhatDongHoBaiLam();
@@ -3034,6 +3048,7 @@ function capNhatTienDo(luuTienDo = true) {
 
   if (!thanhThongKe || !soCauDaLamEl || !thanhTienDoBai || !vungTienDoBai || idx === "" || !duLieuBaiHoc[idx]) {
     if (thanhThongKe) thanhThongKe.style.display = "none";
+    capNhatThanhStickyQuiz();
     return;
   }
 
@@ -3041,6 +3056,7 @@ function capNhatTienDo(luuTienDo = true) {
   const cauHoi = layCauHoi(baiHoc);
   if (!cauHoi) {
     thanhThongKe.style.display = "none";
+    capNhatThanhStickyQuiz();
     return;
   }
 
@@ -3074,6 +3090,7 @@ function capNhatTienDo(luuTienDo = true) {
   thanhTienDoBai.setAttribute("aria-valuemax", String(cauHoi.length));
   thanhTienDoBai.setAttribute("aria-valuenow", String(daLam));
   vungTienDoBai.style.width = `${cauHoi.length ? (daLam / cauHoi.length) * 100 : 0}%`;
+  capNhatThanhStickyQuiz();
   if (luuTienDo) luuTienDoBaiHoc(baiHoc, cauHoi);
 }
 
@@ -4367,6 +4384,11 @@ function apDungGiaoDienDaLuu() {
   document.querySelectorAll(".btn-theme-toggle").forEach((btn) => {
     btn.textContent = dark ? "☀️ Sáng" : "🌙 Tối";
   });
+  const boLocChiTiet = document.getElementById("boLocNangCaoChiTiet");
+  if (boLocChiTiet && !boLocChiTiet.dataset.initialized && window.innerWidth <= 650) {
+    boLocChiTiet.open = false;
+    boLocChiTiet.dataset.initialized = "1";
+  }
 }
 
 function chuyenDoiGiaoDien() {

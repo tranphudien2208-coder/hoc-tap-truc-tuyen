@@ -20,34 +20,39 @@
         <p class="subtitle">Hoàn thành câu hỏi để xem kết quả</p>
       </div>
       <div class="header-right-group">
-        <div id="quizTimer" class="quiz-timer" role="timer" aria-live="off" hidden>
-          <span>Thời gian còn lại</span>
-          <strong id="quizTimerValue">--:--</strong>
-        </div>
-        <div class="stats-bar" id="thanhThongKe" style="display:none;">
-          <div class="stat-pill quiz-progress">
-            <div class="quiz-progress-label">
-              <span class="stat-label">Đã làm</span>
-              <strong id="soCauDaLam">0/0</strong>
-            </div>
-            <div
-              class="quiz-progress-track"
-              id="thanhTienDoBai"
-              role="progressbar"
-              aria-label="Tiến độ hoàn thành bài"
-              aria-valuemin="0"
-              aria-valuemax="0"
-              aria-valuenow="0"
-            >
-              <span id="vungTienDoBai"></span>
-            </div>
-          </div>
-        </div>
         <button type="button" class="btn-outline btn-theme-toggle" onclick="chuyenDoiGiaoDien()" title="Chuyển chế độ sáng/tối">🌙 Tối</button>
         <a id="linkOnTap" class="btn-admin-link button-link" href="index.html">Quay lại ôn tập</a>
       </div>
     </div>
   </header>
+
+  <div class="quiz-sticky-bar" id="quizStickyBar" hidden>
+    <div class="container quiz-sticky-inner">
+      <div id="quizTimer" class="quiz-timer" role="timer" aria-live="off" hidden>
+        <span>Thời gian còn lại</span>
+        <strong id="quizTimerValue">--:--</strong>
+      </div>
+      <div class="stats-bar" id="thanhThongKe" style="display:none;">
+        <div class="stat-pill quiz-progress">
+          <div class="quiz-progress-label">
+            <span class="stat-label">Đã làm</span>
+            <strong id="soCauDaLam">0/0</strong>
+          </div>
+          <div
+            class="quiz-progress-track"
+            id="thanhTienDoBai"
+            role="progressbar"
+            aria-label="Tiến độ hoàn thành bài"
+            aria-valuemin="0"
+            aria-valuemax="0"
+            aria-valuenow="0"
+          >
+            <span id="vungTienDoBai"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <main class="container main-content" id="main-content">
     <select id="chonBaiHoc" hidden aria-hidden="true">
