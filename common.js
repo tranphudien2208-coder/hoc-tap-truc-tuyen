@@ -907,7 +907,21 @@ function inVungModal(containerId) {
   }, 300);
 }
 
-function taiDanhSachBaiHoc() {
+const KHOA_CACHE_BAI_HOC = "hocTapStudentLessonsCacheV28";
+const TTL_CACHE_BAI_HOC_MS = 3 * 60 * 1000;
+
+function laLoiTamThoiMayChu(status, detail) {
+  if (status === 429 || status === 503 || status >= 500) return true;
+  const msg = String(detail || "");
+  return /(?:429|503|quá tải|quá nhiều lệnh gọi đồng thời|too many simultaneous|concurrent|service invoked too many times|<!doctype|<html|lock|timeout|timed out)/i.test(msg);
+}
+
+function choTreNgauNhien(baseMs, jitterMaxMs = 1500) {
+  const wait = baseMs + Math.floor(Math.random() * jitterMaxMs);
+  return new Promise((resolve) => setTimeout(resolve, wait));
+}
+
+function taiDanhSachBaiHoc(forceRefresh = false) {
   let baiHocDiaPhuong = [];
   let loiKhoDiaPhuong = null;
   try {
@@ -918,15 +932,87 @@ function taiDanhSachBaiHoc() {
   }
 
   const taiDanhSachCongKhai = async () => {
-    const resV28 = await fetch(`${SCRIPT_URL}?action=getStudentLessons`, { cache: "no-store" });
-    if (!resV28.ok) throw new Error(`HTTP ${resV28.status}`);
-    const dataV28 = await resV28.json();
-    if (Array.isArray(dataV28)) {
-      return { data: dataV28, fromV28: true };
+    if (!forceRefresh) {
+      try {
+        const rawCache = sessionStorage.getItem(KHOA_CACHE_BAI_HOC);
+        if (rawCache) {
+          const cached = JSON.parse(rawCache);
+          if (
+            cached
+            && Array.isArray(cached.data)
+            && Number.isFinite(cached.ts)
+            && Date.now() - cached.ts < TTL_CACHE_BAI_HOC_MS
+          ) {
+            return { data: cached.data, fromV28: cached.fromV28 === true };
+          }
+        }
+      } catch (_) {}
     }
-    const resOld = await fetch(`${SCRIPT_URL}?action=getLessons`, { cache: "no-store" });
-    if (!resOld.ok) throw new Error(`HTTP ${resOld.status}`);
-    return { data: await resOld.json(), fromV28: false };
+
+    const maxAttempts = 3;
+    for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+      try {
+        const resV28 = await fetch(`${SCRIPT_URL}?action=getStudentLessons`, { cache: "no-store" });
+        const rawText = await resV28.text();
+        if (!resV28.ok) {
+          if (laLoiTamThoiMayChu(resV28.status, rawText) && attempt + 1 < maxAttempts) {
+            await choTreNgauNhien(1000, 2000);
+            continue;
+          }
+          throw new Error(`HTTP ${resV28.status}`);
+        }
+        let dataV28;
+        try {
+          dataV28 = JSON.parse(rawText);
+        } catch (_) {
+          if (attempt + 1 < maxAttempts) {
+            await choTreNgauNhien(1000, 2000);
+            continue;
+          }
+          throw new Error("Máy chủ trả về dữ liệu không phải JSON hợp lệ.");
+        }
+        if (Array.isArray(dataV28)) {
+          try {
+            sessionStorage.setItem(KHOA_CACHE_BAI_HOC, JSON.stringify({
+              ts: Date.now(),
+              data: dataV28,
+              fromV28: true
+            }));
+          } catch (_) {}
+          return { data: dataV28, fromV28: true };
+        }
+        if (dataV28 && typeof dataV28 === "object" && dataV28.success === false) {
+          const errMsg = String(dataV28.error || "Không thể tải danh sách bài học");
+          if (laLoiTamThoiMayChu(0, errMsg) && attempt + 1 < maxAttempts) {
+            await choTreNgauNhien(1000, 2000);
+            continue;
+          }
+          throw new Error(errMsg);
+        }
+
+        // Fallback cho backend cũ (v2.7) chưa hỗ trợ action=getStudentLessons
+        const resOld = await fetch(`${SCRIPT_URL}?action=getLessons`, { cache: "no-store" });
+        if (!resOld.ok) throw new Error(`HTTP ${resOld.status}`);
+        const dataOld = await resOld.json();
+        if (Array.isArray(dataOld)) {
+          try {
+            sessionStorage.setItem(KHOA_CACHE_BAI_HOC, JSON.stringify({
+              ts: Date.now(),
+              data: dataOld,
+              fromV28: false
+            }));
+          } catch (_) {}
+        }
+        return { data: dataOld, fromV28: false };
+      } catch (err) {
+        if (attempt + 1 < maxAttempts && (err instanceof TypeError || laLoiTamThoiMayChu(0, err && err.message))) {
+          await choTreNgauNhien(1000, 2000);
+          continue;
+        }
+        throw err;
+      }
+    }
+    throw new Error("Không thể tải danh sách bài học sau nhiều lần thử.");
   };
 
   taiDanhSachCongKhai()

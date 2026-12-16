@@ -43,6 +43,14 @@ const TEACHER_ACCOUNT_HEADERS = [
 const PASSWORD_HASH_ITERATIONS = 100000;
 const SESSION_LIFETIME_SECONDS = 8 * 60 * 60;
 const LESSON_BACKEND_VERSION = "teacher-auth-v2.8";
+const STUDENT_LESSONS_CACHE_KEY = "STUDENT_LESSONS_V28_JSON";
+const STUDENT_LESSONS_CACHE_TTL_SECONDS = 480;
+
+function clearStudentLessonsCache() {
+  try {
+    CacheService.getScriptCache().remove(STUDENT_LESSONS_CACHE_KEY);
+  } catch (_) {}
+}
 
 function doGet(e) {
   try {
@@ -102,9 +110,11 @@ function doPost(e) {
     if (request.action === "migrateLegacyLessonOwners") {
       const user = authenticateSession(request.sessionToken);
       requireAdmin(user);
+      const migrated = migrateLegacyLessonOwnersOnce();
+      clearStudentLessonsCache();
       return jsonOutput({
         success: true,
-        migrated: migrateLegacyLessonOwnersOnce()
+        migrated
       });
     }
 
@@ -112,6 +122,7 @@ function doPost(e) {
       const user = authenticateSession(request.sessionToken);
       requireAdmin(user);
       const result = withScriptLock(importLegacyLessonsFromConfiguredSheet);
+      clearStudentLessonsCache();
       return jsonOutput({ success: true, ...result });
     }
 
@@ -1035,36 +1046,72 @@ function sanitizeQuestionsForStudent(cauHoi, examLocked) {
 }
 
 function getStudentLessonRows() {
-  const rows = getLessonRows();
-  if (rows.length <= 1) return rows;
-  const header = rows[0].slice();
-  header[21] = "MetaJSON";
-  header[22] = "TaiLieuJSON";
-  const result = [header];
-  for (let i = 1; i < rows.length; i += 1) {
-    const row = rows[i];
-    if (String(row[14] || "published").trim().toLowerCase() === "hidden") continue;
-    const copy = row.slice();
-    let questionCount = 0;
-    let hasEssay = false;
+  const cache = CacheService.getScriptCache();
+  try {
+    const cached = cache.get(STUDENT_LESSONS_CACHE_KEY);
+    if (cached) {
+      const parsed = JSON.parse(cached);
+      if (Array.isArray(parsed)) return parsed;
+    }
+  } catch (_) {}
+
+  const lock = LockService.getScriptLock();
+  let locked = false;
+  try {
+    locked = lock.tryLock(8000);
+    if (locked) {
+      const cachedAfterLock = cache.get(STUDENT_LESSONS_CACHE_KEY);
+      if (cachedAfterLock) {
+        const parsedAfterLock = JSON.parse(cachedAfterLock);
+        if (Array.isArray(parsedAfterLock)) return parsedAfterLock;
+      }
+    }
+  } catch (_) {}
+
+  try {
+    const rows = getLessonRows();
+    if (rows.length <= 1) return rows;
+    const header = rows[0].slice();
+    header[21] = "MetaJSON";
+    header[22] = "TaiLieuJSON";
+    const result = [header];
+    for (let i = 1; i < rows.length; i += 1) {
+      const row = rows[i];
+      if (String(row[14] || "published").trim().toLowerCase() === "hidden") continue;
+      const copy = row.slice();
+      let questionCount = 0;
+      let hasEssay = false;
+      try {
+        const qs = JSON.parse(copy[3] || "[]");
+        if (Array.isArray(qs)) {
+          questionCount = qs.length;
+          hasEssay = qs.some((q) => q && q.type === "essay");
+        }
+      } catch (_) {}
+      copy[3] = "";
+      copy[15] = String(row[15] || "").trim() ? "1" : "";
+      copy[20] = isLessonExamLocked(row) ? "true" : "false";
+      copy[21] = JSON.stringify({
+        questionCount,
+        hasEssay,
+        examLocked: isLessonExamLocked(row)
+      });
+      result.push(copy);
+    }
     try {
-      const qs = JSON.parse(copy[3] || "[]");
-      if (Array.isArray(qs)) {
-        questionCount = qs.length;
-        hasEssay = qs.some((q) => q && q.type === "essay");
+      const serialized = JSON.stringify(result);
+      if (serialized.length < 95000) {
+        cache.put(STUDENT_LESSONS_CACHE_KEY, serialized, STUDENT_LESSONS_CACHE_TTL_SECONDS);
       }
     } catch (_) {}
-    copy[3] = "";
-    copy[15] = String(row[15] || "").trim() ? "1" : "";
-    copy[20] = isLessonExamLocked(row) ? "true" : "false";
-    copy[21] = JSON.stringify({
-      questionCount,
-      hasEssay,
-      examLocked: isLessonExamLocked(row)
-    });
-    result.push(copy);
+    return result;
+  } finally {
+    if (locked) {
+      try {
+        lock.releaseLock();
+      } catch (_) {}
+    }
   }
-  return result;
 }
 
 function getStudentLessonDetailById(id, pin) {
@@ -1257,6 +1304,7 @@ function saveLesson(request, user) {
   } else {
     sheet.appendRow(values);
   }
+  clearStudentLessonsCache();
 }
 
 function deleteLesson(id, user) {
@@ -1277,6 +1325,7 @@ function deleteLesson(id, user) {
         throw new Error("Bạn không có quyền xóa bài học của giáo viên khác");
       }
       sheet.deleteRow(index + 1);
+      clearStudentLessonsCache();
       return true;
     }
   }

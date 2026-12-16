@@ -88,8 +88,11 @@ function xuLyHetGioBaiLam() {
     }
   }
   khoaCacDapAnHocSinh();
-  thongBaoTienDo("Đã hết giờ. Bài làm đã khóa; hệ thống sẽ tự nộp phần đã trả lời khi đủ thông tin cần thiết.");
-  nopBai(true);
+  const delayMs = Math.floor(Math.random() * 5000);
+  thongBaoTienDo(`Đã hết giờ. Bài làm đã khóa; hệ thống sẽ tự nộp sau ${Math.max(1, Math.ceil(delayMs / 1000))} giây...`);
+  setTimeout(() => {
+    if (!daNopBai && !dangNopBai) nopBai(true);
+  }, delayMs);
 }
 
 function capNhatThanhStickyQuiz() {
@@ -1073,13 +1076,35 @@ function apDungKetQuaChamLenGiaoDien(cauHoi, dapAnDaChon, questionReview) {
 }
 
 async function luuKetQuaLamBai(ketQua) {
-  const response = await fetch(SCRIPT_URL, {
-    method: "POST",
-    body: JSON.stringify({ action: "submitQuiz", ...ketQua })
-  });
-  const saveResult = (await response.text()).trim();
-  if (!response.ok || saveResult !== "Saved") {
-    throw new Error(saveResult.replace(/^Error:\s*/, "") || `HTTP ${response.status}`);
+  const payload = JSON.stringify({ action: "submitQuiz", ...ketQua });
+  const maxAttempts = 3;
+  for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+    try {
+      const response = await fetch(SCRIPT_URL, {
+        method: "POST",
+        body: payload
+      });
+      const saveResult = (await response.text()).trim();
+      if (!response.ok || saveResult !== "Saved") {
+        const msg = saveResult.replace(/^Error:\s*/, "") || `HTTP ${response.status}`;
+        if (attempt + 1 < maxAttempts && laLoiTamThoiMayChu(response.status, saveResult)) {
+          const baseWait = attempt === 0 ? 2000 : 4000;
+          thongBaoTienDo(`Hệ thống đang bận, tự động thử lưu lại (lần ${attempt + 2}/${maxAttempts})...`);
+          await choTreNgauNhien(baseWait, 1500);
+          continue;
+        }
+        throw new Error(msg);
+      }
+      return;
+    } catch (err) {
+      if (attempt + 1 < maxAttempts && (err instanceof TypeError || laLoiTamThoiMayChu(0, err && err.message))) {
+        const baseWait = attempt === 0 ? 2000 : 4000;
+        thongBaoTienDo(`Kết nối đang bận, tự động thử lưu lại (lần ${attempt + 2}/${maxAttempts})...`);
+        await choTreNgauNhien(baseWait, 1500);
+        continue;
+      }
+      throw err;
+    }
   }
 }
 
@@ -1220,7 +1245,7 @@ async function nopBai(tuDong = daHetGioBaiLam) {
         essayApiUrl: ESSAY_API_URL
       });
       let serverData = null;
-      const maxAttempts = cauHoiTuLuan.length > 0 ? 2 : 1;
+      const maxAttempts = 3;
       for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
         const controller = new AbortController();
         const timeoutMs = cauHoiTuLuan.length > 0 ? 60000 : 30000;
@@ -1239,15 +1264,22 @@ async function nopBai(tuDong = daHetGioBaiLam) {
               ? "Quá thời gian chờ chấm tự luận. Hãy bấm nộp lại để thử lại."
               : "Quá thời gian kết nối máy chủ. Hãy bấm nộp lại để thử lại.");
           }
+          if (attempt + 1 < maxAttempts && (fetchErr instanceof TypeError || laLoiTamThoiMayChu(0, fetchErr && fetchErr.message))) {
+            const baseWait = attempt === 0 ? 2000 : 4000;
+            thongBaoTienDo(`Hệ thống đang bận, tự động thử nộp lại (lần ${attempt + 2}/${maxAttempts})...`);
+            await choTreNgauNhien(baseWait, 1500);
+            continue;
+          }
           throw fetchErr;
         } finally {
           clearTimeout(timeoutId);
         }
         const rawText = await response.text();
         if (!response.ok) {
-          if ((response.status === 503 || response.status === 429) && attempt + 1 < maxAttempts) {
-            thongBaoTienDo("Máy chủ chấm AI đang bận, hệ thống đang tự thử lại...");
-            await new Promise((resolve) => setTimeout(resolve, 1500));
+          if (laLoiTamThoiMayChu(response.status, rawText) && attempt + 1 < maxAttempts) {
+            const baseWait = attempt === 0 ? 2000 : 4000;
+            thongBaoTienDo(`Máy chủ đang bận, hệ thống đang tự thử lại (lần ${attempt + 2}/${maxAttempts})...`);
+            await choTreNgauNhien(baseWait, 1500);
             continue;
           }
           throw new Error(`HTTP ${response.status}`);
@@ -1255,17 +1287,24 @@ async function nopBai(tuDong = daHetGioBaiLam) {
         try {
           serverData = JSON.parse(rawText);
         } catch (_) {
+          if (laLoiTamThoiMayChu(0, rawText) && attempt + 1 < maxAttempts) {
+            const baseWait = attempt === 0 ? 2000 : 4000;
+            thongBaoTienDo(`Hệ thống đang quá tải tạm thời, tự động thử lại (lần ${attempt + 2}/${maxAttempts})...`);
+            await choTreNgauNhien(baseWait, 1500);
+            continue;
+          }
           throw new Error(rawText.replace(/^Error:\s*/, "") || "Máy chủ trả về phản hồi không hợp lệ.");
         }
         if (
           serverData
           && serverData.success === false
           && typeof serverData.error === "string"
-          && /(?:503|429|quá tải)/i.test(serverData.error)
+          && laLoiTamThoiMayChu(0, serverData.error)
           && attempt + 1 < maxAttempts
         ) {
-          thongBaoTienDo("Dịch vụ AI đang bận, hệ thống đang tự thử lại...");
-          await new Promise((resolve) => setTimeout(resolve, 1500));
+          const baseWait = attempt === 0 ? 2000 : 4000;
+          thongBaoTienDo(`Hệ thống đang bận (${serverData.error.slice(0, 40)}), tự động thử lại (lần ${attempt + 2}/${maxAttempts})...`);
+          await choTreNgauNhien(baseWait, 1500);
           continue;
         }
         break;
