@@ -201,7 +201,76 @@
           </div>
         </div>
 
-        <button type="button" id="worldInteractBtn" class="world-interact-btn" disabled>⚡ Tương tác</button>
+        <button type="button" class="world-interact-btn" id="worldInteractBtn" disabled>⚡ Tương tác</button>
+      </div>
+
+      <!-- THANH ĐIỀU KHIỂN TƯƠNG TÁC TRỰC TIẾP THEO KHU VỰC TRÊN CANVAS -->
+      <div id="worldArenaContext" class="world-context-panel" hidden>
+        <div class="world-ctx-head">
+          <strong id="worldArenaMeta">🏛️ Đấu Trường Tri Thức — Chạy lên bục A/B/C/D hoặc bấm chọn đáp án</strong>
+          <div class="btn-group">
+            <button type="button" class="btn btn-secondary btn-sm" onclick="chonCheDoArena('millionaire'); capNhatKhungArenaTrong2D();">🏆 Triệu Phú</button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="chonCheDoArena('speed'); capNhatKhungArenaTrong2D();">⚡ Tốc Độ 60s</button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="dungTroGiup5050(); capNhatKhungArenaTrong2D();">✂️ 50:50</button>
+            <button type="button" class="btn btn-primary btn-sm" onclick="moTramTroChoi2D('arena')">🔍 Bảng đầy đủ</button>
+          </div>
+        </div>
+        <div id="worldArenaQText" class="world-ctx-question">Hãy chọn bài học hoặc bấm Ván mới để bắt đầu!</div>
+        <div id="worldArenaOptsRow" class="world-ctx-opts"></div>
+        <div id="worldArenaFeedback" class="tool-notice">💡 Di chuyển nhân vật đứng lên bục phát sáng A / B / C / D trên sàn (hoặc bấm trực tiếp) để chốt đáp án!</div>
+      </div>
+
+      <div id="worldBinaryContext" class="world-context-panel" hidden>
+        <div class="world-ctx-head">
+          <strong id="worldBinaryMeta">⚡ Phòng Điện Nhị Phân — Dẫm lên công tắc sàn để ghép số</strong>
+          <div class="btn-group">
+            <select id="worldBinWidthSelect" aria-label="Số bit phòng điện">
+              <option value="4">4 bit (0–15)</option>
+              <option value="6" selected>6 bit (0–63)</option>
+              <option value="8">8 bit (0–255)</option>
+            </select>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="sinhMucTieuBinaryMoi(); capNhatKhungBinaryTrong2D();">🎲 Mục tiêu mới</button>
+            <button type="button" class="btn btn-primary btn-sm" onclick="moTramTroChoi2D('binary')">🔍 Giải mã &amp; Thưởng +10s</button>
+          </div>
+        </div>
+        <div id="worldBinaryStatus" class="tool-notice">Mục tiêu: 42 | Tổng mạch điện: 0</div>
+      </div>
+
+      <div id="worldSpaceContext" class="world-context-panel" hidden>
+        <div class="world-ctx-head">
+          <strong id="worldSpaceMeta">🚀 Trạm Vũ Trụ Gõ Phím (Telex / VNI) — Lái phi thuyền bắn thiên thạch</strong>
+          <div class="btn-group">
+            <select id="worldSpaceTopic" aria-label="Chủ đề từ khóa phi thuyền">
+              <option value="vietnamese" selected>Tiếng Việt (Tin học THCS/THPT)</option>
+              <option value="primary">Tiểu học (Cơ bản)</option>
+              <option value="review">Từ khóa bài học / câu hỏi nhanh</option>
+            </select>
+            <select id="worldSpaceIme" aria-label="Bộ gõ phi thuyền">
+              <option value="telex" selected>Telex</option>
+              <option value="vni">VNI</option>
+              <option value="off">Tắt bộ gõ</option>
+            </select>
+            <button type="button" id="worldSpaceLaunchBtn" class="btn btn-primary btn-sm" onclick="batTatCheDoPhiThuyen2D(true)">🚀 Cất cánh ngay</button>
+            <button type="button" id="worldSpaceExitBtn" class="btn btn-secondary btn-sm" onclick="batTatCheDoPhiThuyen2D(false)" hidden>🛬 Về Học Viện</button>
+          </div>
+        </div>
+        <div id="worldSpacePlayBar" class="meteor-input-bar" hidden>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="diChuyenPhiThuyenNgang(-1)" title="Né sang trái">⬅️</button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="diChuyenPhiThuyenNgang(1)" title="Né sang phải">➡️</button>
+          <input type="text" id="worldSpaceInput" placeholder="Gõ từ khóa đang rơi (hỗ trợ Telex/VNI) để phóng tia laser..." autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false">
+        </div>
+        <div id="worldSpaceHud" class="tool-notice">Bấm <strong>🚀 Cất cánh ngay</strong> hoặc phím <code>E</code> để lên phi thuyền chiến đấu trên nền sao 3 lớp!</div>
+      </div>
+
+      <div id="worldCyberContext" class="world-context-panel" hidden>
+        <div class="world-ctx-head">
+          <strong id="worldCyberMeta">🕵️ Trung Tâm An Ninh Mạng — Dập tắt cảnh báo đỏ ở các máy chủ</strong>
+          <div class="btn-group">
+            <button type="button" class="btn btn-primary btn-sm" onclick="moHoSoCyberTu2D()">🔎 Phân tích hồ sơ máy chủ</button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="moTramTroChoi2D('cyber'); document.getElementById('cyberBtnToggleAdd')?.click();">➕ Thêm tình huống mới</button>
+          </div>
+        </div>
+        <div id="worldCyberStatus" class="tool-notice">Đi tới máy chủ nhấp nháy đỏ và bấm E / Space để xử lý tình huống bảo mật!</div>
       </div>
 
       <div class="world-bottom-bar">
@@ -214,11 +283,11 @@
         </div>
 
         <div class="world-teleport-bar" aria-label="Lối tắt dịch chuyển tới 4 khu vực">
-          <button type="button" class="btn btn-secondary btn-sm" onclick="dichChuyenNhanh2D('plaza')">🏫 Quảng trường</button>
-          <button type="button" class="btn btn-secondary btn-sm" onclick="dichChuyenNhanh2D('arena', true)">🏆 Đấu Trường</button>
-          <button type="button" class="btn btn-secondary btn-sm" onclick="dichChuyenNhanh2D('binary', true)">💡 Nhị Phân</button>
-          <button type="button" class="btn btn-secondary btn-sm" onclick="dichChuyenNhanh2D('meteor', true)">🛸 Thiên Thạch</button>
-          <button type="button" class="btn btn-secondary btn-sm" onclick="dichChuyenNhanh2D('cyber', true)">🕵️ Thám Tử</button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="dichChuyenNhanh2D('plaza', false)">🏫 Quảng trường</button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="dichChuyenNhanh2D('arena', false)">🏛️ Bắc · Đấu Trường</button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="dichChuyenNhanh2D('binary', false)">⚡ Đông · Nhị Phân</button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="dichChuyenNhanh2D('meteor', false)">🚀 Tây · Vũ Trụ</button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="dichChuyenNhanh2D('cyber', false)">🕵️ Nam · An Ninh Mạng</button>
         </div>
       </div>
     </section>

@@ -222,6 +222,9 @@ function hienThiCauHoiArena() {
   const order = qItem.type === "tf" ? rawIndices : xaoTronMangGame(rawIndices);
   arenaState.currentMappedAns = order.indexOf(qItem.ans);
   arenaState.currentExplain = qItem.explanation || "";
+  arenaState.currentDisplayOpts = order.map((origIdx) => qItem.opts[origIdx]);
+  arenaState.lastChosenIdx = -1;
+  arenaState.lastResultOk = null;
 
   const labels = ["A", "B", "C", "D"];
   grid.innerHTML = "";
@@ -251,11 +254,14 @@ function hienThiCauHoiArena() {
   capNhatChiSoArena();
   veThangDiemTrieuPhu();
   capNhatNutTroGiup();
+  if (typeof capNhatKhungArenaTrong2D === "function") capNhatKhungArenaTrong2D();
 }
 
 function chonDapAnArena(dispIdx) {
   if (!arenaState.playing || arenaState.answeredCurrent) return;
   arenaState.answeredCurrent = true;
+  arenaState.lastChosenIdx = dispIdx;
+  arenaState.lastResultOk = dispIdx === arenaState.currentMappedAns;
   capNhatNutTroGiup();
 
   const buttons = document.querySelectorAll("#arenaOptionsGrid .arena-opt-btn");
@@ -317,6 +323,7 @@ function chonDapAnArena(dispIdx) {
     if (typeof ghiNhanTienDoTheGioi2D === "function") {
       ghiNhanTienDoTheGioi2D("arena", 50, 1);
     }
+    if (typeof phaoGiayArena2D === "function") phaoGiayArena2D();
     veThangDiemTrieuPhu();
     capNhatChiSoArena();
 
@@ -340,6 +347,7 @@ function chonDapAnArena(dispIdx) {
     if (feedback) feedback.textContent = `❌ Rất tiếc! Câu trả lời chưa chính xác. Bạn dừng chân ở mốc an toàn: ${safeScore} điểm.${explainSuffix}`;
     ketThucVanArena(false);
   }
+  if (typeof capNhatKhungArenaTrong2D === "function") capNhatKhungArenaTrong2D();
 }
 
 function ketThucVanArena(won) {
@@ -425,6 +433,7 @@ function dungTroGiup5050() {
   });
   phatAmThanhGame("click");
   capNhatNutTroGiup();
+  if (typeof capNhatKhungArenaTrong2D === "function") capNhatKhungArenaTrong2D();
 }
 
 function dungTroGiupKhanGia() {
@@ -474,6 +483,7 @@ function dungTroGiupKhanGia() {
   chart.hidden = false;
   phatAmThanhGame("click");
   capNhatNutTroGiup();
+  if (typeof capNhatKhungArenaTrong2D === "function") capNhatKhungArenaTrong2D();
 }
 
 function dungTroGiupDoiCau() {

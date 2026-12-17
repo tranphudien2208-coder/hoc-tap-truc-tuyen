@@ -151,6 +151,16 @@ function veCacOChuyenBit() {
       formulaEl.textContent = `Tổng hiện tại: ${expr} = ${sum} / Mục tiêu: ${binState.targetVal}`;
     }
   }
+  if (typeof capNhatKhungBinaryTrong2D === "function") capNhatKhungBinaryTrong2D();
+}
+
+function daoBitBinaryTaiViTri(idx) {
+  if (binState.lockedNext) return;
+  if (binState.mode !== "flip") chuyenCheDoBinary("flip");
+  if (idx < 0 || idx >= binState.bitWidth) return;
+  binState.bits[idx] = binState.bits[idx] ? 0 : 1;
+  veCacOChuyenBit();
+  kiemTraTrungKhopFlip();
 }
 
 function kiemTraTrungKhopFlip() {
@@ -166,6 +176,7 @@ function kiemTraTrungKhopFlip() {
   if (typeof ghiNhanTienDoTheGioi2D === "function") {
     ghiNhanTienDoTheGioi2D("binary", 50, 1);
   }
+  if (typeof capNhatKhungBinaryTrong2D === "function") capNhatKhungBinaryTrong2D(true);
   if (typeof phatAmThanhGame === "function") phatAmThanhGame("win");
 
   const formulaEl = document.getElementById("binLiveFormula");

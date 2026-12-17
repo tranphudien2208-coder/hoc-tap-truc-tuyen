@@ -94,7 +94,8 @@ const cyberState = {
   cases: [],
   index: 0,
   score: 0,
-  answered: false
+  answered: false,
+  solvedSet: new Set()
 };
 
 function docTinhHuongCyberTuyChinh() {
@@ -189,9 +190,11 @@ function chonPhanQuyetCyber(choice) {
 
   if (isCorrect) {
     cyberState.score += 100;
+    cyberState.solvedSet.add(cyberState.index);
     if (typeof ghiNhanTienDoTheGioi2D === "function") {
       ghiNhanTienDoTheGioi2D("cyber", 50, 1);
     }
+    if (typeof capNhatKhungCyberTrong2D === "function") capNhatKhungCyberTrong2D();
     if (typeof phatAmThanhGame === "function") phatAmThanhGame("win");
     if (feedback) {
       feedback.textContent = `✅ Phán quyết chuẩn xác (+100 điểm)! ${item.explanation}`;
@@ -281,7 +284,9 @@ function khoiTaoCyberUI() {
   document.getElementById("cyberBtnRestart")?.addEventListener("click", () => {
     cyberState.index = 0;
     cyberState.score = 0;
+    cyberState.solvedSet.clear();
     veHoSoCyberHienTai();
+    if (typeof capNhatKhungCyberTrong2D === "function") capNhatKhungCyberTrong2D();
   });
   document.getElementById("cyberBtnToggleAdd")?.addEventListener("click", () => {
     const box = document.getElementById("cyberAddBox");
