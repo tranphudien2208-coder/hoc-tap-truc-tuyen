@@ -296,6 +296,11 @@ function capNhatTrangThaiNguonCauHoi() {
 
   const mcCount = layNganHangCauHoiGame({ includeTrueFalse: false }).length;
   const allCount = layNganHangCauHoiGame({ includeTrueFalse: true }).length;
+  const badgeEl = document.getElementById("gameSourceBadge");
+  if (badgeEl && sel) {
+    const selectedText = sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].textContent : "Bộ câu hỏi sẵn có";
+    badgeEl.textContent = `${selectedText} (${allCount} câu)`;
+  }
   if (allCount === 0) {
     statusEl.textContent = mode === "custom"
       ? "Chưa có câu hỏi nhanh nào. Bấm '➕ Thêm câu hỏi nhanh' để tạo câu hỏi ngay!"
@@ -562,6 +567,8 @@ function khoiTaoGameCoreUI() {
   napDanhSachBaiHocVaoDropdownGame();
 
   const toggleBtn = document.getElementById("btnToggleQuickQ");
+  const toggleSourceBtn = document.getElementById("btnToggleSourceConfig");
+  const sourceExpanded = document.getElementById("gameSourceExpanded");
   const drawer = document.getElementById("quickQDrawer");
   const refreshBtn = document.getElementById("btnRefreshGameLessons");
   const addBtn = document.getElementById("btnAddQuickQ");
@@ -569,8 +576,22 @@ function khoiTaoGameCoreUI() {
   const clearBtn = document.getElementById("btnClearQuickQ");
   const sourceSel = document.getElementById("gameSourceSelect");
 
+  if (toggleSourceBtn && sourceExpanded) {
+    toggleSourceBtn.addEventListener("click", () => {
+      const willOpen = sourceExpanded.hidden;
+      sourceExpanded.hidden = !willOpen;
+      toggleSourceBtn.setAttribute("aria-expanded", String(willOpen));
+    });
+  }
+
   if (toggleBtn && drawer) {
     toggleBtn.addEventListener("click", () => {
+      if (sourceExpanded && sourceExpanded.hidden) {
+        sourceExpanded.hidden = false;
+        if (toggleSourceBtn) toggleSourceBtn.setAttribute("aria-expanded", "true");
+        drawer.hidden = false;
+        return;
+      }
       drawer.hidden = !drawer.hidden;
     });
   }

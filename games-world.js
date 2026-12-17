@@ -11,18 +11,41 @@ const WORLD_WIDTH = 2400;
 const WORLD_HEIGHT = 1600;
 
 const WORLD_STATIONS = [
-  { key: "arena", name: "Khu Bắc · Đấu Trường Tri Thức", shortName: "Đấu Trường", x: 1200, y: 245, color: "#f59e0b", accent: "#7c3aed", icon: "🏛️" },
-  { key: "binary", name: "Khu Đông · Phòng Điện Nhị Phân", shortName: "Nhị Phân", x: 1920, y: 715, color: "#0ea5e9", accent: "#2563eb", icon: "⚡" },
-  { key: "meteor", name: "Khu Tây · Trạm Vũ Trụ Gõ Phím", shortName: "Vũ Trụ", x: 450, y: 775, color: "#8b5cf6", accent: "#ec4899", icon: "🚀" },
-  { key: "cyber", name: "Khu Nam · Trung Tâm An Ninh Mạng", shortName: "An Ninh Mạng", x: 1200, y: 1320, color: "#10b981", accent: "#059669", icon: "🕵️" }
+  { key: "arena", name: "Khu Bắc · Sân Khấu Đấu Trường Tri Thức", shortName: "Đấu Trường", shortLabel: "Bắc", x: 1200, y: 415, zoneBox: { x: 850, y: 118, w: 700, h: 335 }, color: "#f59e0b", accent: "#7c3aed", icon: "🏛️" },
+  { key: "binary", name: "Khu Đông · Sân Mạch Điện Nhị Phân", shortName: "Nhị Phân", shortLabel: "Đông", x: 1920, y: 985, zoneBox: { x: 1550, y: 550, w: 675, h: 490 }, color: "#0ea5e9", accent: "#2563eb", icon: "⚡" },
+  { key: "meteor", name: "Khu Tây · Bãi Phóng Phi Thuyền", shortName: "Bãi Phóng", shortLabel: "Tây", x: 575, y: 800, zoneBox: { x: 185, y: 555, w: 565, h: 495 }, color: "#8b5cf6", accent: "#ec4899", icon: "🚀" },
+  { key: "cyber", name: "Khu Nam · Trạm Máy Chủ An Ninh Mạng", shortName: "An Ninh Mạng", shortLabel: "Nam", x: 1200, y: 1185, zoneBox: { x: 850, y: 1145, w: 700, h: 375 }, color: "#10b981", accent: "#059669", icon: "🕵️" }
+];
+
+const LAUNCHPAD_SHIP = { x: 430, y: 725, interactX: 430, interactY: 775, name: "Phi thuyền Bắn Thiên Thạch", shortName: "Phi thuyền" };
+
+const PLAZA_BENCHES = [
+  { x: 1048, y: 675 }, { x: 1352, y: 675 },
+  { x: 1048, y: 925 }, { x: 1352, y: 925 }
+];
+
+const PLAZA_SIGNS = [
+  { x: 1095, y: 585, text: "↑ Bắc · Đấu Trường", color: "#f59e0b" },
+  { x: 1305, y: 1015, text: "↓ Nam · An Ninh Mạng", color: "#10b981" },
+  { x: 945, y: 700, text: "← Tây · Bãi Phóng", color: "#8b5cf6" },
+  { x: 1455, y: 700, text: "→ Đông · Nhị Phân", color: "#0ea5e9" }
 ];
 
 const WORLD_OBSTACLES = [
-  { x: 940, y: 65, w: 520, h: 120 },     // Tòa Đấu Trường (Bắc)
-  { x: 1790, y: 560, w: 260, h: 105 },   // Cổng Khóa Nhị Phân (Đông)
-  { x: 320, y: 575, w: 260, h: 105 },    // Bệ phóng Vũ Trụ (Tây)
-  { x: 940, y: 1415, w: 520, h: 115 },   // Trung Tâm An Ninh Mạng (Nam)
-  { x: 1152, y: 762, w: 96, h: 96 }      // Đài phun nước Quảng trường
+  { x: 930, y: 65, w: 540, h: 52 },      // Biển Sân khấu Đấu Trường (Bắc)
+  { x: 1785, y: 565, w: 280, h: 92 },    // Bảng LED Mục tiêu Nhị Phân (Đông)
+  { x: 382, y: 675, w: 96, h: 96 },      // Phi thuyền đậu trên Bãi phóng (Tây)
+  { x: 225, y: 615, w: 60, h: 60 },      // Trạm Ăng-ten Radar (Tây)
+  { x: 960, y: 1435, w: 480, h: 52 },    // Biển Trạm An Ninh Mạng (Nam)
+  { x: 928, y: 1245, w: 64, h: 60 },     // Tủ máy chủ SRV-01
+  { x: 1088, y: 1245, w: 64, h: 60 },    // Tủ máy chủ SRV-02
+  { x: 1248, y: 1245, w: 64, h: 60 },    // Tủ máy chủ SRV-03
+  { x: 1408, y: 1245, w: 64, h: 60 },    // Tủ máy chủ SRV-04
+  { x: 1152, y: 742, w: 96, h: 96 },     // Đài phun nước Quảng trường
+  { x: 1024, y: 666, w: 48, h: 18 },     // Ghế đá Tây-Bắc
+  { x: 1328, y: 666, w: 48, h: 18 },     // Ghế đá Đông-Bắc
+  { x: 1024, y: 916, w: 48, h: 18 },     // Ghế đá Tây-Nam
+  { x: 1328, y: 916, w: 48, h: 18 }      // Ghế đá Đông-Nam
 ];
 
 const WORLD_TREES = [
@@ -46,10 +69,10 @@ const SERVER_TERMINALS = [
 ];
 
 const ARENA_PADS = [
-  { idx: 0, letter: "A", x: 975, y: 315, r: 44 },
-  { idx: 1, letter: "B", x: 1125, y: 315, r: 44 },
-  { idx: 2, letter: "C", x: 1275, y: 315, r: 44 },
-  { idx: 3, letter: "D", x: 1425, y: 315, r: 44 }
+  { idx: 0, letter: "A", x: 965, y: 285, r: 44 },
+  { idx: 1, letter: "B", x: 1120, y: 285, r: 44 },
+  { idx: 2, letter: "C", x: 1280, y: 285, r: 44 },
+  { idx: 3, letter: "D", x: 1435, y: 285, r: 44 }
 ];
 
 const WORLD_SKINS = {
@@ -72,7 +95,7 @@ const worldState = {
   width: 960,
   height: 490,
   soundOn: true,
-  player: { x: 1200, y: 920, radius: 18, speed: 265, dir: "down", walkPhase: 0, moving: false, skin: "student", target: null },
+  player: { x: 1200, y: 940, radius: 18, speed: 265, dir: "down", walkPhase: 0, moving: false, skin: "student", target: null },
   camera: { x: 720, y: 675 },
   keys: {},
   joyVec: { x: 0, y: 0 },
@@ -271,7 +294,7 @@ function ghiNhanTienDoTheGioi2D(stationKey, xpGained, starsGained) {
       worldState.pendingCelebrate = { text: label, color: col };
     } else {
       taoHieuUngHat2D(worldState.player.x, worldState.player.y - 10, col, 22);
-      themChuNoi2D(worldState.player.x, worldState.player.y - 42, label, col);
+      themChuNoi2D(worldState.player.x, worldState.player.y - 98, label, col);
     }
   }
 }
@@ -361,14 +384,32 @@ function capNhatKhungArenaTrong2D() {
 function capNhatKhungBinaryTrong2D(matchedNow) {
   const status = document.getElementById("worldBinaryStatus");
   const sel = document.getElementById("worldBinWidthSelect");
+  const quickBits = document.getElementById("worldBinaryQuickBits");
   if (typeof binState !== "object") return;
   if (matchedNow) worldState.binarySurgeTimer = 1.4;
   if (sel && String(binState.bitWidth) !== sel.value) sel.value = String(binState.bitWidth);
-  if (!status) return;
-  const curSum = typeof tinhTongBitHienTai === "function" ? tinhTongBitHienTai() : 0;
-  status.textContent = curSum === binState.targetVal
-    ? `🎉 TUYỆT VỜI! Mạch điện khớp chính xác ${binState.bits.join("")}₂ = ${binState.targetVal} (+50 XP, +1⭐)!`
-    : `🎯 Mục tiêu cổng: ${binState.targetVal} | Tổng mạch điện hiện tại: ${curSum} | Nhị phân: ${binState.bits.join("")}₂`;
+  if (status) {
+    const curSum = typeof tinhTongBitHienTai === "function" ? tinhTongBitHienTai() : 0;
+    status.textContent = curSum === binState.targetVal
+      ? `🎉 TUYỆT VỜI! Mạch điện khớp chính xác ${binState.bits.join("")}₂ = ${binState.targetVal} (+50 XP, +1⭐)!`
+      : `🎯 Mục tiêu cổng: ${binState.targetVal} | Tổng mạch điện hiện tại: ${curSum} | Nhị phân: ${binState.bits.join("")}₂`;
+  }
+  if (quickBits && Array.isArray(binState.bits)) {
+    quickBits.innerHTML = "";
+    for (let i = 0; i < binState.bitWidth; i += 1) {
+      const weight = Math.pow(2, binState.bitWidth - 1 - i);
+      const val = binState.bits[i] ? 1 : 0;
+      const chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = `world-bit-chip${val ? " is-on" : ""}`;
+      chip.setAttribute("aria-pressed", String(Boolean(val)));
+      chip.innerHTML = `<strong>${val}</strong><span>${weight}</span>`;
+      chip.addEventListener("click", () => {
+        if (typeof daoBitBinaryTaiViTri === "function") daoBitBinaryTaiViTri(i);
+      });
+      quickBits.appendChild(chip);
+    }
+  }
 }
 
 function capNhatKhungCyberTrong2D() {
@@ -438,6 +479,7 @@ function batTatCheDoPhiThuyen2D(active) {
   const zoneBanner = document.getElementById("worldZoneBanner");
   const miniWrap = document.getElementById("worldMinimapWrap");
   const joyZone = document.getElementById("worldJoystickZone");
+  const interactBtn = document.getElementById("worldInteractBtn");
   const inp = document.getElementById("worldSpaceInput");
 
   if (playBar) playBar.hidden = !active;
@@ -445,6 +487,10 @@ function batTatCheDoPhiThuyen2D(active) {
   if (exitBtn) exitBtn.hidden = !active;
   if (miniWrap) miniWrap.hidden = active;
   if (joyZone) joyZone.style.display = active ? "none" : "";
+  if (interactBtn) {
+    interactBtn.hidden = active;
+    if (active) interactBtn.disabled = true;
+  }
 
   if (active) {
     worldState.space.shipX = (worldState.width || 800) / 2;
@@ -464,7 +510,9 @@ function batTatCheDoPhiThuyen2D(active) {
       inp.focus();
     }
   } else {
-    if (hud) hud.innerHTML = "Bấm <strong>🚀 Cất cánh ngay</strong> hoặc phím <code>E</code> để lên phi thuyền chiến đấu trên nền sao 3 lớp!";
+    if (hud) hud.innerHTML = "Bấm <strong>🚀 Lên phi thuyền bắn thiên thạch</strong> hoặc đi tới bệ phóng ngoài trời để bay lên chiến đấu!";
+    worldState._forceCtxSync = true;
+    capNhatHienThiPanelKhuVuc();
     if (worldState.pendingCelebrate) {
       taoHieuUngHat2D(worldState.player.x, worldState.player.y - 10, worldState.pendingCelebrate.color, 24);
       themChuNoi2D(worldState.player.x, worldState.player.y - 42, worldState.pendingCelebrate.text, worldState.pendingCelebrate.color);
@@ -683,10 +731,10 @@ function diChuyenNhanVatCoVaCham(dx, dy) {
 
 function xacDinhKhuVucHienTai() {
   const { x, y } = worldState.player;
-  if (y < 470 && Math.abs(x - 1200) < 420) return "arena";
-  if (x > 1520 && Math.abs(y - 800) < 350) return "binary";
-  if (x < 780 && Math.abs(y - 800) < 350) return "meteor";
-  if (y > 1130 && Math.abs(x - 1200) < 420) return "cyber";
+  if (y < 475 && x >= 820 && x <= 1580) return "arena";
+  if (x > 1525 && y >= 520 && y <= 1080) return "binary";
+  if (x < 780 && y >= 520 && y <= 1080) return "meteor";
+  if (y > 1125 && x >= 820 && x <= 1580) return "cyber";
   return "plaza";
 }
 
@@ -714,35 +762,33 @@ function capNhatHienThiPanelKhuVuc() {
 function timDoiTuongGanNhat() {
   const p = worldState.player;
   let best = null;
-  let bestDist = 110;
+  let bestDist = 115;
 
-  WORLD_STATIONS.forEach((st) => {
-    const dist = Math.hypot(p.x - st.x, p.y - st.y);
-    if (dist < bestDist) {
-      bestDist = dist;
-      best = { kind: "station", data: st, dist };
-    }
-  });
+  const shipDist = Math.hypot(p.x - LAUNCHPAD_SHIP.interactX, p.y - LAUNCHPAD_SHIP.interactY);
+  if (shipDist < 155 && shipDist < bestDist + 45) {
+    bestDist = shipDist;
+    best = { kind: "launchpad", data: LAUNCHPAD_SHIP, dist: shipDist };
+  }
 
   if (xacDinhKhuVucHienTai() === "cyber") {
     SERVER_TERMINALS.forEach((srv) => {
       const dist = Math.hypot(p.x - srv.x, p.y - srv.y);
-      if (dist < 85 && dist < bestDist) {
+      if (dist < 95 && dist < bestDist) {
         bestDist = dist;
         best = { kind: "server", data: srv, dist };
       }
     });
   }
 
-  const boardDist = Math.hypot(p.x - 1035, p.y - 740);
+  const boardDist = Math.hypot(p.x - 1025, p.y - 745);
   if (boardDist < 95 && boardDist < bestDist) {
     bestDist = boardDist;
-    best = { kind: "board", data: { name: "Bảng Chọn bài học", x: 1035, y: 740 }, dist: boardDist };
+    best = { kind: "board", data: { name: "Bảng Chọn bài học", x: 1025, y: 745 }, dist: boardDist };
   }
 
-  const mentorDist = Math.hypot(p.x - 1200, p.y - 715);
-  if (mentorDist < 100 && mentorDist < bestDist) {
-    best = { kind: "mentor", data: { name: "Thầy Điền AI", x: 1200, y: 715 }, dist: mentorDist };
+  const mentorDist = Math.hypot(p.x - 1295, p.y - 875);
+  if (mentorDist < 120 && mentorDist < bestDist + 20) {
+    best = { kind: "mentor", data: { name: "Thầy Điền AI", x: 1295, y: 875 }, dist: mentorDist };
   }
   return best;
 }
@@ -750,12 +796,15 @@ function timDoiTuongGanNhat() {
 function tuongTacVoiDoiTuongGanNhat() {
   const target = worldState.nearestTarget;
   if (!target) return;
-  if (target.kind === "station") {
-    if (target.data.key === "meteor") batTatCheDoPhiThuyen2D(true);
-    else moTramTroChoi2D(target.data.key);
+  if (target.kind === "launchpad") {
+    batTatCheDoPhiThuyen2D(true);
   } else if (target.kind === "server") {
     moHoSoCyberTu2D(target.data.caseIdx);
   } else if (target.kind === "board") {
+    const exp = document.getElementById("gameSourceExpanded");
+    const cfgBtn = document.getElementById("btnToggleSourceConfig");
+    if (exp) exp.hidden = false;
+    if (cfgBtn) cfgBtn.setAttribute("aria-expanded", "true");
     document.querySelector(".game-source-card")?.scrollIntoView({ behavior: "smooth", block: "center" });
     const sel = document.getElementById("gameSourceSelect");
     if (sel) sel.focus();
@@ -768,7 +817,7 @@ function tuongTacVoiDoiTuongGanNhat() {
       : 0;
     if (title) title.textContent = "👨‍🏫 Thầy Điền AI — Hướng dẫn viên Học Viện Số";
     if (body) {
-      body.textContent = `Chào em! Hãy thu thập Sao tri thức ⭐ quanh quảng trường và ghé 4 khu vực Bắc (Đấu Trường A-D), Đông (Mạch điện Nhị phân), Tây (Phi thuyền Gõ phím), Nam (An ninh mạng). Hiện có ${poolCount} câu hỏi ôn tập sẵn sàng!`;
+      body.textContent = `Chào em! Hãy đi bộ tự do theo 4 con đường lát gạch ra 4 khu ngoài trời: Bắc (Sân khấu A–D), Đông (Mạch điện Nhị phân), Tây (Bãi phóng Phi thuyền), Nam (Tủ máy chủ An ninh mạng). Hiện có ${poolCount} câu hỏi sẵn sàng!`;
     }
     if (toast) toast.hidden = false;
   }
@@ -781,17 +830,18 @@ function dichChuyenNhanh2D(zoneKey, autoOpenStation) {
   const p = worldState.player;
   p.target = null;
   if (zoneKey === "plaza") {
-    p.x = 1200; p.y = 920;
-    taoHieuUngHat2D(p.x, p.y, "#38bdf8", 16);
-    themChuNoi2D(p.x, p.y - 36, "🏫 Quảng trường!", "#38bdf8");
+    p.x = 1200; p.y = 945;
+    taoHieuUngHat2D(p.x, p.y, "#38bdf8", 14);
+    themChuNoi2D(p.x, p.y - 96, "🏫 Quảng trường!", "#38bdf8");
+    worldState._forceCtxSync = true;
     capNhatHienThiPanelKhuVuc();
     return;
   }
   const st = WORLD_STATIONS.find((s) => s.key === zoneKey);
   if (!st) return;
   p.x = st.x;
-  p.y = st.key === "arena" ? 395 : (st.key === "binary" ? 840 : (st.key === "meteor" ? 820 : 1220));
-  taoHieuUngHat2D(p.x, p.y, st.color, 18);
+  p.y = st.y;
+  taoHieuUngHat2D(p.x, p.y, st.color, 16);
   worldState._forceCtxSync = true;
   capNhatHienThiPanelKhuVuc();
 
@@ -799,7 +849,7 @@ function dichChuyenNhanh2D(zoneKey, autoOpenStation) {
     if (st.key === "meteor") batTatCheDoPhiThuyen2D(true);
     else moTramTroChoi2D(st.key);
   } else {
-    themChuNoi2D(p.x, p.y - 38, `${st.icon} ${st.shortName}`, st.color);
+    themChuNoi2D(p.x, p.y - 96, `${st.icon} ${st.shortName}`, st.color);
   }
 }
 
@@ -934,28 +984,56 @@ function veNgoiSaoVang2D(ctx, x, y, r, rot) {
   ctx.restore();
 }
 
-function veKhuBacDauTruong(ctx, isDark, t) {
-  // Tòa Đấu Trường Bắc
-  ctx.fillStyle = isDark ? "#1e293b" : "#ffffff";
-  ctx.strokeStyle = "#f59e0b";
-  ctx.lineWidth = 3;
-  veHinhChuNhatBoGoc(ctx, 940, 65, 520, 120, 18);
+function veKhungKhuVucNgoaiTroi(ctx, st, isActive, isDark, t) {
+  const b = st.zoneBox;
+  ctx.save();
+  ctx.fillStyle = isDark ? "rgba(15, 23, 42, 0.72)" : "rgba(255, 255, 255, 0.86)";
+  ctx.strokeStyle = isActive ? st.color : (isDark ? "#334155" : "#cbd5e1");
+  ctx.lineWidth = isActive ? 4 : 2.5;
+  veHinhChuNhatBoGoc(ctx, b.x, b.y, b.w, b.h, 22);
   ctx.fill();
   ctx.stroke();
 
-  const grad = ctx.createLinearGradient(940, 65, 1460, 120);
+  if (isActive) {
+    const pulse = 0.45 + 0.3 * Math.sin(t * 4);
+    ctx.strokeStyle = st.color;
+    ctx.globalAlpha = pulse;
+    ctx.lineWidth = 6;
+    veHinhChuNhatBoGoc(ctx, b.x - 5, b.y - 5, b.w + 10, b.h + 10, 26);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function veKhuBacDauTruong(ctx, isDark, t) {
+  const st = WORLD_STATIONS[0];
+  const active = worldState.currentZone === "arena";
+  veKhungKhuVucNgoaiTroi(ctx, st, active, isDark, t);
+
+  // Thảm sân khấu mở ngoài trời
+  ctx.fillStyle = isDark ? "rgba(124, 58, 237, 0.16)" : "rgba(245, 158, 11, 0.10)";
+  ctx.strokeStyle = isDark ? "rgba(245, 158, 11, 0.45)" : "rgba(245, 158, 11, 0.55)";
+  ctx.lineWidth = 2;
+  ctx.setLineDash([8, 6]);
+  veHinhChuNhatBoGoc(ctx, 885, 195, 630, 175, 18);
+  ctx.fill();
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Biển sân khấu ngoài trời phía trên
+  const grad = ctx.createLinearGradient(930, 65, 1470, 117);
   grad.addColorStop(0, "#f59e0b");
   grad.addColorStop(1, "#7c3aed");
   ctx.fillStyle = grad;
-  veHinhChuNhatBoGoc(ctx, 935, 55, 530, 56, 16);
+  veHinhChuNhatBoGoc(ctx, 930, 65, 540, 52, 16);
   ctx.fill();
   ctx.fillStyle = "#ffffff";
-  ctx.font = "800 19px 'Be Vietnam Pro', sans-serif";
+  ctx.font = "800 17px 'Be Vietnam Pro', sans-serif";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText("🏛️ ĐẤU TRƯỜNG TRI THỨC (A · B · C · D)", 1200, 83);
+  ctx.fillText("🏛️ SÂN KHẤU ĐẤU TRƯỜNG TRI THỨC (CHẠY VÀO Ô A–D)", 1200, 91);
 
-  // Sàn bục 4 đáp án A / B / C / D
+  // 4 ô sàn đáp án A / B / C / D trực tiếp trên mặt sân
   const padColors = ["#3b82f6", "#8b5cf6", "#0ea5e9", "#f59e0b"];
   ARENA_PADS.forEach((pad) => {
     const eliminated = typeof arenaState === "object" && arenaState.eliminatedIndices && arenaState.eliminatedIndices.includes(pad.idx);
@@ -968,12 +1046,11 @@ function veKhuBacDauTruong(ctx, isDark, t) {
     ctx.fillStyle = isCorrect ? "#22c55e" : (isWrongChosen ? "#ef4444" : (isDark ? "#0f172a" : "#ffffff"));
     ctx.strokeStyle = isCorrect ? "#16a34a" : padColors[pad.idx];
     ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.arc(pad.x, pad.y, pad.r, 0, Math.PI * 2);
+    veHinhChuNhatBoGoc(ctx, pad.x - pad.r, pad.y - pad.r, pad.r * 2, pad.r * 2, 18);
     ctx.fill();
     ctx.stroke();
 
-    // Vòng tiến độ khi học sinh đứng lên bục
+    // Vòng tiến độ khi học sinh đứng lên ô đáp án
     if (worldState.activeArenaPad === pad.idx && worldState.arenaPadCharge > 0) {
       ctx.strokeStyle = "#fde047";
       ctx.lineWidth = 6;
@@ -983,38 +1060,44 @@ function veKhuBacDauTruong(ctx, isDark, t) {
     }
 
     ctx.fillStyle = isCorrect || isWrongChosen ? "#ffffff" : (isDark ? "#f8fafc" : "#0f172a");
-    ctx.font = "800 22px 'JetBrains Mono', monospace";
+    ctx.font = "800 24px 'JetBrains Mono', monospace";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText(pad.letter, pad.x, pad.y);
     ctx.restore();
   });
 
-  // Cổng chính Triệu Phú / Đổi chế độ
-  veCongDichChuyen2D(ctx, 1200, 225, "#f59e0b", t);
+  ctx.fillStyle = isDark ? "#cbd5e1" : "#475569";
+  ctx.font = "700 12.5px 'Be Vietnam Pro', sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText("Đi thẳng vào ô đáp án A / B / C / D hoặc bấm trực tiếp để trả lời", 1200, 162);
 }
 
 function veKhuDongNhiPhan(ctx, isDark, t) {
-  // Cổng Khóa Số phía trên Phòng Điện Nhị Phân
+  const st = WORLD_STATIONS[1];
+  const activeZone = worldState.currentZone === "binary";
+  veKhungKhuVucNgoaiTroi(ctx, st, activeZone, isDark, t);
+
+  // Bảng LED Mục tiêu số đặt cuối sân
   ctx.fillStyle = isDark ? "#0f172a" : "#1e293b";
   ctx.strokeStyle = worldState.binarySurgeTimer > 0 ? "#22c55e" : "#38bdf8";
   ctx.lineWidth = 3.5;
-  veHinhChuNhatBoGoc(ctx, 1790, 560, 260, 105, 16);
+  veHinhChuNhatBoGoc(ctx, 1785, 565, 280, 92, 16);
   ctx.fill();
   ctx.stroke();
 
   const tgt = typeof binState === "object" ? binState.targetVal : 42;
   const cur = typeof tinhTongBitHienTai === "function" ? tinhTongBitHienTai() : 0;
   ctx.fillStyle = "#38bdf8";
-  ctx.font = "700 13px 'Be Vietnam Pro', sans-serif";
+  ctx.font = "700 12.5px 'Be Vietnam Pro', sans-serif";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText("⚡ CỔNG KHÓA NHỊ PHÂN", 1920, 588);
+  ctx.fillText("⚡ SÂN MẠCH ĐIỆN NHỊ PHÂN", 1925, 591);
   ctx.fillStyle = worldState.binarySurgeTimer > 0 ? "#4ade80" : "#fde047";
   ctx.font = "800 21px 'JetBrains Mono', monospace";
-  ctx.fillText(`MỤC TIÊU: ${tgt} (${cur})`, 1920, 626);
+  ctx.fillText(`MỤC TIÊU: ${tgt} (${cur})`, 1925, 628);
 
-  // Vẽ dây dẫn điện & công tắc sàn 128..1
+  // Dây dẫn điện & công tắc sàn 128..1 ngoài trời
   const switches = layDanhSachCongTacNhiPhan2D();
   switches.forEach((sw) => {
     const active = sw.bit === 1 || worldState.binarySurgeTimer > 0;
@@ -1022,22 +1105,20 @@ function veKhuDongNhiPhan(ctx, isDark, t) {
     ctx.lineWidth = active ? 4.5 : 2.5;
     ctx.beginPath();
     ctx.moveTo(sw.x, sw.y - sw.r);
-    ctx.lineTo(sw.x, 705);
-    ctx.lineTo(1920, 665);
+    ctx.lineTo(sw.x, 700);
+    ctx.lineTo(1925, 657);
     ctx.stroke();
 
-    // Hạt xung điện chạy trên dây đang bật
     if (active) {
       const prog = (t * 1.4 + sw.idx * 0.15) % 1;
-      const ex = sw.x + (1920 - sw.x) * Math.max(0, (prog - 0.5) * 2);
-      const ey = prog < 0.5 ? (sw.y - sw.r) - (sw.y - sw.r - 705) * (prog * 2) : 705 - 40 * ((prog - 0.5) * 2);
+      const ex = sw.x + (1925 - sw.x) * Math.max(0, (prog - 0.5) * 2);
+      const ey = prog < 0.5 ? (sw.y - sw.r) - (sw.y - sw.r - 700) * (prog * 2) : 700 - 43 * ((prog - 0.5) * 2);
       ctx.fillStyle = "#fde047";
       ctx.beginPath();
       ctx.arc(ex, ey, 4.5, 0, Math.PI * 2);
       ctx.fill();
     }
 
-    // Công tắc sàn hình vuông phát sáng
     ctx.fillStyle = sw.bit ? "#2563eb" : (isDark ? "#1e293b" : "#ffffff");
     ctx.strokeStyle = sw.bit ? "#fde047" : "#64748b";
     ctx.lineWidth = 3;
@@ -1052,98 +1133,166 @@ function veKhuDongNhiPhan(ctx, isDark, t) {
     ctx.fillStyle = sw.bit ? "#bfdbfe" : "#64748b";
     ctx.fillText(String(sw.weight), sw.x, sw.y + 16);
   });
-
-  veCongDichChuyen2D(ctx, 1920, 715, "#0ea5e9", t);
 }
 
 function veKhuTayVuTru(ctx, isDark, t) {
-  ctx.fillStyle = isDark ? "#1e1b4b" : "#ffffff";
+  const st = WORLD_STATIONS[2];
+  const activeZone = worldState.currentZone === "meteor";
+  veKhungKhuVucNgoaiTroi(ctx, st, activeZone, isDark, t);
+
+  // Biển tên Bãi phóng ngoài trời
+  ctx.fillStyle = "#7c3aed";
+  veHinhChuNhatBoGoc(ctx, 295, 570, 270, 40, 12);
+  ctx.fill();
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "800 14px 'Be Vietnam Pro', sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("🚀 BÃI PHÓNG PHI THUYỀN", 430, 590);
+
+  // Ăng-ten Radar xoay tròn góc Tây-Bắc bãi phóng
+  ctx.save();
+  ctx.translate(255, 645);
+  ctx.fillStyle = isDark ? "#1e293b" : "#e2e8f0";
   ctx.strokeStyle = "#8b5cf6";
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.arc(0, 0, 24, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = "rgba(139, 92, 246, 0.16)";
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.arc(0, 0, 48, t * 1.4, t * 1.4 + 0.75);
+  ctx.closePath();
+  ctx.fill();
+  ctx.rotate(t * 1.4);
+  ctx.strokeStyle = "#38bdf8";
   ctx.lineWidth = 3;
-  veHinhChuNhatBoGoc(ctx, 320, 575, 260, 105, 16);
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(19, 0);
+  ctx.stroke();
+  ctx.restore();
+
+  // Bệ phóng tròn ngoài trời
+  ctx.save();
+  ctx.translate(430, 745);
+  ctx.fillStyle = isDark ? "#1e1b4b" : "#e2e8f0";
+  ctx.strokeStyle = "#f59e0b";
+  ctx.lineWidth = 4;
+  ctx.setLineDash([14, 8]);
+  ctx.beginPath();
+  ctx.arc(0, 0, 92, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  ctx.fillStyle = isDark ? "#0f172a" : "#cbd5e1";
+  ctx.strokeStyle = "#8b5cf6";
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.arc(0, 0, 62, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+
+  // Chiếc phi thuyền đậu sẵn ngoài trời trên bệ phóng
+  ctx.save();
+  ctx.translate(LAUNCHPAD_SHIP.x, LAUNCHPAD_SHIP.y);
+  const pulse = Math.sin(t * 4) * 1.5;
+  ctx.fillStyle = "rgba(15, 23, 42, 0.28)";
+  ctx.beginPath();
+  ctx.ellipse(0, 32, 34, 12, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Cánh phi thuyền
+  ctx.fillStyle = "#4f46e5";
+  ctx.strokeStyle = "#e0f2fe";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(0, -34 + pulse);
+  ctx.lineTo(34, 22 + pulse);
+  ctx.lineTo(10, 14 + pulse);
+  ctx.lineTo(-10, 14 + pulse);
+  ctx.lineTo(-34, 22 + pulse);
+  ctx.closePath();
   ctx.fill();
   ctx.stroke();
 
-  ctx.fillStyle = "#8b5cf6";
-  veHinhChuNhatBoGoc(ctx, 316, 565, 268, 48, 14);
+  // Thân chính & buồng lái
+  ctx.fillStyle = "#38bdf8";
+  ctx.beginPath();
+  ctx.ellipse(0, -2 + pulse, 13, 28, 0, 0, Math.PI * 2);
   ctx.fill();
-  ctx.fillStyle = "#ffffff";
-  ctx.font = "800 16px 'Be Vietnam Pro', sans-serif";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillText("🚀 TRẠM VŨ TRỤ GÕ PHÍM", 450, 589);
+  ctx.stroke();
 
-  ctx.fillStyle = isDark ? "#cbd5e1" : "#334155";
+  ctx.fillStyle = "#e0f2fe";
+  ctx.beginPath();
+  ctx.ellipse(0, -10 + pulse, 6.5, 11, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Đèn nháy đầu cánh
+  ctx.fillStyle = Math.sin(t * 6) > 0 ? "#fde047" : "#ec4899";
+  ctx.beginPath();
+  ctx.arc(-30, 19 + pulse, 3.5, 0, Math.PI * 2);
+  ctx.arc(30, 19 + pulse, 3.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  ctx.fillStyle = isDark ? "#cbd5e1" : "#475569";
   ctx.font = "700 12.5px 'Be Vietnam Pro', sans-serif";
-  ctx.fillText("Telex / VNI · Bắn Laser", 450, 646);
-
-  veCongDichChuyen2D(ctx, 450, 775, "#8b5cf6", t);
+  ctx.textAlign = "center";
+  ctx.fillText("Lại gần bệ phóng để lên phi thuyền (Telex / VNI)", 430, 882);
 }
 
 function veKhuNamAnNinh(ctx, isDark, t) {
-  ctx.fillStyle = isDark ? "#064e3b" : "#ffffff";
-  ctx.strokeStyle = "#10b981";
-  ctx.lineWidth = 3;
-  veHinhChuNhatBoGoc(ctx, 940, 1415, 520, 115, 18);
-  ctx.fill();
-  ctx.stroke();
+  const st = WORLD_STATIONS[3];
+  const activeZone = worldState.currentZone === "cyber";
+  veKhungKhuVucNgoaiTroi(ctx, st, activeZone, isDark, t);
 
+  // Dây mạng chạy từ 4 tủ máy chủ xuống bảng chỉ huy
+  ctx.strokeStyle = isDark ? "#065f46" : "#6ee7b7";
+  ctx.lineWidth = 3;
+  SERVER_TERMINALS.forEach((srv) => {
+    ctx.beginPath();
+    ctx.moveTo(srv.x, srv.y + 30);
+    ctx.lineTo(srv.x, 1405);
+    ctx.lineTo(1200, 1435);
+    ctx.stroke();
+  });
+
+  // Biển Trạm An Ninh Mạng ngoài trời phía dưới
   ctx.fillStyle = "#059669";
-  veHinhChuNhatBoGoc(ctx, 935, 1415, 530, 50, 16);
+  veHinhChuNhatBoGoc(ctx, 960, 1435, 480, 52, 16);
   ctx.fill();
   ctx.fillStyle = "#ffffff";
-  ctx.font = "800 18px 'Be Vietnam Pro', sans-serif";
+  ctx.font = "800 17px 'Be Vietnam Pro', sans-serif";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText("🕵️ TRUNG TÂM AN NINH MẠNG", 1200, 1440);
+  ctx.fillText("🕵️ TRẠM MÁY CHỦ AN NINH MẠNG NGOÀI TRỜI", 1200, 1461);
 
-  // 4 trạm máy chủ cảnh báo Đỏ / Xanh bảo vệ
+  // 4 tủ máy chủ SRV-01..SRV-04 đặt trực tiếp ngoài sân
   const blink = Math.sin(t * 7) > 0;
   SERVER_TERMINALS.forEach((srv) => {
     const isSolved = typeof cyberState === "object" && cyberState.solvedSet && cyberState.solvedSet.has(srv.caseIdx);
     ctx.fillStyle = isDark ? "#0f172a" : "#1e293b";
     ctx.strokeStyle = isSolved ? "#22c55e" : (blink ? "#ef4444" : "#f59e0b");
     ctx.lineWidth = 3.5;
-    veHinhChuNhatBoGoc(ctx, srv.x - 36, srv.y - 34, 72, 68, 12);
+    veHinhChuNhatBoGoc(ctx, srv.x - 32, srv.y - 30, 64, 60, 12);
     ctx.fill();
     ctx.stroke();
 
-    // Màn hình cảnh báo trên máy chủ
     ctx.fillStyle = isSolved ? "#16a34a" : (blink ? "#dc2626" : "#991b1b");
-    veHinhChuNhatBoGoc(ctx, srv.x - 24, srv.y - 22, 48, 28, 6);
+    veHinhChuNhatBoGoc(ctx, srv.x - 22, srv.y - 20, 44, 24, 6);
     ctx.fill();
 
     ctx.fillStyle = "#ffffff";
     ctx.font = "800 11px 'JetBrains Mono', monospace";
     ctx.fillText(isSolved ? "🛡️ OK" : "🚨!", srv.x, srv.y - 8);
     ctx.fillStyle = "#cbd5e1";
-    ctx.fillText(srv.label, srv.x, srv.y + 20);
+    ctx.fillText(srv.label, srv.x, srv.y + 17);
   });
-
-  veCongDichChuyen2D(ctx, 1200, 1345, "#10b981", t);
-}
-
-function veCongDichChuyen2D(ctx, x, y, color, t) {
-  ctx.save();
-  ctx.translate(x, y);
-  const pulse = 1 + 0.08 * Math.sin(t * 3.5);
-  const glow = ctx.createRadialGradient(0, 0, 6, 0, 0, 48 * pulse);
-  glow.addColorStop(0, `${color}cc`);
-  glow.addColorStop(1, "transparent");
-  ctx.fillStyle = glow;
-  ctx.beginPath();
-  ctx.arc(0, 0, 48 * pulse, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.rotate(t * 1.5);
-  ctx.strokeStyle = color;
-  ctx.lineWidth = 3.5;
-  ctx.setLineDash([12, 8]);
-  ctx.beginPath();
-  ctx.arc(0, 0, 28, 0, Math.PI * 2);
-  ctx.stroke();
-  ctx.setLineDash([]);
-  ctx.restore();
 }
 
 function veCay2D(ctx, tree, isDark, t) {
@@ -1303,49 +1452,87 @@ function veKhungCanhTheGioi() {
   ctx.lineWidth = 12;
   ctx.strokeRect(48, 48, WORLD_WIDTH - 96, WORLD_HEIGHT - 96);
 
-  // Đại lộ chữ thập nối 4 khu vực Bắc - Đông - Tây - Nam với Quảng trường
+  // Đại lộ lát gạch nối thẳng Quảng trường ra 4 khu ngoài trời
   ctx.fillStyle = isDark ? "#17253e" : "#f1f5f9";
   ctx.strokeStyle = isDark ? "#38bdf8" : "#cbd5e1";
   ctx.lineWidth = 3;
-  ctx.fillRect(1130, 185, 140, 1230);
-  ctx.strokeRect(1130, 185, 140, 1230);
-  ctx.fillRect(430, 730, 1520, 140);
-  ctx.strokeRect(430, 730, 1520, 140);
+  ctx.fillRect(1130, 160, 140, 1265);
+  ctx.strokeRect(1130, 160, 140, 1265);
+  ctx.fillRect(260, 730, 1900, 140);
+  ctx.strokeRect(260, 730, 1900, 140);
 
-  // Quảng trường Trung tâm
+  // Đường vân gạch lát nhẹ trên đại lộ
+  ctx.strokeStyle = isDark ? "rgba(148, 163, 184, 0.14)" : "rgba(148, 163, 184, 0.35)";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  for (let py = 192; py <= 1400; py += 36) {
+    ctx.moveTo(1134, py); ctx.lineTo(1266, py);
+  }
+  for (let px = 292; px <= 2130; px += 36) {
+    ctx.moveTo(px, 734); ctx.lineTo(px, 866);
+  }
+  ctx.stroke();
+
+  // Quảng trường Trung tâm ngoài trời
   ctx.fillStyle = isDark ? "#1e293b" : "#ffffff";
   ctx.beginPath();
-  ctx.arc(1200, 800, 195, 0, Math.PI * 2);
+  ctx.arc(1200, 800, 205, 0, Math.PI * 2);
   ctx.fill();
   ctx.lineWidth = 4;
   ctx.strokeStyle = isDark ? "#a855f7" : "#93c5fd";
   ctx.stroke();
+
+  // 4 ghế đá công viên quanh quảng trường
+  PLAZA_BENCHES.forEach((b) => {
+    ctx.fillStyle = isDark ? "#334155" : "#cbd5e1";
+    ctx.strokeStyle = isDark ? "#64748b" : "#94a3b8";
+    ctx.lineWidth = 2;
+    veHinhChuNhatBoGoc(ctx, b.x - 24, b.y - 9, 48, 18, 5);
+    ctx.fill();
+    ctx.stroke();
+  });
+
+  // 4 biển chỉ đường dẫn ra 4 hướng Bắc - Đông - Tây - Nam
+  PLAZA_SIGNS.forEach((sg) => {
+    ctx.font = "800 11px 'Be Vietnam Pro', sans-serif";
+    const sw = ctx.measureText(sg.text).width + 18;
+    ctx.fillStyle = isDark ? "#0f172a" : "#ffffff";
+    ctx.strokeStyle = sg.color;
+    ctx.lineWidth = 2;
+    veHinhChuNhatBoGoc(ctx, sg.x - sw / 2, sg.y - 13, sw, 26, 9);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = isDark ? "#f8fafc" : "#0f172a";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(sg.text, sg.x, sg.y);
+  });
 
   // Đài phun nước trung tâm
   ctx.fillStyle = isDark ? "#0f172a" : "#dbeafe";
   ctx.strokeStyle = "#38bdf8";
   ctx.lineWidth = 3;
   ctx.beginPath();
-  ctx.arc(1200, 810, 48, 0, Math.PI * 2);
+  ctx.arc(1200, 790, 48, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
   ctx.beginPath();
-  ctx.arc(1200, 810, 16 + Math.sin(t * 4) * 5, 0, Math.PI * 2);
+  ctx.arc(1200, 790, 16 + Math.sin(t * 4) * 5, 0, Math.PI * 2);
   ctx.stroke();
 
   // Bảng Chọn bài học / Thêm câu hỏi nhanh ở Quảng trường
   ctx.fillStyle = isDark ? "#312e81" : "#eef2ff";
   ctx.strokeStyle = "#6366f1";
   ctx.lineWidth = 2.5;
-  veHinhChuNhatBoGoc(ctx, 995, 715, 80, 52, 10);
+  veHinhChuNhatBoGoc(ctx, 985, 718, 80, 52, 10);
   ctx.fill();
   ctx.stroke();
   ctx.fillStyle = isDark ? "#e0e7ff" : "#3730a3";
   ctx.font = "800 11px 'Be Vietnam Pro', sans-serif";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText("📚 BÀI HỌC", 1035, 734);
-  ctx.fillText("& CÂU HỎI", 1035, 750);
+  ctx.fillText("📚 BÀI HỌC", 1025, 736);
+  ctx.fillText("& CÂU HỎI", 1025, 752);
 
   // Vẽ 4 Khu vực Chuyên đề
   veKhuBacDauTruong(ctx, isDark, t);
@@ -1395,7 +1582,7 @@ function veKhungCanhTheGioi() {
 
   // Thầy Điền AI & Nhân vật chính
   const entities = [
-    { y: 715, draw: () => veNhanVat2D(ctx, 1200, 715, "student", "down", 0, false, "👨‍🏫 Thầy Điền AI", true) },
+    { y: 875, draw: () => veNhanVat2D(ctx, 1295, 875, "student", "down", 0, false, "👨‍🏫 Thầy Điền AI", true) },
     {
       y: worldState.player.y,
       draw: () => {
@@ -1407,16 +1594,23 @@ function veKhungCanhTheGioi() {
   ].sort((a, b) => a.y - b.y);
   entities.forEach((e) => e.draw());
 
-  if (worldState.nearestTarget) {
+  const laCamUng = (typeof window !== "undefined") && (window.innerWidth <= 768 || ("ontouchstart" in window) || navigator.maxTouchPoints > 0);
+  if (worldState.nearestTarget && !laCamUng) {
     const trg = worldState.nearestTarget.data;
-    const hintLabel = worldState.nearestTarget.kind === "station"
-      ? `[E / Space] Vào ${trg.shortName}`
+    const hintLabel = worldState.nearestTarget.kind === "launchpad"
+      ? "[E / Space] Lên phi thuyền"
       : (worldState.nearestTarget.kind === "server"
         ? `[E] Kiểm tra ${trg.label}`
         : (worldState.nearestTarget.kind === "board" ? "[E] Chọn bài / Câu hỏi" : "[E] Hỏi Thầy Điền AI"));
     ctx.font = "800 12px 'Be Vietnam Pro', sans-serif";
     const hw = ctx.measureText(hintLabel).width + 20;
-    const hy = trg.y - 66 + Math.sin(t * 5) * 3;
+    const hy = (
+      worldState.nearestTarget.kind === "mentor"
+        ? trg.y - 92
+        : (worldState.nearestTarget.kind === "server" || worldState.nearestTarget.kind === "board"
+          ? trg.y - 58
+          : trg.y - 68)
+    ) + Math.sin(t * 5) * 3;
     ctx.fillStyle = "rgba(124, 58, 237, 0.94)";
     veHinhChuNhatBoGoc(ctx, trg.x - hw / 2, hy, hw, 24, 12);
     ctx.fill();
@@ -1457,37 +1651,55 @@ function veBanDoNho2D() {
   const mh = mini.height;
   const sx = mw / WORLD_WIDTH;
   const sy = mh / WORLD_HEIGHT;
+  const isDark = document.body.classList.contains("dark-mode");
 
   ctx.clearRect(0, 0, mw, mh);
-  ctx.fillStyle = "#0f172a";
+  ctx.fillStyle = isDark ? "#0f172a" : "#f8fafc";
   ctx.fillRect(0, 0, mw, mh);
 
-  ctx.strokeStyle = "#334155";
+  // Con đường lát gạch chữ thập trên Mini-map
+  ctx.strokeStyle = isDark ? "#334155" : "#cbd5e1";
   ctx.lineWidth = 4;
   ctx.beginPath();
-  ctx.moveTo(1200 * sx, 245 * sy);
-  ctx.lineTo(1200 * sx, 1345 * sy);
-  ctx.moveTo(450 * sx, 800 * sy);
-  ctx.lineTo(1920 * sx, 800 * sy);
+  ctx.moveTo(1200 * sx, 220 * sy);
+  ctx.lineTo(1200 * sx, 1420 * sy);
+  ctx.moveTo(300 * sx, 800 * sy);
+  ctx.lineTo(2120 * sx, 800 * sy);
   ctx.stroke();
 
-  ctx.fillStyle = "#a855f7";
-  ctx.beginPath();
-  ctx.arc(1200 * sx, 800 * sy, 4, 0, Math.PI * 2);
-  ctx.fill();
-
+  // Hình dáng 4 khu trò chơi ngoài trời (không còn cổng)
   WORLD_STATIONS.forEach((st) => {
-    ctx.fillStyle = st.color;
-    ctx.beginPath();
-    ctx.arc(st.x * sx, st.y * sy, 5, 0, Math.PI * 2);
+    const b = st.zoneBox;
+    const isCur = worldState.currentZone === st.key;
+    ctx.fillStyle = isDark ? `${st.color}33` : `${st.color}26`;
+    ctx.strokeStyle = st.color;
+    ctx.lineWidth = isCur ? 2 : 1.1;
+    veHinhChuNhatBoGoc(ctx, b.x * sx, b.y * sy, b.w * sx, b.h * sy, 4);
     ctx.fill();
+    ctx.stroke();
+
+    ctx.font = "9px 'Be Vietnam Pro', sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = isDark ? "#f8fafc" : "#0f172a";
+    ctx.fillText(st.icon, (b.x + b.w / 2) * sx, (b.y + b.h / 2) * sy);
   });
 
-  ctx.fillStyle = "#fde047";
-  ctx.strokeStyle = "#ffffff";
+  // Quảng trường trung tâm
+  ctx.fillStyle = isDark ? "#1e293b" : "#ffffff";
+  ctx.strokeStyle = isDark ? "#a855f7" : "#6366f1";
   ctx.lineWidth = 1.5;
   ctx.beginPath();
-  ctx.arc(worldState.player.x * sx, worldState.player.y * sy, 4.2, 0, Math.PI * 2);
+  ctx.arc(1200 * sx, 800 * sy, 9.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Chấm vị trí học sinh
+  ctx.fillStyle = isDark ? "#fde047" : "#f59e0b";
+  ctx.strokeStyle = isDark ? "#ffffff" : "#0f172a";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.arc(worldState.player.x * sx, worldState.player.y * sy, 4, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
 }
@@ -1604,7 +1816,10 @@ function capNhatTrangThaiTheGioi(dt) {
   worldState.floatingTexts = worldState.floatingTexts.filter((ft) => { ft.y -= 28 * dt; ft.life -= dt; return ft.life > 0; });
 
   const targetCamX = Math.max(0, Math.min(WORLD_WIDTH - worldState.width, p.x - worldState.width / 2));
-  const targetCamY = Math.max(0, Math.min(WORLD_HEIGHT - worldState.height, p.y - worldState.height / 2));
+  let targetCamY = Math.max(0, Math.min(WORLD_HEIGHT - worldState.height, p.y - worldState.height / 2));
+  if (zone === "binary") {
+    targetCamY = Math.min(targetCamY, 535);
+  }
   const lerp = Math.min(1, dt * 8.5);
   worldState.camera.x += (targetCamX - worldState.camera.x) * lerp;
   worldState.camera.y += (targetCamY - worldState.camera.y) * lerp;
@@ -1615,8 +1830,8 @@ function capNhatTrangThaiTheGioi(dt) {
   if (interactBtn) {
     if (worldState.nearestTarget) {
       interactBtn.disabled = false;
-      interactBtn.textContent = worldState.nearestTarget.kind === "station"
-        ? `⚡ Vào ${worldState.nearestTarget.data.shortName}`
+      interactBtn.textContent = worldState.nearestTarget.kind === "launchpad"
+        ? "🚀 Lên phi thuyền"
         : (worldState.nearestTarget.kind === "server"
           ? `🔎 Kiểm tra ${worldState.nearestTarget.data.label}`
           : (worldState.nearestTarget.kind === "board" ? "📚 Chọn bài học" : "💬 Hỏi Thầy Điền"));
@@ -1626,12 +1841,13 @@ function capNhatTrangThaiTheGioi(dt) {
     }
   }
   if (zoneBanner) {
+    const mobileNarrow = window.innerWidth <= 480;
     const names = {
-      arena: "🏛️ Khu Bắc · Đấu Trường Tri Thức",
-      binary: "⚡ Khu Đông · Phòng Điện Nhị Phân",
-      meteor: "🚀 Khu Tây · Trạm Vũ Trụ Gõ Phím",
-      cyber: "🕵️ Khu Nam · Trung Tâm An Ninh Mạng",
-      plaza: "🏫 Quảng trường Học Viện Số Thầy Điền"
+      arena: mobileNarrow ? "🏛️ Bắc · Đấu Trường" : "🏛️ Khu Bắc · Sân Khấu Đấu Trường Tri Thức",
+      binary: mobileNarrow ? "⚡ Đông · Nhị Phân" : "⚡ Khu Đông · Sân Mạch Điện Nhị Phân",
+      meteor: mobileNarrow ? "🚀 Tây · Bãi Phóng" : "🚀 Khu Tây · Bãi Phóng Phi Thuyền",
+      cyber: mobileNarrow ? "🕵️ Nam · An Ninh Mạng" : "🕵️ Khu Nam · Trạm Máy Chủ An Ninh Mạng",
+      plaza: mobileNarrow ? "🏫 Quảng trường Học Viện Số" : "🏫 Quảng trường Học Viện Số Thầy Điền"
     };
     zoneBanner.textContent = names[zone] || names.plaza;
   }
@@ -1784,7 +2000,7 @@ function ganSuKienDieuKhien2D() {
         }
       }
 
-      // Bấm trúng trạm máy chủ trong Khu Nam
+      // Bấm trúng tủ máy chủ trong Khu Nam
       if (xacDinhKhuVucHienTai() === "cyber") {
         const hitSrv = SERVER_TERMINALS.find((srv) => Math.hypot(wx - srv.x, wy - srv.y) <= 44);
         if (hitSrv) {
@@ -1793,11 +2009,22 @@ function ganSuKienDieuKhien2D() {
         }
       }
 
-      // Bấm cổng gần đó
-      const hitStation = WORLD_STATIONS.find((st) => Math.hypot(wx - st.x, wy - st.y) <= 46);
-      if (hitStation && Math.hypot(worldState.player.x - hitStation.x, worldState.player.y - hitStation.y) <= 135) {
-        if (hitStation.key === "meteor") batTatCheDoPhiThuyen2D(true);
-        else moTramTroChoi2D(hitStation.key);
+      // Bấm vào chiếc phi thuyền đậu trên Bãi phóng ngoài trời (Tây)
+      if (
+        Math.hypot(wx - LAUNCHPAD_SHIP.x, wy - LAUNCHPAD_SHIP.y) <= 68
+        && Math.hypot(worldState.player.x - LAUNCHPAD_SHIP.interactX, worldState.player.y - LAUNCHPAD_SHIP.interactY) <= 155
+      ) {
+        batTatCheDoPhiThuyen2D(true);
+        return;
+      }
+
+      // Bấm bảng Chọn bài học ở Quảng trường
+      if (Math.hypot(wx - 1025, wy - 745) <= 52 && Math.hypot(worldState.player.x - 1025, worldState.player.y - 745) <= 130) {
+        const exp = document.getElementById("gameSourceExpanded");
+        const cfgBtn = document.getElementById("btnToggleSourceConfig");
+        if (exp) exp.hidden = false;
+        if (cfgBtn) cfgBtn.setAttribute("aria-expanded", "true");
+        document.querySelector(".game-source-card")?.scrollIntoView({ behavior: "smooth", block: "center" });
         return;
       }
 
@@ -1814,10 +2041,21 @@ function ganSuKienDieuKhien2D() {
       const wx = ((e.clientX - rect.left) / rect.width) * WORLD_WIDTH;
       const wy = ((e.clientY - rect.top) / rect.height) * WORLD_HEIGHT;
 
+      const hitZone = WORLD_STATIONS.find((st) => {
+        const b = st.zoneBox;
+        return wx >= b.x - 50 && wx <= b.x + b.w + 50 && wy >= b.y - 50 && wy <= b.y + b.h + 50;
+      });
+      if (hitZone) {
+        dichChuyenNhanh2D(hitZone.key, false);
+        return;
+      }
+
       let chosen = "plaza";
       let bestDist = Math.hypot(wx - 1200, wy - 800);
       WORLD_STATIONS.forEach((st) => {
-        const d = Math.hypot(wx - st.x, wy - st.y);
+        const cx = st.zoneBox.x + st.zoneBox.w / 2;
+        const cy = st.zoneBox.y + st.zoneBox.h / 2;
+        const d = Math.hypot(wx - cx, wy - cy);
         if (d < bestDist) { bestDist = d; chosen = st.key; }
       });
       dichChuyenNhanh2D(chosen, false);
@@ -1887,7 +2125,9 @@ function ganSuKienDieuKhien2D() {
     soundBtn.addEventListener("click", () => {
       worldState.soundOn = !worldState.soundOn;
       if (typeof arenaState === "object") arenaState.soundOn = worldState.soundOn;
-      soundBtn.textContent = worldState.soundOn ? "🔊 Âm thanh" : "🔇 Tắt tiếng";
+      soundBtn.innerHTML = worldState.soundOn
+        ? '🔊<span class="world-btn-label"> Âm thanh</span>'
+        : '🔇<span class="world-btn-label"> Tắt tiếng</span>';
       soundBtn.setAttribute("aria-pressed", String(worldState.soundOn));
     });
   }
@@ -1896,8 +2136,26 @@ function ganSuKienDieuKhien2D() {
     fsBtn.addEventListener("click", () => {
       const entering = !stageWrap.classList.contains("is-fullscreen");
       stageWrap.classList.toggle("is-fullscreen", entering);
-      fsBtn.textContent = entering ? "✕ Thoát toàn màn" : "⛶ Toàn màn hình";
+      const label = fsBtn.querySelector(".world-btn-label");
+      if (label) label.textContent = entering ? " Thoát toàn màn" : " Toàn màn hình";
       setTimeout(chinhKichThuocCanvas2D, 60);
+    });
+  }
+
+  const minimapToggle = document.getElementById("worldMinimapToggleBtn");
+  const minimapWrap = document.getElementById("worldMinimapWrap");
+  if (minimapToggle && minimapWrap) {
+    const toggleMinimap = (e) => {
+      e.stopPropagation();
+      const collapsed = minimapWrap.classList.toggle("is-collapsed");
+      minimapToggle.setAttribute("aria-expanded", String(!collapsed));
+      if (!collapsed) veBanDoNho2D();
+    };
+    minimapToggle.addEventListener("click", toggleMinimap);
+    minimapWrap.addEventListener("click", (e) => {
+      if (minimapWrap.classList.contains("is-collapsed") && e.target !== minimapToggle) {
+        toggleMinimap(e);
+      }
     });
   }
 
@@ -1911,6 +2169,11 @@ function khoiTaoTheGioi2D() {
   capNhatHudVaNhiemVu2D();
   ganSuKienDieuKhien2D();
   khoiTaoSaoParallax();
+
+  const minimapWrap = document.getElementById("worldMinimapWrap");
+  if (minimapWrap && window.innerWidth <= 480) {
+    minimapWrap.classList.add("is-collapsed");
+  }
 
   chinhKichThuocCanvas2D();
   worldState.camera.x = Math.max(0, Math.min(WORLD_WIDTH - worldState.width, worldState.player.x - worldState.width / 2));
