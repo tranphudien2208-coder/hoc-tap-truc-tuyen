@@ -25,26 +25,40 @@
 </head>
 <body class="student-page" data-page="games" onload="taiDanhSachBaiHoc()">
   <a class="skip-link" href="#main-content">Bỏ qua đến nội dung chính</a>
-  <header class="hero-header">
-    <div class="container hero-inner">
-      <div class="header-brand">
-        <a href="index.html" class="site-logo-link" aria-label="Trang chủ Thầy Điền - Tin học">
-          <img src="logo.png" alt="Logo Thầy Điền - Tin học" class="site-logo">
-        </a>
-        <div>
-          <span class="badge">Vừa Học Vừa Chơi</span>
-          <h1>Trò chơi Ôn bài</h1>
-          <p class="subtitle">Ôn tập kiến thức bài học qua thử thách, phản xạ nhanh &amp; kỹ năng số</p>
-        </div>
-      </div>
-      <div class="header-right-group">
-        <a class="btn-outline button-link" href="cong-cu.html">🔧 Công cụ</a>
-        <button type="button" class="btn-outline btn-theme-toggle" onclick="chuyenDoiGiaoDien()" title="Chuyển chế độ sáng/tối">🌙 Tối</button>
-        <a class="btn-admin-link button-link" href="index.html">Trang ôn tập</a>
-        <a class="btn-admin-link button-link" href="lam-bai.html">Trang làm bài</a>
+  <header class="saas-navbar" id="saasNavbar">
+    <div class="container saas-navbar-inner">
+      <a href="index.html" class="nav-brand-link" aria-label="Trang chủ Thầy Điền Tin Học">
+        <img src="logo.png" alt="Logo Thầy Điền Tin Học" class="nav-logo">
+        <span class="nav-brand-text">Thầy Điền Tin Học</span>
+      </a>
+      <nav class="nav-center-menu" aria-label="Điều hướng chính">
+        <button type="button" class="nav-menu-trigger" data-mega-trigger="study" aria-expanded="false" aria-controls="saasMegaMenu">Học tập <span class="nav-chevron">⌄</span></button>
+        <button type="button" class="nav-menu-trigger" data-mega-trigger="tools" aria-expanded="false" aria-controls="saasMegaMenu">Công cụ Tin học <span class="nav-chevron">⌄</span></button>
+        <button type="button" class="nav-menu-trigger" data-mega-trigger="resources" aria-expanded="false" aria-controls="saasMegaMenu">Tài nguyên <span class="nav-chevron">⌄</span></button>
+        <a class="nav-menu-link" href="admin.html">Giáo viên</a>
+      </nav>
+      <div class="nav-actions">
+        <button type="button" class="nav-icon-btn btn-theme-toggle" data-icon-only="true" onclick="chuyenDoiGiaoDien()" title="Chuyển chế độ sáng/tối" aria-label="Chuyển chế độ sáng/tối">🌙</button>
+        <a class="nav-btn-outline" href="admin.html">Trang Giáo viên</a>
+        <a class="nav-btn-cta" href="index.html#danhSachTheBaiHoc">Bắt đầu ôn tập</a>
+        <button type="button" id="navHamburgerBtn" class="nav-icon-btn nav-hamburger-btn" aria-label="Mở menu điều hướng" aria-expanded="false" aria-controls="mobileNavDrawer">☰</button>
       </div>
     </div>
   </header>
+
+  <section class="subpage-hero">
+    <div class="container subpage-hero-inner">
+      <div>
+        <span class="subpage-badge">Vừa Học Vừa Chơi</span>
+        <h1>Trò chơi Ôn bài</h1>
+        <p class="subtitle">Ôn tập kiến thức bài học qua thử thách, phản xạ nhanh &amp; kỹ năng số</p>
+      </div>
+      <div class="btn-group">
+        <a class="btn-secondary btn-sm button-link" href="cong-cu.html">🔧 Công cụ Tin học</a>
+        <a class="btn-secondary btn-sm button-link" href="lam-bai.html">✏️ Trang làm bài</a>
+      </div>
+    </div>
+  </section>
 
   <main class="container main-content" id="main-content">
     <!-- BỘ NGUỒN CÂU HỎI ÔN BÀI & THÊM CÂU HỎI NHANH -->

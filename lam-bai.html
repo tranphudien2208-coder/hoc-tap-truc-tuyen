@@ -25,31 +25,44 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=20261216">
+  <link rel="stylesheet" href="style.css?v=20261217">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.21/dist/katex.min.css">
 </head>
 <body class="student-page" data-page="quiz" onload="taiDanhSachBaiHoc()">
   <a class="skip-link" href="#main-content">Bỏ qua đến nội dung chính</a>
-  <header class="hero-header">
-    <div class="container hero-inner">
-      <div class="header-brand">
-        <a href="index.html" class="site-logo-link" aria-label="Trang chủ Thầy Điền - Tin học">
-          <img src="logo.png" alt="Logo Thầy Điền - Tin học" class="site-logo">
-        </a>
-        <div>
-          <span class="badge">Góc Học Tập Trực Tuyến</span>
-          <h1>Trang làm bài</h1>
-          <p class="subtitle">Hoàn thành câu hỏi để xem kết quả</p>
-        </div>
-      </div>
-      <div class="header-right-group">
-        <a class="btn-outline button-link" href="tro-choi.html">🎮 Trò chơi</a>
-        <a class="btn-outline button-link" href="cong-cu.html">🔧 Công cụ</a>
-        <button type="button" class="btn-outline btn-theme-toggle" onclick="chuyenDoiGiaoDien()" title="Chuyển chế độ sáng/tối">🌙 Tối</button>
-        <a id="linkOnTap" class="btn-admin-link button-link" href="index.html">Quay lại ôn tập</a>
+  <header class="saas-navbar" id="saasNavbar">
+    <div class="container saas-navbar-inner">
+      <a href="index.html" class="nav-brand-link" aria-label="Trang chủ Thầy Điền Tin Học">
+        <img src="logo.png" alt="Logo Thầy Điền Tin Học" class="nav-logo">
+        <span class="nav-brand-text">Thầy Điền Tin Học</span>
+      </a>
+      <nav class="nav-center-menu" aria-label="Điều hướng chính">
+        <button type="button" class="nav-menu-trigger" data-mega-trigger="study" aria-expanded="false" aria-controls="saasMegaMenu">Học tập <span class="nav-chevron">⌄</span></button>
+        <button type="button" class="nav-menu-trigger" data-mega-trigger="tools" aria-expanded="false" aria-controls="saasMegaMenu">Công cụ Tin học <span class="nav-chevron">⌄</span></button>
+        <button type="button" class="nav-menu-trigger" data-mega-trigger="resources" aria-expanded="false" aria-controls="saasMegaMenu">Tài nguyên <span class="nav-chevron">⌄</span></button>
+        <a class="nav-menu-link" href="admin.html">Giáo viên</a>
+      </nav>
+      <div class="nav-actions">
+        <button type="button" class="nav-icon-btn btn-theme-toggle" data-icon-only="true" onclick="chuyenDoiGiaoDien()" title="Chuyển chế độ sáng/tối" aria-label="Chuyển chế độ sáng/tối">🌙</button>
+        <a class="nav-btn-outline" href="admin.html">Trang Giáo viên</a>
+        <a class="nav-btn-cta" href="index.html#danhSachTheBaiHoc">Bắt đầu ôn tập</a>
+        <button type="button" id="navHamburgerBtn" class="nav-icon-btn nav-hamburger-btn" aria-label="Mở menu điều hướng" aria-expanded="false" aria-controls="mobileNavDrawer">☰</button>
       </div>
     </div>
   </header>
+
+  <section class="subpage-hero">
+    <div class="container subpage-hero-inner">
+      <div>
+        <span class="subpage-badge">Góc Học Tập Trực Tuyến</span>
+        <h1>Trang làm bài</h1>
+        <p class="subtitle">Hoàn thành câu hỏi trắc nghiệm, Đúng/Sai &amp; tự luận chấm điểm AI</p>
+      </div>
+      <div class="btn-group">
+        <a id="linkOnTap" class="btn-secondary btn-sm button-link" href="index.html">← Quay lại ôn tập</a>
+      </div>
+    </div>
+  </section>
 
   <div class="quiz-sticky-bar" id="quizStickyBar" hidden>
     <div class="container quiz-sticky-inner">
@@ -191,7 +204,7 @@
   <script defer src="https://cdn.jsdelivr.net/npm/dompurify@3.2.4/dist/purify.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.21/dist/katex.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.21/dist/contrib/auto-render.min.js"></script>
-  <script defer src="common.js?v=20261216"></script>
-  <script defer src="quiz.js?v=20261216"></script>
+  <script defer src="common.js?v=20261217"></script>
+  <script defer src="quiz.js?v=20261217"></script>
 </body>
 </html>

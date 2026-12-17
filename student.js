@@ -2,6 +2,8 @@ function khoiTaoSauKhiTaiBaiHoc({ baiHocDiaPhuong, loiKhoDiaPhuong, fromCatch })
   capNhatBoLocBaiHoc();
   locBaiHocTheoChuDe();
   chonBaiHocTuUrl();
+  capNhatWidgetHeroTrangChu();
+  xuLyHanhDongTuUrlTrangChu();
   const trangThai = document.getElementById("trangThaiBaiHoc");
   if (!trangThai) return;
   if (fromCatch) {
@@ -718,3 +720,141 @@ function nhapTienDoTuFile(input) {
   };
   reader.readAsText(file, "utf-8");
 }
+
+function xuLyHanhDongTuUrlTrangChu() {
+  const action = new URLSearchParams(window.location.search).get("action");
+  if (!action) return;
+  if (action === "outline") moDeCuongTongHop();
+  else if (action === "report") moPhieuTongKet();
+  else if (action === "progress") moModalChuyenTienDo();
+  else if (action === "wrong") moModalCauLamSai();
+}
+
+function capNhatWidgetHeroTrangChu() {
+  const badgeEl = document.getElementById("heroProgressBadge");
+  const fillEl = document.getElementById("heroProgressFill");
+  const statsEl = document.getElementById("heroProgressStats");
+  const latestBtn = document.getElementById("heroRowLatestLesson");
+  const latestTitleEl = document.getElementById("heroLatestLessonTitle");
+  const latestPillEl = document.getElementById("heroLatestLessonPill");
+  const wrongBadgeEl = document.getElementById("heroWrongBadge");
+
+  const map = typeof docTienDoOnTap === "function" ? docTienDoOnTap() : {};
+  const wrongList = typeof docDanhSachCauLamSai === "function" ? docDanhSachCauLamSai() : [];
+  const lessons = Array.isArray(duLieuBaiHoc) ? duLieuBaiHoc : [];
+
+  let completedCount = 0;
+  let scoreSum = 0;
+  if (lessons.length > 0) {
+    lessons.forEach((row) => {
+      const id = String(row[0] || row[1] || "").trim();
+      if (map[id]) {
+        completedCount += 1;
+        scoreSum += Number(map[id].bestScore || 0);
+      }
+    });
+  } else {
+    Object.values(map).forEach((rec) => {
+      if (rec) {
+        completedCount += 1;
+        scoreSum += Number(rec.bestScore || 0);
+      }
+    });
+  }
+
+  const totalLessons = lessons.length;
+  const pct = totalLessons > 0 ? Math.min(100, Math.round((completedCount / totalLessons) * 100)) : (completedCount > 0 ? 100 : 0);
+  const avg = completedCount > 0 ? (scoreSum / completedCount).toFixed(1) : "—";
+
+  if (badgeEl) badgeEl.textContent = `Hoàn thành ${pct}%`;
+  if (fillEl) fillEl.style.width = `${totalLessons > 0 ? pct : 35}%`;
+  if (statsEl) {
+    statsEl.textContent = totalLessons > 0
+      ? `Đã làm ${completedCount}/${totalLessons} bài · Điểm TB: ${avg}`
+      : "Đang sẵn sàng các bài ôn tập Tin học chuẩn GDPT 2018";
+  }
+
+  if (wrongBadgeEl) {
+    wrongBadgeEl.textContent = `Ôn lại ${wrongList.length} câu sai`;
+  }
+
+  if (latestTitleEl && latestPillEl) {
+    if (lessons.length > 0) {
+      let targetIdx = lessons.length - 1;
+      for (let i = lessons.length - 1; i >= 0; i -= 1) {
+        const lid = String(lessons[i][0] || lessons[i][1] || "").trim();
+        if (!map[lid]) {
+          targetIdx = i;
+          break;
+        }
+      }
+      const chosen = lessons[targetIdx];
+      const chosenId = String(chosen[0] || chosen[1] || "").trim();
+      const rec = map[chosenId];
+      latestTitleEl.textContent = chosen[1] || "Bài ôn tập Tin học";
+      latestPillEl.textContent = rec ? `Cao nhất ${Number(rec.bestScore || 0).toFixed(1)}đ` : "Làm bài ngay";
+      if (latestBtn) {
+        latestBtn.onclick = () => {
+          const selectBai = document.getElementById("chonBaiHoc");
+          if (selectBai) {
+            selectBai.value = String(targetIdx);
+            hienThiBaiHoc();
+          }
+          document.getElementById("noiDungBaiHoc")?.scrollIntoView({ behavior: "smooth" });
+        };
+      }
+    } else {
+      latestTitleEl.textContent = "Khám phá kho bài học Tin học trực tuyến";
+      latestPillEl.textContent = "Làm bài ngay";
+    }
+  }
+}
+
+function khoiTaoHieuUngGoChuHero() {
+  const el = document.getElementById("heroTypingText");
+  if (!el) return;
+  if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    return;
+  }
+
+  const phrases = [
+    "ôn tập & thi trực tuyến",
+    "chấm tự luận bằng AI",
+    "thực hành code trên web"
+  ];
+  let phraseIdx = 0;
+  let charIdx = phrases[0].length;
+  let deleting = false;
+
+  const tick = () => {
+    const current = phrases[phraseIdx];
+    if (!deleting) {
+      if (charIdx < current.length) {
+        charIdx += 1;
+        el.textContent = current.slice(0, charIdx);
+        setTimeout(tick, 55);
+      } else {
+        deleting = true;
+        setTimeout(tick, 1800);
+      }
+    } else if (charIdx > 0) {
+      charIdx -= 1;
+      el.textContent = current.slice(0, charIdx);
+      setTimeout(tick, 32);
+    } else {
+      deleting = false;
+      phraseIdx = (phraseIdx + 1) % phrases.length;
+      setTimeout(tick, 220);
+    }
+  };
+
+  setTimeout(() => {
+    deleting = true;
+    tick();
+  }, 1900);
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  khoiTaoHieuUngGoChuHero();
+  capNhatWidgetHeroTrangChu();
+});

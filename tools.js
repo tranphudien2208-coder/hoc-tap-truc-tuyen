@@ -611,3 +611,10 @@ capNhatHeDemTu(10);
 capNhatDonViLuuTru();
 napMauPython("hello");
 napMauHtml("profile");
+
+document.addEventListener("DOMContentLoaded", () => {
+  const tabParam = new URLSearchParams(window.location.search).get("tab");
+  if (tabParam && CONG_CU_TABS.some((t) => t.key === tabParam)) {
+    chuyenTabCongCu(tabParam);
+  }
+});

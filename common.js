@@ -457,7 +457,9 @@ function apDungGiaoDienDaLuu() {
   } catch (_) {}
   document.body.classList.toggle("dark-mode", dark);
   document.querySelectorAll(".btn-theme-toggle").forEach((btn) => {
-    btn.textContent = dark ? "☀️ Sáng" : "🌙 Tối";
+    btn.textContent = btn.dataset.iconOnly === "true"
+      ? (dark ? "☀️" : "🌙")
+      : (dark ? "☀️ Sáng" : "🌙 Tối");
   });
   const boLocChiTiet = document.getElementById("boLocNangCaoChiTiet");
   if (boLocChiTiet && !boLocChiTiet.dataset.initialized && window.innerWidth <= 650) {
@@ -1040,5 +1042,227 @@ function taiDanhSachBaiHoc(forceRefresh = false) {
     });
 }
 
+function moTacVuNhanhTrangChu(action) {
+  const mega = document.getElementById("saasMegaMenu");
+  const drawer = document.getElementById("mobileNavDrawer");
+  if (mega) mega.hidden = true;
+  if (drawer) drawer.hidden = true;
+
+  if (action === "wrong" && typeof moModalCauLamSai === "function") {
+    moModalCauLamSai();
+    return;
+  }
+  if (action === "outline" && typeof moDeCuongTongHop === "function") {
+    moDeCuongTongHop();
+    return;
+  }
+  if (action === "report" && typeof moPhieuTongKet === "function") {
+    moPhieuTongKet();
+    return;
+  }
+  if (action === "progress" && typeof moModalChuyenTienDo === "function") {
+    moModalChuyenTienDo();
+    return;
+  }
+  window.location.href = `index.html?action=${encodeURIComponent(action)}`;
+}
+
+function damBaoMegaMenuVaDrawerTrongNavbar(navbar) {
+  const inner = navbar.querySelector(".saas-navbar-inner");
+  if (inner && !document.getElementById("saasMegaMenu")) {
+    const mega = document.createElement("div");
+    mega.id = "saasMegaMenu";
+    mega.className = "mega-menu-panel";
+    mega.hidden = true;
+    mega.innerHTML = `
+      <div class="mega-menu-grid">
+        <div>
+          <p class="mega-col-title"><span class="mega-dot is-purple"></span> CHO HỌC SINH</p>
+          <div class="mega-item-list">
+            <a class="mega-link-card" href="index.html#danhSachTheBaiHoc">
+              <div class="mega-link-head"><span class="mega-link-title">Ôn tập bài học</span><span class="saas-pill is-purple">Ôn thi</span></div>
+              <div class="mega-link-desc">Tóm tắt kiến thức, nghe đọc giọng nói, đề cương PDF.</div>
+            </a>
+            <a class="mega-link-card" href="lam-bai.html">
+              <div class="mega-link-head"><span class="mega-link-title">Làm bài kiểm tra</span><span class="saas-pill is-sky">Chấm AI</span></div>
+              <div class="mega-link-desc">Trắc nghiệm, Đúng/Sai 4 ý, Tự luận chấm điểm Gemini AI.</div>
+            </a>
+            <a class="mega-link-card" href="index.html?action=wrong" onclick="event.preventDefault(); moTacVuNhanhTrangChu('wrong');">
+              <div class="mega-link-head"><span class="mega-link-title">Sổ tay câu hay sai</span><span class="saas-pill is-green">Ôn nhanh</span></div>
+              <div class="mega-link-desc">Tổng hợp câu từng làm sai để luyện lại.</div>
+            </a>
+            <a class="mega-link-card" href="tro-choi.html">
+              <div class="mega-link-head"><span class="mega-link-title">Trò chơi ôn bài</span><span class="saas-pill is-amber">Vừa học vừa chơi</span></div>
+              <div class="mega-link-desc">Ai Là Triệu Phú, Binary Flip, Bắn Thiên Thạch Telex/VNI.</div>
+            </a>
+          </div>
+        </div>
+        <div>
+          <p class="mega-col-title"><span class="mega-dot is-teal"></span> PHÒNG THỰC HÀNH</p>
+          <div class="mega-item-list">
+            <a class="mega-link-card" href="cong-cu.html?tab=converter">
+              <div class="mega-link-head"><span class="mega-link-title">Hệ đếm &amp; Đơn vị</span><span class="saas-pill is-green">Tin 6 &amp; 10</span></div>
+              <div class="mega-link-desc">Đổi cơ số 2/8/10/16 và Bit/Byte/MB/GB.</div>
+            </a>
+            <a class="mega-link-card" href="cong-cu.html?tab=playground">
+              <div class="mega-link-head"><span class="mega-link-title">Python &amp; HTML/CSS</span><span class="saas-pill is-purple">THCS–THPT</span></div>
+              <div class="mega-link-desc">Chạy code trực tiếp trên trình duyệt.</div>
+            </a>
+            <a class="mega-link-card" href="cong-cu.html?tab=typing">
+              <div class="mega-link-head"><span class="mega-link-title">Gõ phím, Chuột, Thư mục &amp; Mê cung</span><span class="saas-pill is-amber">Tiểu học</span></div>
+              <div class="mega-link-desc">Luyện kỹ năng Tin học cơ bản.</div>
+            </a>
+            <a class="mega-link-card" href="cong-cu.html?tab=algo">
+              <div class="mega-link-head"><span class="mega-link-title">Thuật toán, SQL, Pixel &amp; Bảng tính</span><span class="saas-pill is-sky">THCS–THPT</span></div>
+              <div class="mega-link-desc">Sắp xếp trực quan, SQLite, RGB 24-bit &amp; hàm Excel.</div>
+            </a>
+          </div>
+        </div>
+        <div>
+          <p class="mega-col-title"><span class="mega-dot is-purple"></span> TIỆN ÍCH &amp; TRỢ LÝ AI</p>
+          <div class="mega-quick-box">
+            <span class="mega-quick-label">TÁC VỤ NHANH</span>
+            <button type="button" class="mega-quick-row" onclick="moTacVuNhanhTrangChu('progress')"><span>Xuất / Nhập mã tiến độ phòng máy</span><span>→</span></button>
+            <button type="button" class="mega-quick-row" onclick="moTacVuNhanhTrangChu('outline')"><span>Tải Đề cương ôn tập PDF</span><span>→</span></button>
+            <button type="button" class="mega-quick-row" onclick="moTacVuNhanhTrangChu('report')"><span>Xem Phiếu tổng kết điểm</span><span>→</span></button>
+          </div>
+        </div>
+      </div>
+      <div class="mega-menu-footer">
+        <strong>Tính năng nổi bật:</strong>
+        <span class="mega-feature-chip">GDPT 2018</span>
+        <span class="mega-feature-chip">Chấm tự luận AI</span>
+        <span class="mega-feature-chip">Thẻ ghi nhớ Flashcard</span>
+        <span class="mega-feature-chip">Phòng máy không cần cài đặt</span>
+      </div>`;
+    inner.appendChild(mega);
+  }
+  if (!document.getElementById("mobileNavDrawer")) {
+    const drawer = document.createElement("div");
+    drawer.id = "mobileNavDrawer";
+    drawer.className = "mobile-nav-drawer";
+    drawer.hidden = true;
+    drawer.innerHTML = `
+      <div class="mobile-drawer-section">
+        <h4>Cho học sinh</h4>
+        <div class="mobile-drawer-links">
+          <a class="mobile-drawer-link" href="index.html#danhSachTheBaiHoc"><span>📖 Ôn tập bài học</span><span>→</span></a>
+          <a class="mobile-drawer-link" href="lam-bai.html"><span>✏️ Làm bài kiểm tra</span><span>→</span></a>
+          <a class="mobile-drawer-link" href="tro-choi.html"><span>🎮 Trò chơi ôn bài</span><span>→</span></a>
+          <button type="button" class="mobile-drawer-link" onclick="moTacVuNhanhTrangChu('wrong')"><span>📝 Sổ tay câu hay sai</span><span>→</span></button>
+        </div>
+      </div>
+      <div class="mobile-drawer-section">
+        <h4>Phòng thực hành &amp; Tiện ích</h4>
+        <div class="mobile-drawer-links">
+          <a class="mobile-drawer-link" href="cong-cu.html"><span>🔧 Công cụ Tin học</span><span>→</span></a>
+          <button type="button" class="mobile-drawer-link" onclick="moTacVuNhanhTrangChu('outline')"><span>📄 Đề cương ôn tập PDF</span><span>→</span></button>
+          <button type="button" class="mobile-drawer-link" onclick="moTacVuNhanhTrangChu('report')"><span>📊 Phiếu tổng kết điểm</span><span>→</span></button>
+          <button type="button" class="mobile-drawer-link" onclick="moTacVuNhanhTrangChu('progress')"><span>💾 Mã tiến độ phòng máy</span><span>→</span></button>
+          <a class="mobile-drawer-link" href="admin.html"><span>👩‍🏫 Trang Giáo viên</span><span>→</span></a>
+        </div>
+      </div>`;
+    navbar.appendChild(drawer);
+  }
+}
+
+function khoiTaoThanhDieuHuongSaaS() {
+  const navbar = document.getElementById("saasNavbar");
+  if (!navbar) return;
+  damBaoMegaMenuVaDrawerTrongNavbar(navbar);
+
+  const mega = document.getElementById("saasMegaMenu");
+  const triggers = navbar.querySelectorAll("[data-mega-trigger]");
+  const hamburger = document.getElementById("navHamburgerBtn");
+  const drawer = document.getElementById("mobileNavDrawer");
+  let closeTimer = null;
+
+  const datTrangThaiMega = (open, activeBtn) => {
+    if (!mega) return;
+    mega.hidden = !open;
+    triggers.forEach((btn) => {
+      btn.setAttribute("aria-expanded", String(open && (!activeBtn || btn === activeBtn)));
+    });
+  };
+
+  if (mega && triggers.length > 0) {
+    triggers.forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const isCurrentlyOpen = !mega.hidden && btn.getAttribute("aria-expanded") === "true";
+        datTrangThaiMega(!isCurrentlyOpen, btn);
+      });
+
+      btn.addEventListener("mouseenter", () => {
+        if (window.innerWidth < 900) return;
+        if (closeTimer) {
+          clearTimeout(closeTimer);
+          closeTimer = null;
+        }
+        datTrangThaiMega(true, btn);
+      });
+    });
+
+    navbar.addEventListener("mouseleave", () => {
+      if (window.innerWidth < 900) return;
+      closeTimer = setTimeout(() => datTrangThaiMega(false), 140);
+    });
+
+    navbar.addEventListener("mouseenter", () => {
+      if (closeTimer) {
+        clearTimeout(closeTimer);
+        closeTimer = null;
+      }
+    });
+  }
+
+  if (hamburger && drawer) {
+    hamburger.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const willOpen = drawer.hidden;
+      drawer.hidden = !willOpen;
+      hamburger.setAttribute("aria-expanded", String(willOpen));
+      hamburger.textContent = willOpen ? "✕" : "☰";
+      if (willOpen && mega) datTrangThaiMega(false);
+    });
+
+    drawer.querySelectorAll("a").forEach((link) => {
+      link.addEventListener("click", () => {
+        drawer.hidden = true;
+        hamburger.setAttribute("aria-expanded", "false");
+        hamburger.textContent = "☰";
+      });
+    });
+  }
+
+  document.addEventListener("click", (e) => {
+    if (!navbar.contains(e.target)) {
+      if (mega) datTrangThaiMega(false);
+      if (drawer && !drawer.hidden) {
+        drawer.hidden = true;
+        if (hamburger) {
+          hamburger.setAttribute("aria-expanded", "false");
+          hamburger.textContent = "☰";
+        }
+      }
+    }
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      if (mega) datTrangThaiMega(false);
+      if (drawer && !drawer.hidden) {
+        drawer.hidden = true;
+        if (hamburger) {
+          hamburger.setAttribute("aria-expanded", "false");
+          hamburger.textContent = "☰";
+        }
+      }
+    }
+  });
+}
+
 apDungGiaoDienDaLuu();
 capNhatNutCauLamSai();
+document.addEventListener("DOMContentLoaded", khoiTaoThanhDieuHuongSaaS);

@@ -25,32 +25,251 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=20261216">
+  <link rel="stylesheet" href="style.css?v=20261217">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.21/dist/katex.min.css">
 </head>
 <body class="student-page" onload="taiDanhSachBaiHoc()">
   <a class="skip-link" href="#main-content">Bỏ qua đến nội dung chính</a>
-  <header class="hero-header">
-    <div class="container hero-inner">
-      <div class="header-brand">
-        <a href="index.html" class="site-logo-link" aria-label="Trang chủ Thầy Điền - Tin học">
-          <img src="logo.png" alt="Logo Thầy Điền - Tin học" class="site-logo">
-        </a>
-        <div>
-          <span class="badge">Góc Học Tập Trực Tuyến</span>
-          <h1>Trang ôn tập</h1>
-          <p class="subtitle">Chọn bài học để xem nội dung ôn tập</p>
+
+  <header class="saas-navbar" id="saasNavbar">
+    <div class="container saas-navbar-inner">
+      <a href="index.html" class="nav-brand-link" aria-label="Trang chủ Thầy Điền Tin Học">
+        <img src="logo.png" alt="Logo Thầy Điền Tin Học" class="nav-logo">
+        <span class="nav-brand-text">Thầy Điền Tin Học</span>
+      </a>
+
+      <nav class="nav-center-menu" aria-label="Điều hướng chính">
+        <button type="button" class="nav-menu-trigger" data-mega-trigger="study" aria-expanded="false" aria-controls="saasMegaMenu">Học tập <span class="nav-chevron">⌄</span></button>
+        <button type="button" class="nav-menu-trigger" data-mega-trigger="tools" aria-expanded="false" aria-controls="saasMegaMenu">Công cụ Tin học <span class="nav-chevron">⌄</span></button>
+        <button type="button" class="nav-menu-trigger" data-mega-trigger="resources" aria-expanded="false" aria-controls="saasMegaMenu">Tài nguyên <span class="nav-chevron">⌄</span></button>
+        <a class="nav-menu-link" href="admin.html">Giáo viên</a>
+      </nav>
+
+      <div class="nav-actions">
+        <button type="button" class="nav-icon-btn btn-theme-toggle" data-icon-only="true" onclick="chuyenDoiGiaoDien()" title="Chuyển chế độ sáng/tối" aria-label="Chuyển chế độ sáng/tối">🌙</button>
+        <button type="button" class="nav-btn-outline" onclick="moTrangAdmin()">Trang Giáo viên</button>
+        <a class="nav-btn-cta" href="#danhSachTheBaiHoc">Bắt đầu ôn tập</a>
+        <button type="button" id="navHamburgerBtn" class="nav-icon-btn nav-hamburger-btn" aria-label="Mở menu điều hướng" aria-expanded="false" aria-controls="mobileNavDrawer">☰</button>
+      </div>
+
+      <div id="saasMegaMenu" class="mega-menu-panel" hidden>
+        <div class="mega-menu-grid">
+          <div>
+            <p class="mega-col-title"><span class="mega-dot is-purple"></span> CHO HỌC SINH</p>
+            <div class="mega-item-list">
+              <a class="mega-link-card" href="#danhSachTheBaiHoc">
+                <div class="mega-link-head">
+                  <span class="mega-link-title">Ôn tập bài học</span>
+                  <span class="saas-pill is-purple">Ôn thi</span>
+                </div>
+                <div class="mega-link-desc">Tóm tắt kiến thức, nghe đọc giọng nói, đề cương PDF.</div>
+              </a>
+              <a class="mega-link-card" href="lam-bai.html">
+                <div class="mega-link-head">
+                  <span class="mega-link-title">Làm bài kiểm tra</span>
+                  <span class="saas-pill is-sky">Chấm AI</span>
+                </div>
+                <div class="mega-link-desc">Trắc nghiệm, Đúng/Sai 4 ý, Tự luận chấm điểm Gemini AI.</div>
+              </a>
+              <a class="mega-link-card" href="index.html?action=wrong" onclick="event.preventDefault(); moTacVuNhanhTrangChu('wrong');">
+                <div class="mega-link-head">
+                  <span class="mega-link-title">Sổ tay câu hay sai</span>
+                  <span class="saas-pill is-green">Ôn nhanh</span>
+                </div>
+                <div class="mega-link-desc">Tổng hợp câu từng làm sai để luyện lại.</div>
+              </a>
+              <a class="mega-link-card" href="tro-choi.html">
+                <div class="mega-link-head">
+                  <span class="mega-link-title">Trò chơi ôn bài</span>
+                  <span class="saas-pill is-amber">Vừa học vừa chơi</span>
+                </div>
+                <div class="mega-link-desc">Ai Là Triệu Phú, Binary Flip, Bắn Thiên Thạch Telex/VNI.</div>
+              </a>
+            </div>
+          </div>
+
+          <div>
+            <p class="mega-col-title"><span class="mega-dot is-teal"></span> PHÒNG THỰC HÀNH</p>
+            <div class="mega-item-list">
+              <a class="mega-link-card" href="cong-cu.html?tab=converter">
+                <div class="mega-link-head">
+                  <span class="mega-link-title">Hệ đếm &amp; Đơn vị</span>
+                  <span class="saas-pill is-green">Tin 6 &amp; 10</span>
+                </div>
+                <div class="mega-link-desc">Đổi cơ số 2/8/10/16 và Bit/Byte/MB/GB.</div>
+              </a>
+              <a class="mega-link-card" href="cong-cu.html?tab=playground">
+                <div class="mega-link-head">
+                  <span class="mega-link-title">Python &amp; HTML/CSS</span>
+                  <span class="saas-pill is-purple">THCS–THPT</span>
+                </div>
+                <div class="mega-link-desc">Chạy code trực tiếp trên trình duyệt.</div>
+              </a>
+              <a class="mega-link-card" href="cong-cu.html?tab=typing">
+                <div class="mega-link-head">
+                  <span class="mega-link-title">Gõ phím, Chuột, Thư mục &amp; Mê cung</span>
+                  <span class="saas-pill is-amber">Tiểu học</span>
+                </div>
+                <div class="mega-link-desc">Luyện kỹ năng Tin học cơ bản.</div>
+              </a>
+              <a class="mega-link-card" href="cong-cu.html?tab=algo">
+                <div class="mega-link-head">
+                  <span class="mega-link-title">Thuật toán, SQL, Pixel &amp; Bảng tính</span>
+                  <span class="saas-pill is-sky">THCS–THPT</span>
+                </div>
+                <div class="mega-link-desc">Sắp xếp trực quan, SQLite, RGB 24-bit &amp; hàm Excel.</div>
+              </a>
+            </div>
+          </div>
+
+          <div>
+            <p class="mega-col-title"><span class="mega-dot is-purple"></span> TIỆN ÍCH &amp; TRỢ LÝ AI</p>
+            <div class="mega-quick-box">
+              <span class="mega-quick-label">TÁC VỤ NHANH</span>
+              <button type="button" class="mega-quick-row" onclick="moTacVuNhanhTrangChu('progress')">
+                <span>Xuất / Nhập mã tiến độ phòng máy</span>
+                <span>→</span>
+              </button>
+              <button type="button" class="mega-quick-row" onclick="moTacVuNhanhTrangChu('outline')">
+                <span>Tải Đề cương ôn tập PDF</span>
+                <span>→</span>
+              </button>
+              <button type="button" class="mega-quick-row" onclick="moTacVuNhanhTrangChu('report')">
+                <span>Xem Phiếu tổng kết điểm</span>
+                <span>→</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="mega-menu-footer">
+          <strong>Tính năng nổi bật:</strong>
+          <span class="mega-feature-chip">GDPT 2018</span>
+          <span class="mega-feature-chip">Chấm tự luận AI</span>
+          <span class="mega-feature-chip">Thẻ ghi nhớ Flashcard</span>
+          <span class="mega-feature-chip">Phòng máy không cần cài đặt</span>
         </div>
       </div>
-      <div class="header-right-group">
-        <button type="button" id="btnOnCauSai" class="btn-outline" onclick="moModalCauLamSai()" hidden>Ôn câu hay sai (0)</button>
-        <a class="btn-outline button-link" href="tro-choi.html">🎮 Trò chơi</a>
-        <a class="btn-outline button-link" href="cong-cu.html">🔧 Công cụ</a>
-        <button type="button" class="btn-outline btn-theme-toggle" onclick="chuyenDoiGiaoDien()" title="Chuyển chế độ sáng/tối">🌙 Tối</button>
-        <button type="button" class="btn-admin-link" onclick="moTrangAdmin()">Trang Giáo viên</button>
+    </div>
+
+    <div id="mobileNavDrawer" class="mobile-nav-drawer" hidden>
+      <div class="mobile-drawer-section">
+        <h4>Cho học sinh</h4>
+        <div class="mobile-drawer-links">
+          <a class="mobile-drawer-link" href="#danhSachTheBaiHoc"><span>📖 Ôn tập bài học</span><span>→</span></a>
+          <a class="mobile-drawer-link" href="lam-bai.html"><span>✏️ Làm bài kiểm tra</span><span>→</span></a>
+          <a class="mobile-drawer-link" href="tro-choi.html"><span>🎮 Trò chơi ôn bài</span><span>→</span></a>
+          <button type="button" class="mobile-drawer-link" onclick="moTacVuNhanhTrangChu('wrong')"><span>📝 Sổ tay câu hay sai</span><span>→</span></button>
+        </div>
+      </div>
+      <div class="mobile-drawer-section">
+        <h4>Phòng thực hành &amp; Tiện ích</h4>
+        <div class="mobile-drawer-links">
+          <a class="mobile-drawer-link" href="cong-cu.html"><span>🔧 Công cụ Tin học</span><span>→</span></a>
+          <button type="button" class="mobile-drawer-link" onclick="moTacVuNhanhTrangChu('outline')"><span>📄 Đề cương ôn tập PDF</span><span>→</span></button>
+          <button type="button" class="mobile-drawer-link" onclick="moTacVuNhanhTrangChu('report')"><span>📊 Phiếu tổng kết điểm</span><span>→</span></button>
+          <button type="button" class="mobile-drawer-link" onclick="moTacVuNhanhTrangChu('progress')"><span>💾 Mã tiến độ phòng máy</span><span>→</span></button>
+          <a class="mobile-drawer-link" href="admin.html"><span>👩‍🏫 Trang Giáo viên</span><span>→</span></a>
+        </div>
       </div>
     </div>
   </header>
+
+  <section class="saas-hero" aria-label="Giới thiệu nền tảng học Tin học">
+    <div class="container saas-hero-grid">
+      <div>
+        <span class="hero-pill-badge">✨ Nền tảng học Tin học chuẩn GDPT 2018 →</span>
+        <h1 class="saas-hero-title">
+          Học Tin học dễ dàng hơn với <br>
+          <span id="heroTypingText" class="hero-typing-gradient">ôn tập &amp; thi trực tuyến</span><span class="hero-cursor" aria-hidden="true">|</span>
+        </h1>
+        <p class="saas-hero-desc">
+          Tổng hợp kiến thức trọng tâm từng bài học, làm đề trắc nghiệm &amp; Đúng/Sai, chấm tự luận bằng Gemini AI và thực hành gõ phím, Python, SQL ngay trên trình duyệt.
+        </p>
+        <div class="saas-hero-actions">
+          <a class="hero-cta-primary" href="#danhSachTheBaiHoc">✨ Bắt đầu ôn tập →</a>
+          <a class="hero-cta-soft" href="cong-cu.html">🔧 Công cụ Tin học</a>
+          <button type="button" class="hero-cta-white" onclick="moDeCuongTongHop()">📖 Đề cương tổng hợp</button>
+        </div>
+        <div class="hero-trust-row">
+          <div class="hero-avatar-stack" aria-hidden="true">
+            <span class="hero-avatar-dot">💻</span>
+            <span class="hero-avatar-dot">🤖</span>
+            <span class="hero-avatar-dot">🎓</span>
+            <span class="hero-avatar-dot">⚡</span>
+          </div>
+          <div class="hero-trust-copy">
+            Đầy đủ Tin học Tiểu học – THCS – THPT · Miễn phí cho học sinh
+            <span class="hero-stars" aria-label="5 trên 5 sao">★★★★★</span>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="hero-browser-window">
+          <div class="hero-browser-chrome">
+            <div class="hero-mac-dots" aria-hidden="true">
+              <span></span><span></span><span></span>
+            </div>
+            <div class="hero-url-bar">thaydientinhoc.id.vn/on-tap</div>
+          </div>
+          <div class="hero-browser-body">
+            <div class="hero-widget-head">
+              <strong>Lộ trình ôn tập của bạn</strong>
+              <span class="saas-pill is-green">Đang ôn luyện</span>
+            </div>
+            <div class="hero-progress-box">
+              <div class="hero-progress-top">
+                <span>Tiến độ hoàn thành bài ôn tập</span>
+                <span id="heroProgressBadge" class="saas-pill is-purple">Hoàn thành 0%</span>
+              </div>
+              <div class="hero-progress-track">
+                <div id="heroProgressFill" class="hero-progress-fill"></div>
+              </div>
+              <div id="heroProgressStats" class="hero-progress-meta">Đang đồng bộ tiến độ học tập...</div>
+            </div>
+            <div class="hero-widget-rows">
+              <button type="button" id="heroRowLatestLesson" class="hero-widget-row" onclick="document.getElementById('danhSachTheBaiHoc')?.scrollIntoView({ behavior: 'smooth' })">
+                <span id="heroLatestLessonTitle" class="hero-widget-row-title">Bài học mới nhất từ giáo viên</span>
+                <span id="heroLatestLessonPill" class="saas-pill is-green">Làm bài ngay</span>
+              </button>
+              <button type="button" id="heroRowWrongBook" class="hero-widget-row" onclick="moModalCauLamSai()">
+                <span class="hero-widget-row-title">Sổ tay câu hay sai</span>
+                <span id="heroWrongBadge" class="saas-pill is-purple">Ôn lại 0 câu sai</span>
+              </button>
+              <a id="heroRowTools" class="hero-widget-row" href="cong-cu.html">
+                <span class="hero-widget-row-title">Thực hành nhanh Tin học</span>
+                <span class="saas-pill is-sky">Mở công cụ Tin học</span>
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <div class="hero-feature-strip">
+          <a class="hero-feature-tile" href="#danhSachTheBaiHoc">
+            <span class="hero-tile-icon is-purple">📖</span>
+            <span>Ôn tập</span>
+          </a>
+          <a class="hero-feature-tile" href="lam-bai.html">
+            <span class="hero-tile-icon is-sky">✏️</span>
+            <span>Làm bài</span>
+          </a>
+          <a class="hero-feature-tile" href="cong-cu.html">
+            <span class="hero-tile-icon is-green">🔧</span>
+            <span>Công cụ</span>
+          </a>
+          <button type="button" class="hero-feature-tile" onclick="moDeCuongTongHop()">
+            <span class="hero-tile-icon is-amber">📑</span>
+            <span>Đề cương</span>
+          </button>
+          <button type="button" class="hero-feature-tile" onclick="moPhieuTongKet()">
+            <span class="hero-tile-icon is-pink">🏆</span>
+            <span>Phiếu điểm</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
 
   <main class="container main-content" id="main-content">
     <!-- Bước 1: Chọn chủ đề & bài học -->
@@ -115,9 +334,11 @@
 
       <p id="trangThaiBaiHoc" class="inline-status" role="status" aria-live="polite">Đang tải danh sách bài học...</p>
       <div class="btn-group" style="margin-top:10px;">
+        <button type="button" id="btnOnCauSai" class="btn-secondary btn-sm" onclick="moModalCauLamSai()" hidden>Ôn câu hay sai (0)</button>
         <button type="button" class="btn-secondary btn-sm" onclick="moDeCuongTongHop()">📖 Đề cương ôn tập tổng hợp</button>
         <button type="button" class="btn-secondary btn-sm" onclick="moPhieuTongKet()">📄 Phiếu tổng kết ôn tập</button>
         <button type="button" class="btn-secondary btn-sm" onclick="moModalChuyenTienDo()">💾 Lưu / Nhập mã tiến độ</button>
+        <a class="btn-secondary btn-sm button-link" href="tro-choi.html">🎮 Trò chơi ôn bài</a>
       </div>
       <div id="khungTienDoOnTap" class="study-checklist-panel" hidden></div>
       <div id="danhSachTheBaiHoc" class="student-lesson-grid" aria-live="polite"></div>
@@ -262,7 +483,7 @@
   <script defer src="https://cdn.jsdelivr.net/npm/dompurify@3.2.4/dist/purify.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.21/dist/katex.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.21/dist/contrib/auto-render.min.js"></script>
-  <script defer src="common.js?v=20261216"></script>
-  <script defer src="student.js?v=20261216"></script>
+  <script defer src="common.js?v=20261217"></script>
+  <script defer src="student.js?v=20261217"></script>
 </body>
 </html>
