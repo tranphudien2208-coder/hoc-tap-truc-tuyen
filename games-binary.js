@@ -163,6 +163,9 @@ function kiemTraTrungKhopFlip() {
   binState.combo = Math.min(8, binState.combo + 1);
   luuKyLucBinary(binState.score);
   capNhatChiSoBinary();
+  if (typeof ghiNhanTienDoTheGioi2D === "function") {
+    ghiNhanTienDoTheGioi2D("binary", 50, 1);
+  }
   if (typeof phatAmThanhGame === "function") phatAmThanhGame("win");
 
   const formulaEl = document.getElementById("binLiveFormula");
@@ -192,6 +195,9 @@ function kiemTraDapAnDecode() {
     binState.combo = Math.min(8, binState.combo + 1);
     luuKyLucBinary(binState.score);
     capNhatChiSoBinary();
+    if (typeof ghiNhanTienDoTheGioi2D === "function") {
+      ghiNhanTienDoTheGioi2D("binary", 60, 1);
+    }
     if (typeof phatAmThanhGame === "function") phatAmThanhGame("win");
     if (formulaEl) formulaEl.textContent = `✅ Chuẩn xác! ${binState.bits.join("")}₂ = ${binState.targetVal} (+${gain} điểm).`;
     setTimeout(sinhMucTieuBinaryMoi, 550);
@@ -258,6 +264,9 @@ function moCauHoiThuongBinary() {
         if (binState.timedPlaying) binState.timeLeft += 10;
         luuKyLucBinary(binState.score);
         capNhatChiSoBinary();
+        if (typeof ghiNhanTienDoTheGioi2D === "function") {
+          ghiNhanTienDoTheGioi2D("binary", 50, 1);
+        }
         if (formulaEl) formulaEl.textContent = "⚡ Trả lời đúng câu hỏi ôn bài! Thưởng +50 điểm và +10 giây!";
       } else if (formulaEl) {
         formulaEl.textContent = "❌ Chưa đúng câu hỏi thưởng. Tiếp tục lật bit nào!";

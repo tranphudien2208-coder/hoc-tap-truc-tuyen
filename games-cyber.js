@@ -189,6 +189,9 @@ function chonPhanQuyetCyber(choice) {
 
   if (isCorrect) {
     cyberState.score += 100;
+    if (typeof ghiNhanTienDoTheGioi2D === "function") {
+      ghiNhanTienDoTheGioi2D("cyber", 50, 1);
+    }
     if (typeof phatAmThanhGame === "function") phatAmThanhGame("win");
     if (feedback) {
       feedback.textContent = `✅ Phán quyết chuẩn xác (+100 điểm)! ${item.explanation}`;

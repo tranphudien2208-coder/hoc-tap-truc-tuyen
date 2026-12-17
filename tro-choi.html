@@ -48,9 +48,9 @@
   <section class="subpage-hero">
     <div class="container subpage-hero-inner">
       <div>
-        <span class="subpage-badge">Vừa Học Vừa Chơi</span>
+        <span class="subpage-badge">Học Viện Số Thầy Điền · 2D Adventure</span>
         <h1>Trò chơi Ôn bài</h1>
-        <p class="subtitle">Ôn tập kiến thức bài học qua thử thách, phản xạ nhanh &amp; kỹ năng số</p>
+        <p class="subtitle">Khám phá Học Viện Số 2D, làm nhiệm vụ ngày &amp; ôn tập bài học qua 4 khu vực thử thách</p>
       </div>
       <div class="btn-group">
         <a class="btn-secondary btn-sm button-link" href="cong-cu.html">🔧 Công cụ Tin học</a>
@@ -150,12 +150,94 @@
       </div>
     </section>
 
-    <div class="tools-tab-bar" role="tablist" aria-label="Chọn trò chơi">
-      <button type="button" id="tabBtnQuizArena" class="filter-chip is-active" role="tab" aria-selected="true" onclick="chuyenTabTroChoi('arena')">🏆 Triệu Phú &amp; ⚡ Tốc Độ</button>
-      <button type="button" id="tabBtnBinary" class="filter-chip" role="tab" aria-selected="false" onclick="chuyenTabTroChoi('binary')">💡 Giải Mã Nhị Phân</button>
-      <button type="button" id="tabBtnMeteor" class="filter-chip" role="tab" aria-selected="false" onclick="chuyenTabTroChoi('meteor')">🛸 Bắn Thiên Thạch Gõ Phím</button>
-      <button type="button" id="tabBtnCyber" class="filter-chip" role="tab" aria-selected="false" onclick="chuyenTabTroChoi('cyber')">🕵️ Thám Tử An Toàn Mạng</button>
+    <div id="gameViewSwitchBar" class="game-view-switch-bar" role="region" aria-label="Chọn chế độ hiển thị trò chơi">
+      <div class="btn-group">
+        <button type="button" id="btnSwitchWorld2D" class="btn btn-primary btn-sm" onclick="chuyenCheDoTrangTroChoi('world')">🗺️ Chế độ Thế giới 2D</button>
+        <button type="button" id="btnSwitchClassic" class="btn btn-secondary btn-sm" onclick="chuyenCheDoTrangTroChoi('classic')">📋 Chế độ Cổ điển</button>
+      </div>
+      <span class="game-view-hint">Thế giới mở 2D chạy ở 60 FPS sắc nét; có thể đổi sang Cổ điển bất kỳ lúc nào.</span>
     </div>
+
+    <!-- THẾ GIỚI MỞ 2D: HỌC VIỆN SỐ THẦY ĐIỀN -->
+    <section id="world2DSection" class="panel world-2d-panel" aria-label="Thế giới mở 2D Học Viện Số Thầy Điền">
+      <div class="world-hud-top">
+        <div class="typing-stats-row world-hud-stats">
+          <div class="stat-chip" id="worldXpStat">⚡ XP: 0</div>
+          <div class="stat-chip" id="worldStarsStat">⭐ Sao tri thức: 0</div>
+          <div class="stat-chip" id="worldRankStat">🎖️ Cấp bậc: Tân binh Số</div>
+          <div class="stat-chip" id="worldBestXpStat">🏆 Kỷ lục XP: 0</div>
+        </div>
+        <div class="btn-group world-hud-controls">
+          <select id="worldSkinSelect" aria-label="Chọn nhân vật 2D">
+            <option value="student">🧑 Học sinh</option>
+            <option value="robot">🤖 Robot AI</option>
+            <option value="astronaut">👨‍🚀 Phi hành gia</option>
+            <option value="detective">🕵️ Thám tử</option>
+          </select>
+          <button type="button" id="worldSoundBtn" class="btn btn-secondary btn-sm" aria-pressed="true">🔊 Âm thanh</button>
+          <button type="button" id="worldFullscreenBtn" class="btn btn-secondary btn-sm" title="Toàn màn hình">⛶ Toàn màn hình</button>
+        </div>
+      </div>
+
+      <div id="worldStageWrap" class="world-stage-wrap">
+        <canvas id="worldCanvas" aria-label="Bản đồ Học Viện Số Thầy Điền 2D"></canvas>
+
+        <div id="worldZoneBanner" class="world-zone-banner">🏫 Quảng trường Học Viện Số · Dùng WASD / Mũi tên / Click để di chuyển</div>
+
+        <div id="worldMinimapWrap" class="world-minimap-wrap" title="Bấm lên bản đồ nhỏ để dịch chuyển nhanh">
+          <canvas id="worldMinimapCanvas" width="150" height="100" aria-label="Bản đồ nhỏ dịch chuyển nhanh"></canvas>
+          <span class="world-minimap-label">Dịch chuyển nhanh</span>
+        </div>
+
+        <div id="worldNpcToast" class="world-npc-toast" hidden role="status">
+          <strong id="worldNpcTitle">Thầy Điền</strong>
+          <p id="worldNpcBody"></p>
+          <button type="button" id="worldNpcCloseBtn" class="btn btn-secondary btn-sm">Đã hiểu</button>
+        </div>
+
+        <div id="worldJoystickZone" class="world-joystick-zone" aria-label="Joystick điều khiển nhân vật">
+          <div class="world-joystick-base">
+            <div id="worldJoystickKnob" class="world-joystick-knob"></div>
+          </div>
+        </div>
+
+        <button type="button" id="worldInteractBtn" class="world-interact-btn" disabled>⚡ Tương tác</button>
+      </div>
+
+      <div class="world-bottom-bar">
+        <div class="world-quests-box" id="worldQuestsBar">
+          <div class="world-quests-head">
+            <strong>📜 Nhiệm vụ trong ngày</strong>
+            <span id="worldBadgeStatus" class="saas-pill is-amber">Huy hiệu: Chưa mở khóa</span>
+          </div>
+          <div id="worldQuestsList" class="world-quests-list"></div>
+        </div>
+
+        <div class="world-teleport-bar" aria-label="Lối tắt dịch chuyển tới 4 khu vực">
+          <button type="button" class="btn btn-secondary btn-sm" onclick="dichChuyenNhanh2D('plaza')">🏫 Quảng trường</button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="dichChuyenNhanh2D('arena', true)">🏆 Đấu Trường</button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="dichChuyenNhanh2D('binary', true)">💡 Nhị Phân</button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="dichChuyenNhanh2D('meteor', true)">🛸 Thiên Thạch</button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="dichChuyenNhanh2D('cyber', true)">🕵️ Thám Tử</button>
+        </div>
+      </div>
+    </section>
+
+    <div id="classicModeHost" class="classic-mode-host">
+      <div id="worldStationModalBar" class="world-station-modal-bar" hidden>
+        <div>
+          <span class="subpage-badge">Đang thử thách tại trạm</span>
+          <strong id="worldStationModalTitle" class="world-station-title">Khu vực thử thách</strong>
+        </div>
+        <button type="button" id="btnCloseWorldStation" class="btn btn-primary btn-sm" onclick="dongTramTroChoi2D()">✕ Quay lại Học Viện 2D</button>
+      </div>
+
+      <div id="classicTabsBar" class="tools-tab-bar" role="tablist" aria-label="Chọn trò chơi" hidden>
+        <button type="button" id="tabBtnQuizArena" class="filter-chip is-active" role="tab" aria-selected="true" onclick="chuyenTabTroChoi('arena')">🏆 Triệu Phú &amp; ⚡ Tốc Độ</button>
+        <button type="button" id="tabBtnBinary" class="filter-chip" role="tab" aria-selected="false" onclick="chuyenTabTroChoi('binary')">💡 Giải Mã Nhị Phân</button>
+        <button type="button" id="tabBtnMeteor" class="filter-chip" role="tab" aria-selected="false" onclick="chuyenTabTroChoi('meteor')">🛸 Bắn Thiên Thạch Gõ Phím</button>
+        <button type="button" id="tabBtnCyber" class="filter-chip" role="tab" aria-selected="false" onclick="chuyenTabTroChoi('cyber')">🕵️ Thám Tử An Toàn Mạng</button>
+      </div>
 
     <!-- TRÒ CHƠI 1: AI LÀ TRIỆU PHÚ & ĐẤU TRƯỜNG TỐC ĐỘ -->
     <section id="panelQuizArena" class="panel" role="tabpanel" aria-labelledby="tabBtnQuizArena">
@@ -378,6 +460,7 @@
         <button type="button" id="cyberNextBtn" class="btn btn-primary btn-sm" hidden>🔎 Hồ sơ tiếp theo</button>
       </div>
     </section>
+    </div>
   </main>
 
   <footer class="site-footer">
@@ -406,5 +489,6 @@
   <script defer src="games-binary.js?v=20261217"></script>
   <script defer src="games-meteor.js?v=20261217"></script>
   <script defer src="games-cyber.js?v=20261217"></script>
+  <script defer src="games-world.js?v=20261217"></script>
 </body>
 </html>

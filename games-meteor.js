@@ -288,6 +288,9 @@ function xuLyNhapBanThienThach(event) {
       meteorState.score += 50 + target.text.length * 10;
       meteorState.wave = 1 + Math.floor(meteorState.destroyed / 6);
       luuKyLucMeteor(meteorState.score);
+      if (typeof ghiNhanTienDoTheGioi2D === "function") {
+        ghiNhanTienDoTheGioi2D("meteor", 35, meteorState.destroyed % 3 === 0 ? 1 : 0);
+      }
       if (typeof phatAmThanhGame === "function") phatAmThanhGame("win");
 
       input.value = "";

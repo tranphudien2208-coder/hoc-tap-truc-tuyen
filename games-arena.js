@@ -283,6 +283,9 @@ function chonDapAnArena(dispIdx) {
         bonusMsg = " (+3 giây thưởng chuỗi!)";
       }
       phatAmThanhGame("win");
+      if (typeof ghiNhanTienDoTheGioi2D === "function") {
+        ghiNhanTienDoTheGioi2D("arena", 40, arenaState.streak % 3 === 0 ? 1 : 0);
+      }
       if (feedback) feedback.textContent = `⚡ Chính xác! +${gain} điểm (x${mult})${bonusMsg}.${explainSuffix}`;
     } else {
       arenaState.streak = 0;
@@ -311,6 +314,9 @@ function chonDapAnArena(dispIdx) {
     arenaState.score = MILLIONAIRE_PRIZES[arenaState.index] || (arenaState.index + 1) * 1000;
     luuKyLucArena("millionaire", arenaState.score);
     phatAmThanhGame("win");
+    if (typeof ghiNhanTienDoTheGioi2D === "function") {
+      ghiNhanTienDoTheGioi2D("arena", 50, 1);
+    }
     veThangDiemTrieuPhu();
     capNhatChiSoArena();
 
