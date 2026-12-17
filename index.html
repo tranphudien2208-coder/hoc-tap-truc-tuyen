@@ -42,7 +42,6 @@
         <button type="button" class="nav-menu-trigger" data-mega-trigger="study" aria-expanded="false" aria-controls="saasMegaMenu">Học tập <span class="nav-chevron">⌄</span></button>
         <button type="button" class="nav-menu-trigger" data-mega-trigger="tools" aria-expanded="false" aria-controls="saasMegaMenu">Công cụ Tin học <span class="nav-chevron">⌄</span></button>
         <button type="button" class="nav-menu-trigger" data-mega-trigger="resources" aria-expanded="false" aria-controls="saasMegaMenu">Tài nguyên <span class="nav-chevron">⌄</span></button>
-        <a class="nav-menu-link" href="admin.html">Giáo viên</a>
       </nav>
 
       <div class="nav-actions">
@@ -54,7 +53,7 @@
 
       <div id="saasMegaMenu" class="mega-menu-panel" hidden>
         <div class="mega-menu-grid">
-          <div>
+          <div class="mega-menu-col" data-mega-col="study">
             <p class="mega-col-title"><span class="mega-dot is-purple"></span> CHO HỌC SINH</p>
             <div class="mega-item-list">
               <a class="mega-link-card" href="#danhSachTheBaiHoc">
@@ -88,7 +87,7 @@
             </div>
           </div>
 
-          <div>
+          <div class="mega-menu-col" data-mega-col="tools">
             <p class="mega-col-title"><span class="mega-dot is-teal"></span> PHÒNG THỰC HÀNH</p>
             <div class="mega-item-list">
               <a class="mega-link-card" href="cong-cu.html?tab=converter">
@@ -122,7 +121,7 @@
             </div>
           </div>
 
-          <div>
+          <div class="mega-menu-col" data-mega-col="resources">
             <p class="mega-col-title"><span class="mega-dot is-purple"></span> TIỆN ÍCH &amp; TRỢ LÝ AI</p>
             <div class="mega-quick-box">
               <span class="mega-quick-label">TÁC VỤ NHANH</span>
@@ -238,8 +237,8 @@
                 <span id="heroWrongBadge" class="saas-pill is-purple">Ôn lại 0 câu sai</span>
               </button>
               <a id="heroRowTools" class="hero-widget-row" href="cong-cu.html">
-                <span class="hero-widget-row-title">Thực hành nhanh Tin học</span>
-                <span class="saas-pill is-sky">Mở công cụ Tin học</span>
+                <span class="hero-widget-row-title">Thực hành Tin học</span>
+                <span class="saas-pill is-sky">Mở công cụ</span>
               </a>
             </div>
           </div>
@@ -266,6 +265,10 @@
             <span class="hero-tile-icon is-pink">🏆</span>
             <span>Phiếu điểm</span>
           </button>
+          <a class="hero-feature-tile" href="tro-choi.html">
+            <span class="hero-tile-icon is-indigo">🎮</span>
+            <span>Trò chơi</span>
+          </a>
         </div>
       </div>
     </div>
@@ -341,7 +344,26 @@
         <a class="btn-secondary btn-sm button-link" href="tro-choi.html">🎮 Trò chơi ôn bài</a>
       </div>
       <div id="khungTienDoOnTap" class="study-checklist-panel" hidden></div>
-      <div id="danhSachTheBaiHoc" class="student-lesson-grid" aria-live="polite"></div>
+      <div id="danhSachTheBaiHoc" class="student-lesson-grid" aria-live="polite">
+        <div class="lesson-skeleton-card" aria-hidden="true">
+          <div class="skeleton-line is-short"></div>
+          <div class="skeleton-line is-title"></div>
+          <div class="skeleton-line is-meta"></div>
+          <div class="skeleton-line is-btn"></div>
+        </div>
+        <div class="lesson-skeleton-card" aria-hidden="true">
+          <div class="skeleton-line is-short"></div>
+          <div class="skeleton-line is-title"></div>
+          <div class="skeleton-line is-meta"></div>
+          <div class="skeleton-line is-btn"></div>
+        </div>
+        <div class="lesson-skeleton-card" aria-hidden="true">
+          <div class="skeleton-line is-short"></div>
+          <div class="skeleton-line is-title"></div>
+          <div class="skeleton-line is-meta"></div>
+          <div class="skeleton-line is-btn"></div>
+        </div>
+      </div>
     </section>
 
     <!-- Nội dung ôn tập -->

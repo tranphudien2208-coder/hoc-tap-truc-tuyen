@@ -103,6 +103,10 @@ function capNhatThanhStickyQuiz() {
   const timerVisible = Boolean(timer && !timer.hidden);
   const statsVisible = Boolean(stats && stats.style.display !== "none");
   bar.hidden = !(timerVisible || statsVisible);
+  const submitBtn = document.getElementById("quizStickySubmitBtn");
+  if (submitBtn) {
+    submitBtn.hidden = bar.hidden || cheDoLamBaiHienTai === "practice" || daNopBai;
+  }
 }
 
 function capNhatDongHoBaiLam() {
@@ -372,6 +376,10 @@ function capNhatTienDo(luuTienDo = true) {
   thanhTienDoBai.setAttribute("aria-valuemax", String(cauHoi.length));
   thanhTienDoBai.setAttribute("aria-valuenow", String(daLam));
   vungTienDoBai.style.width = `${cauHoi.length ? (daLam / cauHoi.length) * 100 : 0}%`;
+  const floatWrap = document.getElementById("quizMobileFloatActions");
+  const floatCount = document.getElementById("quizFloatCount");
+  if (floatCount) floatCount.textContent = `${daLam}/${cauHoi.length}`;
+  if (floatWrap) floatWrap.hidden = cauHoi.length === 0;
   capNhatThanhStickyQuiz();
   if (luuTienDo) luuTienDoBaiHoc(baiHoc, cauHoi);
 }
@@ -399,7 +407,13 @@ function capNhatKhoaCheDoLamBai(bai, cauHoi) {
   const selectCheDo = document.getElementById("cheDoLamBai");
   if (selectCheDo) {
     const practiceOpt = selectCheDo.querySelector('option[value="practice"]');
+    const examOpt = selectCheDo.querySelector('option[value="exam"]');
     if (practiceOpt) practiceOpt.disabled = khoaCheDo;
+    if (examOpt) {
+      examOpt.textContent = khoaCheDo
+        ? "🔒 Chế độ: Kiểm tra (đã khóa)"
+        : "Chế độ: Kiểm tra (tính điểm)";
+    }
     if (khoaCheDo) {
       selectCheDo.value = "exam";
       cheDoLamBaiHienTai = "exam";
@@ -416,6 +430,7 @@ function capNhatKhoaCheDoLamBai(bai, cauHoi) {
     btnFlashcard.hidden = khoaCheDo;
     btnFlashcard.disabled = khoaCheDo;
   }
+  capNhatThanhStickyQuiz();
 }
 
 function hienThiHopPinBaiKiemTra(thongBaoLoi = "") {
@@ -572,6 +587,11 @@ function hienThiBaiHoc() {
   }
 
   document.getElementById("noiDungBaiHoc").style.display = "block";
+  const stickyTitle = document.getElementById("quizStickyLessonTitle");
+  if (stickyTitle) {
+    stickyTitle.textContent = bai[1] || "Bài kiểm tra";
+    stickyTitle.hidden = false;
+  }
   document.getElementById("hienThiMonHocTag").textContent = bai[5] || "Chưa phân loại";
   if (document.getElementById("hienThiLopHocTag")) {
     document.getElementById("hienThiLopHocTag").textContent = bai[10] ? `Lớp ${bai[10]}` : "Chưa phân lớp";
@@ -635,12 +655,15 @@ function hienThiBaiHoc() {
   khuVuc.innerHTML = "";
 
   const navStrip = document.getElementById("thanhDieuHuongCauHoi");
+  const navHtml = cauTrucBaiLamHienTai.questionOrder.map((originalIndex, displayIndex) => (
+    `<button type="button" class="q-nav-pill" data-question-index="${originalIndex}" onclick="cuonDenCauHoi(${originalIndex})">${displayIndex + 1}</button>`
+  )).join("");
   if (navStrip) {
-    navStrip.innerHTML = cauTrucBaiLamHienTai.questionOrder.map((originalIndex, displayIndex) => (
-      `<button type="button" class="q-nav-pill" data-question-index="${originalIndex}" onclick="cuonDenCauHoi(${originalIndex})">${displayIndex + 1}</button>`
-    )).join("");
+    navStrip.innerHTML = navHtml;
     navStrip.hidden = cauTrucBaiLamHienTai.questionOrder.length <= 1;
   }
+  const floatPills = document.getElementById("quizFloatPills");
+  if (floatPills) floatPills.innerHTML = navHtml;
 
   cauTrucBaiLamHienTai.questionOrder.forEach((originalIndex, displayIndex) => {
     const item = cauHoi[originalIndex];
@@ -775,8 +798,16 @@ function hienThiBaiHoc() {
 }
 
 function cuonDenCauHoi(originalIndex) {
+  const pop = document.getElementById("quizFloatPopover");
+  if (pop) pop.hidden = true;
   const el = document.querySelector(`.question-item[data-question-index="${originalIndex}"]`);
   if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+}
+
+function chuyenDoiBangNhayCauHoiMobile(forceOpen) {
+  const pop = document.getElementById("quizFloatPopover");
+  if (!pop) return;
+  pop.hidden = typeof forceOpen === "boolean" ? !forceOpen : !pop.hidden;
 }
 
 function lamLaiBai() {
@@ -1614,6 +1645,7 @@ function doiCheDoLamBai() {
   if (nutNop) {
     nutNop.style.display = cheDoLamBaiHienTai === "practice" ? "none" : "inline-block";
   }
+  capNhatThanhStickyQuiz();
   document.querySelectorAll("#khuVucCauHoi .essay-rubric-preview").forEach((el) => {
     el.hidden = !(cheDoLamBaiHienTai === "practice" || daNopBai);
   });

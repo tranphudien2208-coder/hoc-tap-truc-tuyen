@@ -40,7 +40,6 @@
         <button type="button" class="nav-menu-trigger" data-mega-trigger="study" aria-expanded="false" aria-controls="saasMegaMenu">Học tập <span class="nav-chevron">⌄</span></button>
         <button type="button" class="nav-menu-trigger" data-mega-trigger="tools" aria-expanded="false" aria-controls="saasMegaMenu">Công cụ Tin học <span class="nav-chevron">⌄</span></button>
         <button type="button" class="nav-menu-trigger" data-mega-trigger="resources" aria-expanded="false" aria-controls="saasMegaMenu">Tài nguyên <span class="nav-chevron">⌄</span></button>
-        <a class="nav-menu-link" href="admin.html">Giáo viên</a>
       </nav>
       <div class="nav-actions">
         <button type="button" class="nav-icon-btn btn-theme-toggle" data-icon-only="true" onclick="chuyenDoiGiaoDien()" title="Chuyển chế độ sáng/tối" aria-label="Chuyển chế độ sáng/tối">🌙</button>
@@ -66,6 +65,7 @@
 
   <div class="quiz-sticky-bar" id="quizStickyBar" hidden>
     <div class="container quiz-sticky-inner">
+      <span id="quizStickyLessonTitle" class="quiz-sticky-lesson-title" hidden></span>
       <div id="quizTimer" class="quiz-timer" role="timer" aria-live="off" hidden>
         <span>Thời gian còn lại</span>
         <strong id="quizTimerValue">--:--</strong>
@@ -89,6 +89,7 @@
           </div>
         </div>
       </div>
+      <button type="button" id="quizStickySubmitBtn" class="btn-primary btn-sm quiz-sticky-submit-btn" onclick="nopBai()" hidden>📤 Nộp bài nhanh</button>
     </div>
   </div>
 
@@ -182,6 +183,19 @@
         </div>
         <div id="noiDungFlashcard"></div>
       </div>
+    </div>
+
+    <div id="quizFloatPopover" class="quiz-float-popover" hidden role="dialog" aria-label="Bảng câu hỏi nhanh">
+      <div class="quiz-float-popover-head">
+        <span>📋 Danh sách câu hỏi</span>
+        <button type="button" class="btn-secondary btn-sm" onclick="chuyenDoiBangNhayCauHoiMobile(false)">Đóng</button>
+      </div>
+      <div id="quizFloatPills" class="quiz-float-pills"></div>
+    </div>
+
+    <div id="quizMobileFloatActions" class="quiz-mobile-float" hidden>
+      <button type="button" id="quizFloatNavBtn" class="quiz-float-btn" onclick="chuyenDoiBangNhayCauHoiMobile()">📋 Câu hỏi (<span id="quizFloatCount">0/0</span>)</button>
+      <button type="button" id="quizFloatTopBtn" class="quiz-float-top" onclick="window.scrollTo({ top: 0, behavior: 'smooth' })" aria-label="Cuộn lên đầu trang" title="Lên đầu trang">↑</button>
     </div>
   </main>
 

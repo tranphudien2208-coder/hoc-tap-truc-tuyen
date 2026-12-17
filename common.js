@@ -1076,7 +1076,7 @@ function damBaoMegaMenuVaDrawerTrongNavbar(navbar) {
     mega.hidden = true;
     mega.innerHTML = `
       <div class="mega-menu-grid">
-        <div>
+        <div class="mega-menu-col" data-mega-col="study">
           <p class="mega-col-title"><span class="mega-dot is-purple"></span> CHO HỌC SINH</p>
           <div class="mega-item-list">
             <a class="mega-link-card" href="index.html#danhSachTheBaiHoc">
@@ -1097,7 +1097,7 @@ function damBaoMegaMenuVaDrawerTrongNavbar(navbar) {
             </a>
           </div>
         </div>
-        <div>
+        <div class="mega-menu-col" data-mega-col="tools">
           <p class="mega-col-title"><span class="mega-dot is-teal"></span> PHÒNG THỰC HÀNH</p>
           <div class="mega-item-list">
             <a class="mega-link-card" href="cong-cu.html?tab=converter">
@@ -1118,7 +1118,7 @@ function damBaoMegaMenuVaDrawerTrongNavbar(navbar) {
             </a>
           </div>
         </div>
-        <div>
+        <div class="mega-menu-col" data-mega-col="resources">
           <p class="mega-col-title"><span class="mega-dot is-purple"></span> TIỆN ÍCH &amp; TRỢ LÝ AI</p>
           <div class="mega-quick-box">
             <span class="mega-quick-label">TÁC VỤ NHANH</span>
@@ -1176,12 +1176,18 @@ function khoiTaoThanhDieuHuongSaaS() {
   const hamburger = document.getElementById("navHamburgerBtn");
   const drawer = document.getElementById("mobileNavDrawer");
   let closeTimer = null;
+  let lastHoverOpenAt = 0;
+  let lastHoverKey = "";
 
   const datTrangThaiMega = (open, activeBtn) => {
     if (!mega) return;
     mega.hidden = !open;
+    const activeKey = activeBtn ? (activeBtn.dataset.megaTrigger || "") : "";
     triggers.forEach((btn) => {
       btn.setAttribute("aria-expanded", String(open && (!activeBtn || btn === activeBtn)));
+    });
+    mega.querySelectorAll("[data-mega-col]").forEach((col) => {
+      col.classList.toggle("is-highlighted", Boolean(open && activeKey && col.dataset.megaCol === activeKey));
     });
   };
 
@@ -1190,7 +1196,13 @@ function khoiTaoThanhDieuHuongSaaS() {
       btn.addEventListener("click", (e) => {
         e.preventDefault();
         e.stopPropagation();
+        const key = btn.dataset.megaTrigger || "";
         const isCurrentlyOpen = !mega.hidden && btn.getAttribute("aria-expanded") === "true";
+        // Tránh cú click ngay sau hover vô tình đóng sập menu
+        if (isCurrentlyOpen && key === lastHoverKey && (Date.now() - lastHoverOpenAt) < 480) {
+          lastHoverOpenAt = 0;
+          return;
+        }
         datTrangThaiMega(!isCurrentlyOpen, btn);
       });
 
@@ -1200,6 +1212,8 @@ function khoiTaoThanhDieuHuongSaaS() {
           clearTimeout(closeTimer);
           closeTimer = null;
         }
+        lastHoverOpenAt = Date.now();
+        lastHoverKey = btn.dataset.megaTrigger || "";
         datTrangThaiMega(true, btn);
       });
     });

@@ -243,6 +243,7 @@ function moKhoGiaoVienSauDangNhap() {
 
   document.getElementById("teacherLoginForm").hidden = true;
   document.getElementById("taiKhoanGiaoVienDangNhap").hidden = false;
+  document.getElementById("hoSoGiaoVien")?.classList.add("is-signed-in");
   document.getElementById("tenTaiKhoanDangNhap").textContent = tenGiaoVienHienTai;
   document.getElementById("tenDangNhapDangNhap").textContent = `Tên đăng nhập: ${taiKhoanDangNhap.username}`;
   document.getElementById("vaiTroTaiKhoanDangNhap").textContent = taiKhoanDangNhap.role === "admin"
@@ -366,6 +367,7 @@ function dangXuatGiaoVien() {
   document.getElementById("dieuHuongGiaoVien").hidden = true;
   document.getElementById("taiKhoanGiaoVienDangNhap").hidden = true;
   document.getElementById("teacherLoginForm").hidden = false;
+  document.getElementById("hoSoGiaoVien")?.classList.remove("is-signed-in");
   document.getElementById("linkQuanLyTaiKhoan").hidden = true;
   document.getElementById("quanLyTaiKhoan").hidden = true;
   document.getElementById("linkKetQuaHocTap").hidden = true;

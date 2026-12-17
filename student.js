@@ -305,6 +305,9 @@ function renderDanhSachTheBaiHoc(baiPhuHop, activeIndex) {
   const grid = document.getElementById("danhSachTheBaiHoc");
   if (!grid) return;
 
+  grid.classList.toggle("is-single", baiPhuHop.length === 1);
+  grid.classList.toggle("is-two", baiPhuHop.length === 2);
+
   if (baiPhuHop.length === 0) {
     grid.innerHTML = `<div class="student-empty-state">🔍 Không có bài học nào khớp với điều kiện tìm kiếm. Hãy thử xóa bộ lọc hoặc đổi từ khóa khác.</div>`;
     return;
