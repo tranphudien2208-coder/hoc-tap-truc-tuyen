@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Trò chơi Ôn bài Tin học — Thầy Điền Tin Học</title>
+  <meta name="description" content="Trò chơi ôn bài Tin học tương tác: Ai Là Triệu Phú, Đấu Trường Tốc Độ, Giải Mã Nhị Phân (Binary Flip), Bắn Thiên Thạch Gõ Phím Telex/VNI và Thám Tử An Toàn Mạng.">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="vi_VN">
+  <meta property="og:site_name" content="Thầy Điền Tin Học">
+  <meta property="og:url" content="https://thaydientinhoc.id.vn/tro-choi.html">
+  <meta property="og:title" content="Trò chơi Ôn bài Tin học — Thầy Điền Tin Học">
+  <meta property="og:description" content="Vừa học vừa chơi cùng mọi bài học trên lớp: Ai Là Triệu Phú, Đấu Trường Tốc Độ, Binary Flip, Bắn Thiên Thạch Telex/VNI và Thám Tử An Toàn Mạng.">
+  <meta property="og:image" content="https://thaydientinhoc.id.vn/og-preview.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Trò chơi Ôn bài Tin học — Thầy Điền Tin Học">
+  <meta name="twitter:image" content="https://thaydientinhoc.id.vn/og-preview.png">
+  <link rel="canonical" href="https://thaydientinhoc.id.vn/tro-choi.html">
+  <link rel="icon" type="image/png" href="logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=20261217">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.21/dist/katex.min.css">
+</head>
+<body class="student-page" data-page="games" onload="taiDanhSachBaiHoc()">
+  <a class="skip-link" href="#main-content">Bỏ qua đến nội dung chính</a>
+  <header class="hero-header">
+    <div class="container hero-inner">
+      <div class="header-brand">
+        <a href="index.html" class="site-logo-link" aria-label="Trang chủ Thầy Điền - Tin học">
+          <img src="logo.png" alt="Logo Thầy Điền - Tin học" class="site-logo">
+        </a>
+        <div>
+          <span class="badge">Vừa Học Vừa Chơi</span>
+          <h1>Trò chơi Ôn bài</h1>
+          <p class="subtitle">Ôn tập kiến thức bài học qua thử thách, phản xạ nhanh &amp; kỹ năng số</p>
+        </div>
+      </div>
+      <div class="header-right-group">
+        <a class="btn-outline button-link" href="cong-cu.html">🔧 Công cụ</a>
+        <button type="button" class="btn-outline btn-theme-toggle" onclick="chuyenDoiGiaoDien()" title="Chuyển chế độ sáng/tối">🌙 Tối</button>
+        <a class="btn-admin-link button-link" href="index.html">Trang ôn tập</a>
+        <a class="btn-admin-link button-link" href="lam-bai.html">Trang làm bài</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content" id="main-content">
+    <!-- BỘ NGUỒN CÂU HỎI ÔN BÀI & THÊM CÂU HỎI NHANH -->
+    <section class="panel game-source-card" aria-label="Chọn bài học và thêm câu hỏi ôn tập">
+      <div class="section-head-row">
+        <div>
+          <h2>📚 Nguồn câu hỏi ôn bài</h2>
+          <p class="subtitle">Dùng ngay bài học thầy đã đăng hoặc tự thêm câu hỏi nhanh để chơi Triệu Phú, Tốc Độ &amp; Bắn Thiên Thạch.</p>
+        </div>
+        <div class="btn-group">
+          <button type="button" id="btnToggleQuickQ" class="btn btn-primary btn-sm">➕ Thêm câu hỏi nhanh</button>
+          <button type="button" id="btnRefreshGameLessons" class="btn btn-secondary btn-sm">🔄 Tải lại bài học</button>
+        </div>
+      </div>
+
+      <div class="game-source-controls">
+        <div class="input-group">
+          <label for="gameSourceSelect">Chọn bài học / bộ câu hỏi để ôn</label>
+          <select id="gameSourceSelect">
+            <option value="sample">⭐ Bộ câu hỏi Tin học tổng hợp (sẵn có)</option>
+            <option value="custom">📝 Bộ câu hỏi nhanh của tôi (0 câu)</option>
+            <option value="mix">🔀 Kết hợp tất cả câu hỏi sẵn có + câu hỏi nhanh</option>
+            <optgroup id="gameLessonOptGroup" label="Bài học thầy đã đăng (chế độ ôn tập)"></optgroup>
+          </select>
+        </div>
+        <div id="gamePoolStatus" class="tool-notice">Đang đồng bộ danh sách bài học đã đăng...</div>
+      </div>
+
+      <div id="quickQDrawer" class="quick-q-drawer" hidden>
+        <div class="quick-q-grid">
+          <div class="quick-q-form-card">
+            <h3>✏️ Tạo nhanh 1 câu hỏi trắc nghiệm</h3>
+            <div class="input-group">
+              <label for="qqQuestion">Nội dung câu hỏi</label>
+              <input type="text" id="qqQuestion" placeholder="VD: Đơn vị nhỏ nhất đo lượng thông tin là gì?">
+            </div>
+            <div class="quick-q-opts-grid">
+              <div class="input-group">
+                <label for="qqOptA">Đáp án A</label>
+                <input type="text" id="qqOptA" placeholder="Bit">
+              </div>
+              <div class="input-group">
+                <label for="qqOptB">Đáp án B</label>
+                <input type="text" id="qqOptB" placeholder="Byte">
+              </div>
+              <div class="input-group">
+                <label for="qqOptC">Đáp án C</label>
+                <input type="text" id="qqOptC" placeholder="Kilobyte">
+              </div>
+              <div class="input-group">
+                <label for="qqOptD">Đáp án D</label>
+                <input type="text" id="qqOptD" placeholder="Megabyte">
+              </div>
+            </div>
+            <div class="quick-q-meta-row">
+              <div class="input-group">
+                <label for="qqCorrect">Đáp án đúng</label>
+                <select id="qqCorrect">
+                  <option value="0">Đáp án A</option>
+                  <option value="1">Đáp án B</option>
+                  <option value="2">Đáp án C</option>
+                  <option value="3">Đáp án D</option>
+                </select>
+              </div>
+              <div class="input-group">
+                <label for="qqExplain">Giải thích ngắn (tùy chọn)</label>
+                <input type="text" id="qqExplain" placeholder="1 Byte = 8 Bit, Bit là đơn vị nhỏ nhất.">
+              </div>
+            </div>
+            <div class="btn-group">
+              <button type="button" id="btnAddQuickQ" class="btn btn-primary btn-sm">✅ Lưu câu hỏi nhanh</button>
+            </div>
+          </div>
+
+          <div class="quick-q-bulk-card">
+            <h3>📋 Hoặc dán nhanh nhiều câu (mỗi dòng 1 câu)</h3>
+            <p class="pixel-hint">Định dạng: <code>Câu hỏi | A | B | C | D | Đáp án đúng (A/B/C/D)</code></p>
+            <textarea id="qqBulkText" class="code-editor" rows="5" placeholder="Phím nào xóa ký tự bên trái con trỏ? | Delete | Backspace | Enter | Shift | B&#10;1 Byte bằng bao nhiêu Bit? | 4 | 8 | 16 | 1024 | B"></textarea>
+            <div class="btn-group" style="margin-top:8px;">
+              <button type="button" id="btnImportBulkQ" class="btn btn-secondary btn-sm">📥 Nhập hàng loạt</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="quick-q-list-head">
+          <strong id="qqListCount">Danh sách câu hỏi nhanh đã lưu (0 câu)</strong>
+          <button type="button" id="btnClearQuickQ" class="btn btn-secondary btn-sm">🗑️ Xóa hết câu hỏi nhanh</button>
+        </div>
+        <div id="qqListWrap" class="quick-q-list-wrap"></div>
+      </div>
+    </section>
+
+    <div class="tools-tab-bar" role="tablist" aria-label="Chọn trò chơi">
+      <button type="button" id="tabBtnQuizArena" class="filter-chip is-active" role="tab" aria-selected="true" onclick="chuyenTabTroChoi('arena')">🏆 Triệu Phú &amp; ⚡ Tốc Độ</button>
+      <button type="button" id="tabBtnBinary" class="filter-chip" role="tab" aria-selected="false" onclick="chuyenTabTroChoi('binary')">💡 Giải Mã Nhị Phân</button>
+      <button type="button" id="tabBtnMeteor" class="filter-chip" role="tab" aria-selected="false" onclick="chuyenTabTroChoi('meteor')">🛸 Bắn Thiên Thạch Gõ Phím</button>
+      <button type="button" id="tabBtnCyber" class="filter-chip" role="tab" aria-selected="false" onclick="chuyenTabTroChoi('cyber')">🕵️ Thám Tử An Toàn Mạng</button>
+    </div>
+
+    <!-- TRÒ CHƠI 1: AI LÀ TRIỆU PHÚ & ĐẤU TRƯỜNG TỐC ĐỘ -->
+    <section id="panelQuizArena" class="panel" role="tabpanel" aria-labelledby="tabBtnQuizArena">
+      <div class="section-head-row">
+        <div>
+          <h2>🏆 Ai Là Triệu Phú &amp; ⚡ Đấu Trường Tốc Độ</h2>
+          <p class="subtitle">Ôn trực tiếp câu hỏi từ bài học đã chọn với 3 quyền trợ giúp hoặc đua điểm trong 60 giây.</p>
+        </div>
+        <div class="btn-group">
+          <button type="button" id="arenaModeMillionaireBtn" class="btn btn-primary btn-sm">🏆 Ai Là Triệu Phú</button>
+          <button type="button" id="arenaModeSpeedBtn" class="btn btn-secondary btn-sm">⚡ Đấu Trường 60s</button>
+          <button type="button" id="arenaSoundBtn" class="btn btn-secondary btn-sm" aria-pressed="true">🔊 Âm thanh: Bật</button>
+          <button type="button" id="arenaStartBtn" class="btn btn-primary btn-sm">🎮 Bắt đầu ván mới</button>
+        </div>
+      </div>
+
+      <div class="typing-stats-row">
+        <div class="stat-chip" id="arenaScoreStat">Điểm: 0</div>
+        <div class="stat-chip" id="arenaStreakStat">Chuỗi đúng: 0</div>
+        <div class="stat-chip" id="arenaTimerStat">Câu: 0 / 0</div>
+        <div class="stat-chip" id="arenaBestStat">Kỷ lục: 0</div>
+      </div>
+
+      <div class="arena-layout">
+        <div class="arena-stage-main">
+          <div id="arenaQuestionBox" class="arena-question-card">
+            <div id="arenaQuestionMeta" class="arena-q-meta">Sẵn sàng chinh phục thử thách</div>
+            <div id="arenaQuestionText" class="arena-q-text">Hãy chọn bài học hoặc bộ câu hỏi ở trên, rồi bấm <strong>Bắt đầu ván mới</strong>!</div>
+          </div>
+
+          <div id="arenaLifelinesRow" class="btn-group algo-action-bar">
+            <button type="button" id="lifeBtn5050" class="btn btn-secondary btn-sm">✂️ 50:50</button>
+            <button type="button" id="lifeBtnAudience" class="btn btn-secondary btn-sm">👥 Hỏi khán giả</button>
+            <button type="button" id="lifeBtnSwap" class="btn btn-secondary btn-sm">⏭️ Đổi câu hỏi</button>
+          </div>
+
+          <div id="arenaAudienceChart" class="arena-audience-chart" hidden></div>
+
+          <div id="arenaOptionsGrid" class="arena-options-grid"></div>
+
+          <div id="arenaFeedbackBanner" class="tool-notice">Mẹo: Ở chế độ Đấu Trường Tốc Độ, trả lời đúng liên tiếp 3 câu được thưởng thêm +3 giây!</div>
+
+          <div class="btn-group">
+            <button type="button" id="arenaNextBtn" class="btn btn-primary btn-sm" hidden>➡️ Câu tiếp theo</button>
+          </div>
+        </div>
+
+        <aside id="arenaLadderWrap" class="arena-ladder-card" aria-label="Bảng mốc thưởng">
+          <h3>🎖️ Mốc điểm thưởng</h3>
+          <ol id="arenaLadderList" class="arena-ladder-list"></ol>
+        </aside>
+      </div>
+    </section>
+
+    <!-- TRÒ CHƠI 2: GIẢI MÃ NHỊ PHÂN (BINARY FLIP) -->
+    <section id="panelBinary" class="panel" role="tabpanel" aria-labelledby="tabBtnBinary" hidden>
+      <div class="section-head-row">
+        <div>
+          <h2>💡 Giải Mã Nhị Phân (Binary Flip)</h2>
+          <p class="subtitle">Bật/tắt các công tắc bit (128, 64, ..., 1) để tạo đúng số thập phân mục tiêu hoặc giải mã ngược cực nhanh!</p>
+        </div>
+        <div class="btn-group">
+          <button type="button" id="binModeFlipBtn" class="btn btn-primary btn-sm">🎯 Lật Bit (Thập → Nhị)</button>
+          <button type="button" id="binModeDecodeBtn" class="btn btn-secondary btn-sm">🔢 Giải Mã (Nhị → Thập)</button>
+          <select id="binLevelSelect" aria-label="Chọn độ rộng bit">
+            <option value="4">Mức 1: 4 bit (0–15)</option>
+            <option value="6" selected>Mức 2: 6 bit (0–63)</option>
+            <option value="8">Mức 3: 8 bit (0–255)</option>
+          </select>
+          <button type="button" id="binBtnStart" class="btn btn-primary btn-sm">▶️ Chơi tính giờ (60s)</button>
+          <button type="button" id="binBtnQuizBonus" class="btn btn-secondary btn-sm">⚡ Câu hỏi thưởng +10s</button>
+        </div>
+      </div>
+
+      <div class="typing-stats-row">
+        <div class="stat-chip" id="binScoreStat">Điểm: 0</div>
+        <div class="stat-chip" id="binComboStat">Combo: x1</div>
+        <div class="stat-chip" id="binTimerStat">Thời gian: 60s</div>
+        <div class="stat-chip" id="binBestStat">Kỷ lục: 0</div>
+      </div>
+
+      <div class="binary-target-card">
+        <span id="binTargetLabel" class="binary-target-label">Mục tiêu cần ghép bằng các bit:</span>
+        <strong id="binTargetNumber" class="binary-target-value">42</strong>
+      </div>
+
+      <div id="binTilesRow" class="binary-tiles-row" role="group" aria-label="Các công tắc bit"></div>
+
+      <div id="binDecodeBar" class="binary-decode-bar" hidden>
+        <input type="number" id="binDecodeInput" min="0" max="255" placeholder="Nhập giá trị thập phân tương ứng (VD: 42)">
+        <button type="button" id="binDecodeSubmitBtn" class="btn btn-primary btn-sm">✅ Kiểm tra</button>
+      </div>
+
+      <div id="binLiveFormula" class="tool-notice">Tổng hiện tại: 0</div>
+
+      <div id="binQuizBonusCard" class="binary-bonus-card" hidden>
+        <h3 id="binBonusPrompt"></h3>
+        <div id="binBonusOpts" class="arena-options-grid"></div>
+      </div>
+    </section>
+
+    <!-- TRÒ CHƠI 3: BẮN THIÊN THẠCH GÕ PHÍM (TELEX / VNI) -->
+    <section id="panelMeteor" class="panel" role="tabpanel" aria-labelledby="tabBtnMeteor" hidden>
+      <div class="section-head-row">
+        <div>
+          <h2>🛸 Bắn Thiên Thạch Gõ Phím (Telex / VNI)</h2>
+          <p class="subtitle">Gõ chính xác từ khóa Tin học rơi xuống để phóng tia laser tiêu diệt thiên thạch trước khi chạm lá chắn!</p>
+        </div>
+        <div class="btn-group">
+          <select id="meteorTopicSelect" aria-label="Chủ đề từ khóa">
+            <option value="primary">Tiểu học (Không dấu / Cơ bản)</option>
+            <option value="vietnamese" selected>Tiếng Việt có dấu (Tin học THCS/THPT)</option>
+            <option value="review">Từ khóa từ bài học / câu hỏi ôn tập</option>
+          </select>
+          <select id="meteorImeSelect" aria-label="Bộ gõ tiếng Việt">
+            <option value="telex" selected>Bộ gõ: Telex</option>
+            <option value="vni">Bộ gõ: VNI</option>
+            <option value="off">Tắt bộ gõ tích hợp</option>
+          </select>
+          <select id="meteorDiffSelect" aria-label="Tốc độ rơi">
+            <option value="easy">Dễ (Rơi chậm)</option>
+            <option value="normal" selected>Vừa</option>
+            <option value="fast">Nhanh (Thử thách)</option>
+          </select>
+          <button type="button" id="meteorBtnStart" class="btn btn-primary btn-sm">🚀 Bắt đầu bắn</button>
+          <button type="button" id="meteorBtnPause" class="btn btn-secondary btn-sm">⏸️ Tạm dừng</button>
+        </div>
+      </div>
+
+      <div class="typing-stats-row">
+        <div class="stat-chip" id="meteorScoreStat">Điểm: 0</div>
+        <div class="stat-chip" id="meteorWaveStat">Đợt: 1</div>
+        <div class="stat-chip" id="meteorLivesStat">Lá chắn: ❤️❤️❤️❤️❤️</div>
+        <div class="stat-chip" id="meteorDestroyedStat">Đã tiêu diệt: 0</div>
+        <div class="stat-chip" id="meteorBestStat">Kỷ lục: 0</div>
+      </div>
+
+      <div id="meteorStage" class="meteor-stage" aria-live="off">
+        <div class="meteor-placeholder" id="meteorPlaceholder">
+          Bấm <strong>🚀 Bắt đầu bắn</strong> rồi gõ từ khóa vào ô bên dưới để bắn hạ thiên thạch!
+        </div>
+        <div class="meteor-shield-line" aria-hidden="true">🛡️ LÁ CHẮN BẢO VỆ TRÁI ĐẤT 🛡️</div>
+      </div>
+
+      <div class="meteor-input-bar">
+        <input type="text" id="meteorInput" placeholder="Gõ từ khóa đang rơi (hỗ trợ Telex/VNI ngay tại đây)..." autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false">
+        <button type="button" id="meteorClearBtn" class="btn btn-secondary btn-sm">🧹 Xóa ô gõ</button>
+      </div>
+
+      <div id="meteorGuideBanner" class="tool-notice">Mẹo Telex: aa→â, aw→ă, ee→ê, oo→ô, ow→ơ, uw→ư, dd→đ | s=sắc, f=huyền, r=hỏi, x=ngã, j=nặng.</div>
+    </section>
+
+    <!-- TRÒ CHƠI 4: THÁM TỬ AN TOÀN MẠNG -->
+    <section id="panelCyber" class="panel" role="tabpanel" aria-labelledby="tabBtnCyber" hidden>
+      <div class="section-head-row">
+        <div>
+          <h2>🕵️ Thám Tử An Toàn Mạng</h2>
+          <p class="subtitle">Quan sát tin nhắn, đường link, yêu cầu quyền ứng dụng và chọn hành động an toàn để bảo vệ tài khoản.</p>
+        </div>
+        <div class="btn-group">
+          <button type="button" id="cyberBtnToggleAdd" class="btn btn-secondary btn-sm">➕ Thêm tình huống</button>
+          <button type="button" id="cyberBtnRestart" class="btn btn-primary btn-sm">🔄 Chơi lại từ đầu</button>
+        </div>
+      </div>
+
+      <div class="typing-stats-row">
+        <div class="stat-chip" id="cyberRankBadge">Cấp bậc: Tân binh</div>
+        <div class="stat-chip" id="cyberScoreStat">Điểm: 0</div>
+        <div class="stat-chip" id="cyberProgressStat">Hồ sơ: 1 / 10</div>
+      </div>
+
+      <div id="cyberAddBox" class="quick-q-drawer" hidden>
+        <h3>✏️ Thêm tình huống An toàn mạng mới</h3>
+        <div class="quick-q-opts-grid">
+          <div class="input-group">
+            <label for="cyberCustomTitle">Tên tình huống</label>
+            <input type="text" id="cyberCustomTitle" placeholder="VD: Tin nhắn báo trúng thưởng xe máy">
+          </div>
+          <div class="input-group">
+            <label for="cyberCustomChannel">Kênh / Người gửi</label>
+            <input type="text" id="cyberCustomChannel" placeholder="VD: Tin nhắn SMS từ +84999xxx">
+          </div>
+        </div>
+        <div class="input-group">
+          <label for="cyberCustomEvidence">Nội dung / Đường link nghi vấn</label>
+          <textarea id="cyberCustomEvidence" rows="2" placeholder="VD: Chúc mừng bạn trúng quà 10 triệu, bấm http://qua-tang-free.xyz nhập mật khẩu..."></textarea>
+        </div>
+        <div class="quick-q-meta-row">
+          <div class="input-group">
+            <label for="cyberCustomVerdict">Kết luận đúng</label>
+            <select id="cyberCustomVerdict">
+              <option value="danger">🚨 Nguy hiểm / Lừa đảo</option>
+              <option value="safe">✅ An toàn / Hợp lệ</option>
+            </select>
+          </div>
+          <div class="input-group">
+            <label for="cyberCustomExplain">Giải thích bài học</label>
+            <input type="text" id="cyberCustomExplain" placeholder="Không bấm link lạ hay cung cấp mật khẩu, mã OTP.">
+          </div>
+        </div>
+        <div class="btn-group">
+          <button type="button" id="cyberBtnSaveCustom" class="btn btn-primary btn-sm">💾 Lưu tình huống</button>
+        </div>
+      </div>
+
+      <div id="cyberCaseCard" class="cyber-case-card">
+        <div class="cyber-case-head">
+          <span id="cyberCaseCategory" class="badge">HỒ SƠ #1</span>
+          <h3 id="cyberCaseTitle"></h3>
+        </div>
+        <div id="cyberEvidenceBox" class="cyber-evidence-box"></div>
+        <div class="cyber-verdict-row">
+          <button type="button" id="cyberBtnDanger" class="btn cyber-btn-danger">🚨 Nguy hiểm / Lừa đảo</button>
+          <button type="button" id="cyberBtnSafe" class="btn cyber-btn-safe">✅ An toàn / Đáng tin</button>
+        </div>
+      </div>
+
+      <div id="cyberFeedbackBox" class="tool-notice">Đọc kỹ tên người gửi, tên miền đường link và nội dung trước khi phán quyết nhé Thám tử!</div>
+      <div class="btn-group" style="margin-top:10px;">
+        <button type="button" id="cyberNextBtn" class="btn btn-primary btn-sm" hidden>🔎 Hồ sơ tiếp theo</button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container site-footer-inner">
+      <div class="site-footer-brand">
+        <strong>Thầy Điền Tin Học</strong>
+        <span>Website học tập, ôn tập &amp; kiểm tra trực tuyến — thaydientinhoc.id.vn</span>
+      </div>
+      <nav class="site-footer-links" aria-label="Liên kết chân trang">
+        <a href="index.html">Trang ôn tập</a>
+        <a href="lam-bai.html">Trang làm bài</a>
+        <a href="tro-choi.html">Trò chơi ôn bài</a>
+        <a href="cong-cu.html">Công cụ thực hành</a>
+        <a href="admin.html">Trang giáo viên</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script defer src="https://cdn.jsdelivr.net/npm/dompurify@3.2.4/dist/purify.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.21/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.21/dist/contrib/auto-render.min.js"></script>
+  <script defer src="common.js?v=20261217"></script>
+  <script defer src="tools-typing.js?v=20261217"></script>
+  <script defer src="games-core.js?v=20261217"></script>
+  <script defer src="games-arena.js?v=20261217"></script>
+  <script defer src="games-binary.js?v=20261217"></script>
+  <script defer src="games-meteor.js?v=20261217"></script>
+  <script defer src="games-cyber.js?v=20261217"></script>
+</body>
+</html>
