@@ -20,7 +20,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=20261216">
+  <link rel="stylesheet" href="style.css?v=20261217">
 </head>
 <body class="student-page" data-page="tools">
   <a class="skip-link" href="#main-content">Bỏ qua đến nội dung chính</a>
@@ -52,6 +52,10 @@
       <button type="button" id="tabBtnMouse" class="filter-chip" role="tab" aria-selected="false" onclick="chuyenTabCongCu('mouse')">🖱️ Luyện chuột</button>
       <button type="button" id="tabBtnExplorer" class="filter-chip" role="tab" aria-selected="false" onclick="chuyenTabCongCu('explorer')">📁 Cây thư mục</button>
       <button type="button" id="tabBtnMaze" class="filter-chip" role="tab" aria-selected="false" onclick="chuyenTabCongCu('maze')">🤖 Mê cung khối lệnh</button>
+      <button type="button" id="tabBtnAlgo" class="filter-chip" role="tab" aria-selected="false" onclick="chuyenTabCongCu('algo')">📊 Thuật toán (Lớp 7)</button>
+      <button type="button" id="tabBtnSql" class="filter-chip" role="tab" aria-selected="false" onclick="chuyenTabCongCu('sql')">🗄️ SQL trực tuyến (Lớp 11)</button>
+      <button type="button" id="tabBtnPixel" class="filter-chip" role="tab" aria-selected="false" onclick="chuyenTabCongCu('pixel')">🎨 Pixel &amp; RGB (Lớp 10)</button>
+      <button type="button" id="tabBtnSheet" class="filter-chip" role="tab" aria-selected="false" onclick="chuyenTabCongCu('sheet')">📑 Bảng tính (Lớp 7–9)</button>
     </div>
 
     <!-- PHẦN 1: CHUYỂN ĐỔI HỆ ĐẾM & ĐƠN VỊ LƯU TRỮ -->
@@ -404,6 +408,221 @@
         </div>
       </div>
     </section>
+
+    <section id="panelAlgo" class="panel" role="tabpanel" aria-labelledby="tabBtnAlgo" hidden>
+      <div class="section-head-row">
+        <div>
+          <h2>📊 Trình diễn Thuật toán Tìm kiếm &amp; Sắp xếp</h2>
+          <p class="subtitle">Quan sát trực quan từng bước so sánh, hoán đổi và thu hẹp khoảng tìm kiếm (Tin học 7).</p>
+        </div>
+        <div class="btn-group">
+          <select id="algoSelect" aria-label="Chọn thuật toán">
+            <option value="linear">Tìm kiếm tuần tự (Linear Search)</option>
+            <option value="binary">Tìm kiếm nhị phân (Binary Search)</option>
+            <option value="selection">Sắp xếp chọn (Selection Sort)</option>
+            <option value="bubble" selected>Sắp xếp nổi bọt (Bubble Sort)</option>
+            <option value="insertion">Sắp xếp chèn (Insertion Sort)</option>
+          </select>
+          <select id="algoSpeedSelect" aria-label="Tốc độ mô phỏng">
+            <option value="950">Tốc độ: Chậm</option>
+            <option value="550" selected>Tốc độ: Vừa</option>
+            <option value="220">Tốc độ: Nhanh</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="algo-controls-grid">
+        <div class="input-group">
+          <label for="algoArrayInput">Dãy số nguyên (tối đa 12 số, cách nhau bằng dấu phẩy)</label>
+          <input type="text" id="algoArrayInput" value="24, 9, 41, 15, 33, 7, 52, 18" autocomplete="off">
+        </div>
+        <div class="input-group" id="algoTargetWrap" hidden>
+          <label for="algoTargetInput">Giá trị cần tìm</label>
+          <input type="number" id="algoTargetInput" value="33" step="1">
+        </div>
+      </div>
+
+      <div class="btn-group algo-action-bar">
+        <button type="button" id="algoBtnPlay" class="btn btn-primary btn-sm">▶️ Chạy tự động</button>
+        <button type="button" id="algoBtnStep" class="btn btn-secondary btn-sm">⏭️ Từng bước</button>
+        <button type="button" id="algoBtnRandom" class="btn btn-secondary btn-sm">🎲 Mảng ngẫu nhiên</button>
+        <button type="button" id="algoBtnReset" class="btn btn-secondary btn-sm">↺ Làm lại</button>
+      </div>
+
+      <div class="typing-stats-row">
+        <div class="stat-chip" id="algoStepStat">Bước: 0 / 0</div>
+        <div class="stat-chip" id="algoCompareStat">So sánh: 0</div>
+        <div class="stat-chip" id="algoSwapStat">Hoán đổi / Gán: 0</div>
+      </div>
+
+      <div id="algoBarsStage" class="algo-bars-stage" aria-live="polite"></div>
+
+      <div class="algo-legend">
+        <span class="algo-legend-item"><i class="algo-dot is-comparing"></i> Đang xét / so sánh</span>
+        <span class="algo-legend-item"><i class="algo-dot is-swapping"></i> Hoán đổi / dịch chuyển</span>
+        <span class="algo-legend-item"><i class="algo-dot is-sorted"></i> Đã đúng vị trí / Tìm thấy</span>
+        <span class="algo-legend-item"><i class="algo-dot is-dimmed"></i> Đã loại (Nhị phân)</span>
+      </div>
+
+      <div id="algoExplainText" class="tool-notice">Chọn thuật toán rồi bấm <strong>Chạy tự động</strong> hoặc <strong>Từng bước</strong> để xem mô phỏng.</div>
+    </section>
+
+    <section id="panelSql" class="panel" role="tabpanel" aria-labelledby="tabBtnSql" hidden>
+      <div class="section-head-row">
+        <div>
+          <h2>🗄️ Phòng thí nghiệm SQL trực tuyến (SQLite)</h2>
+          <p class="subtitle">Thực hành truy vấn SELECT, WHERE, JOIN, GROUP BY trên CSDL quan hệ thực sự (Tin học 11).</p>
+        </div>
+        <div class="btn-group">
+          <select id="sqlSampleSelect" aria-label="Chọn câu truy vấn mẫu">
+            <option value="0">Mẫu 1: Học sinh lớp 11A1 (SELECT &amp; WHERE)</option>
+            <option value="1">Mẫu 2: Top điểm cao nhất (ORDER BY)</option>
+            <option value="2">Mẫu 3: Ghép 3 bảng (INNER JOIN)</option>
+            <option value="3">Mẫu 4: Điểm TB từng môn (GROUP BY)</option>
+            <option value="4">Mẫu 5: Thêm bản ghi &amp; xem lại (INSERT)</option>
+            <option value="5">Mẫu 6: Xem cấu trúc các bảng</option>
+          </select>
+          <button type="button" id="sqlBtnRun" class="btn btn-primary btn-sm">▶️ Chạy SQL</button>
+          <button type="button" id="sqlBtnResetDb" class="btn btn-secondary btn-sm">🔄 Khởi tạo lại CSDL</button>
+          <button type="button" id="sqlBtnClear" class="btn btn-secondary btn-sm">🧹 Xóa khung</button>
+        </div>
+      </div>
+
+      <div id="sqlSchemaGrid" class="sql-schema-grid"></div>
+
+      <div class="input-group">
+        <label for="sqlEditor">Câu lệnh SQL (hỗ trợ nhiều câu cách nhau bởi dấu <code>;</code>)</label>
+        <textarea id="sqlEditor" class="code-editor sql-editor" rows="6" spellcheck="false"></textarea>
+      </div>
+
+      <div id="sqlStatus" class="tool-notice">Đang sẵn sàng nạp SQLite WebAssembly khi bạn mở công cụ hoặc bấm Chạy SQL.</div>
+      <div id="sqlResultWrap" class="sql-result-wrap"></div>
+    </section>
+
+    <section id="panelPixel" class="panel" role="tabpanel" aria-labelledby="tabBtnPixel" hidden>
+      <div class="section-head-row">
+        <div>
+          <h2>🎨 Pixel Art ↔ Dãy bit &amp; Mã màu RGB/HEX</h2>
+          <p class="subtitle">Hiểu cách máy tính số hóa hình ảnh bằng dãy bit 0/1 và hệ màu RGB 24-bit (Tin học 10).</p>
+        </div>
+        <div class="btn-group">
+          <button type="button" id="pixelModeBwBtn" class="btn btn-primary btn-sm">⬛⬜ Lưới bit Đen trắng (8×8)</button>
+          <button type="button" id="pixelModeRgbBtn" class="btn btn-secondary btn-sm">🌈 Pha màu RGB / HEX (24-bit)</button>
+        </div>
+      </div>
+
+      <div id="pixelBwSection">
+        <div class="btn-group algo-action-bar">
+          <button type="button" id="pixelPresetHeart" class="btn btn-secondary btn-sm">❤️ Trái tim</button>
+          <button type="button" id="pixelPresetSmile" class="btn btn-secondary btn-sm">😊 Mặt cười</button>
+          <button type="button" id="pixelPresetArrow" class="btn btn-secondary btn-sm">➡️ Mũi tên</button>
+          <button type="button" id="pixelPresetLetterA" class="btn btn-secondary btn-sm">🅰️ Chữ A</button>
+          <button type="button" id="pixelBtnClearBw" class="btn btn-secondary btn-sm">🧹 Xóa trắng</button>
+        </div>
+
+        <div class="pixel-workspace">
+          <div class="pixel-board-card">
+            <p class="pixel-hint">Chạm hoặc kéo trên lưới 8×8 để bật bit <code>1</code> (đen) / <code>0</code> (trắng):</p>
+            <div id="pixelBwGrid" class="pixel-grid" role="grid" aria-label="Lưới pixel đen trắng 8x8"></div>
+          </div>
+
+          <div class="pixel-io-card">
+            <div class="input-group">
+              <label for="pixelBitsInput">Chuỗi 64 bit biểu diễn ảnh (8 dòng × 8 bit)</label>
+              <textarea id="pixelBitsInput" class="code-editor pixel-bits-textarea" rows="8" spellcheck="false"></textarea>
+            </div>
+            <div id="pixelBwStats" class="tool-notice"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="pixelRgbSection" hidden>
+        <div class="pixel-workspace">
+          <div class="rgb-sliders-box">
+            <div id="rgbSwatchPreview" class="rgb-swatch-preview">
+              <strong id="rgbPreviewTitle">#2563EB</strong>
+              <span id="rgbPreviewSub">rgb(37, 99, 235)</span>
+            </div>
+
+            <div class="rgb-channel-row">
+              <label for="rgbRangeR">Đỏ (R)</label>
+              <input type="range" id="rgbRangeR" min="0" max="255" value="37">
+              <input type="number" id="rgbNumR" min="0" max="255" value="37" aria-label="Giá trị kênh Đỏ">
+            </div>
+            <div class="rgb-channel-row">
+              <label for="rgbRangeG">Xanh lá (G)</label>
+              <input type="range" id="rgbRangeG" min="0" max="255" value="99">
+              <input type="number" id="rgbNumG" min="0" max="255" value="99" aria-label="Giá trị kênh Xanh lá">
+            </div>
+            <div class="rgb-channel-row">
+              <label for="rgbRangeB">Xanh dương (B)</label>
+              <input type="range" id="rgbRangeB" min="0" max="255" value="235">
+              <input type="number" id="rgbNumB" min="0" max="255" value="235" aria-label="Giá trị kênh Xanh dương">
+            </div>
+
+            <div class="input-group">
+              <label for="rgbHexInput">Mã màu HEX (24-bit)</label>
+              <input type="text" id="rgbHexInput" value="#2563EB" maxlength="7" autocomplete="off">
+            </div>
+
+            <div class="pixel-binary-box">
+              <span class="pixel-binary-label">Mã hóa 24-bit (8 bit R | 8 bit G | 8 bit B):</span>
+              <code id="rgbBinary24Text">00100101 01100011 11101011</code>
+            </div>
+
+            <div id="rgbQuickPalette" class="palette-swatches" aria-label="Bảng màu nhanh"></div>
+          </div>
+
+          <div class="pixel-board-card">
+            <div class="pixel-rgb-head">
+              <p class="pixel-hint">Vẽ tranh màu 8×8 bằng màu đang pha:</p>
+              <div class="btn-group">
+                <button type="button" id="pixelBtnSampleRgb" class="btn btn-secondary btn-sm">🌈 Mẫu cầu vồng</button>
+                <button type="button" id="pixelBtnClearRgb" class="btn btn-secondary btn-sm">🧹 Tẩy trắng</button>
+              </div>
+            </div>
+            <div id="pixelRgbGrid" class="pixel-grid" role="grid" aria-label="Lưới vẽ Pixel Art màu 8x8"></div>
+            <div id="pixelRgbStats" class="tool-notice"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="panelSheet" class="panel" role="tabpanel" aria-labelledby="tabBtnSheet" hidden>
+      <div class="section-head-row">
+        <div>
+          <h2>📑 Thực hành công thức Bảng tính mini</h2>
+          <p class="subtitle">Luyện dùng hàm <code>SUM</code>, <code>AVERAGE</code>, <code>IF</code>, <code>COUNTIF</code>, <code>MAX</code>, <code>MIN</code> ngay trên bảng điểm (Tin học 7–9).</p>
+        </div>
+        <div class="btn-group">
+          <select id="sheetExerciseSelect" aria-label="Chọn bài tập bảng tính">
+            <option value="0">Bài 1: Tính Điểm TB bằng AVERAGE</option>
+            <option value="1">Bài 2: Xếp loại Đạt / Cần cố gắng với IF</option>
+            <option value="2">Bài 3: Đếm điểm Tin học ≥ 8 với COUNTIF</option>
+            <option value="3">Bài 4: Tổng điểm Toán bằng SUM</option>
+            <option value="free">Tự do thử nghiệm công thức</option>
+          </select>
+          <button type="button" id="sheetBtnCheck" class="btn btn-primary btn-sm">✅ Kiểm tra</button>
+          <button type="button" id="sheetBtnSample" class="btn btn-secondary btn-sm">💡 Điền mẫu</button>
+          <button type="button" id="sheetBtnReset" class="btn btn-secondary btn-sm">↺ Khôi phục</button>
+        </div>
+      </div>
+
+      <div id="sheetExerciseDesc" class="sheet-mission-card"></div>
+
+      <div class="sheet-formula-bar">
+        <span id="sheetActiveCellRef" class="sheet-cell-badge">F2</span>
+        <span class="sheet-fx-label">fx</span>
+        <input type="text" id="sheetFormulaInput" class="sheet-formula-input" placeholder="Nhập số, chữ hoặc công thức bắt đầu bằng = (VD: =AVERAGE(C2:E2))" autocomplete="off">
+        <button type="button" id="sheetApplyFormulaBtn" class="btn btn-secondary btn-sm">Áp dụng</button>
+      </div>
+
+      <div class="sheet-table-wrap">
+        <table id="sheetTable" class="sheet-table" aria-label="Bảng tính thực hành"></table>
+      </div>
+
+      <div id="sheetCheckFeedback" class="tool-notice">Chọn một ô bất kỳ để chỉnh giá trị hoặc nhập công thức ở thanh <strong>fx</strong> phía trên.</div>
+    </section>
   </main>
 
   <footer class="site-footer">
@@ -422,10 +641,14 @@
   </footer>
 
   <script defer src="https://cdn.jsdelivr.net/npm/dompurify@3.2.4/dist/purify.min.js"></script>
-  <script defer src="common.js?v=20261216"></script>
-  <script defer src="tools.js?v=20261216"></script>
-  <script defer src="tools-typing.js?v=20261216"></script>
-  <script defer src="tools-mouse-explorer.js?v=20261216"></script>
-  <script defer src="tools-maze.js?v=20261216"></script>
+  <script defer src="common.js?v=20261217"></script>
+  <script defer src="tools.js?v=20261217"></script>
+  <script defer src="tools-typing.js?v=20261217"></script>
+  <script defer src="tools-mouse-explorer.js?v=20261217"></script>
+  <script defer src="tools-maze.js?v=20261217"></script>
+  <script defer src="tools-algo.js?v=20261217"></script>
+  <script defer src="tools-sql.js?v=20261217"></script>
+  <script defer src="tools-pixel.js?v=20261217"></script>
+  <script defer src="tools-sheet.js?v=20261217"></script>
 </body>
 </html>

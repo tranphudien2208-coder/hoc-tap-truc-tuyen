@@ -7,7 +7,11 @@ const CONG_CU_TABS = [
   { key: "typing", btn: "tabBtnTyping", panel: "panelTyping" },
   { key: "mouse", btn: "tabBtnMouse", panel: "panelMouse" },
   { key: "explorer", btn: "tabBtnExplorer", panel: "panelExplorer" },
-  { key: "maze", btn: "tabBtnMaze", panel: "panelMaze" }
+  { key: "maze", btn: "tabBtnMaze", panel: "panelMaze" },
+  { key: "algo", btn: "tabBtnAlgo", panel: "panelAlgo" },
+  { key: "sql", btn: "tabBtnSql", panel: "panelSql" },
+  { key: "pixel", btn: "tabBtnPixel", panel: "panelPixel" },
+  { key: "sheet", btn: "tabBtnSheet", panel: "panelSheet" }
 ];
 
 function chuyenTabCongCu(tab) {
@@ -22,6 +26,10 @@ function chuyenTabCongCu(tab) {
     }
   });
   if (tab === "playground") chayCodeHtml();
+  if (tab === "algo" && typeof khoiTaoAlgoUI === "function") khoiTaoAlgoUI();
+  if (tab === "sql" && typeof khoiTaoSqlUI === "function") khoiTaoSqlUI();
+  if (tab === "pixel" && typeof khoiTaoPixelUI === "function") khoiTaoPixelUI();
+  if (tab === "sheet" && typeof khoiTaoSheetUI === "function") khoiTaoSheetUI();
 }
 
 function chuyenNgonNguCode(lang) {
