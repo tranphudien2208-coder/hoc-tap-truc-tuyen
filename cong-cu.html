@@ -20,7 +20,15 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=20261217">
+  <link rel="stylesheet" href="style.css?v=20261217e">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
 </head>
 <body class="student-page" data-page="tools">
   <a class="skip-link" href="#main-content">Bỏ qua đến nội dung chính</a>
@@ -59,7 +67,74 @@
   </section>
 
   <main class="container main-content" id="main-content">
-    <div class="tools-tab-bar" role="tablist" aria-label="Chọn nhóm công cụ">
+    <div class="world-view-switch card" id="toolsViewSwitchBar">
+      <div class="world-switch-info">
+        <span class="subpage-badge">Không gian tương tác 3D</span>
+        <strong>🧊 Phòng Lab Tin Học 3D · Chọn thiết bị 3D để mở công cụ thực hành</strong>
+      </div>
+      <div class="btn-group">
+        <button type="button" id="btnModeLab3D" class="btn btn-primary btn-sm" onclick="chuyenCheDoCongCu('lab3d')">🧊 Phòng Lab 3D</button>
+        <button type="button" id="btnModeClassicTools" class="btn btn-secondary btn-sm" onclick="chuyenCheDoCongCu('classic')">📋 Danh sách Tab cổ điển</button>
+      </div>
+    </div>
+
+    <section id="lab3DSection" class="lab3d-panel card" aria-label="Phòng Lab Tin Học 3D">
+      <div id="lab3DStageWrap" class="lab3d-stage-wrap">
+        <canvas id="lab3DCanvas" aria-label="Mô hình Phòng Lab Tin Học 3D gồm 10 thiết bị thực hành"></canvas>
+        <div id="lab3DHintBadge" class="lab3d-hint-badge">🖱️ Kéo để xoay · Bấm thiết bị 3D để thực hành</div>
+        <div id="lab3DProgressBadge" class="lab3d-progress-badge" aria-live="polite">🧭 Đã khám phá 0/10 thiết bị</div>
+        <div id="lab3DHoverLabel" class="lab3d-hover-label" hidden>
+          <span id="lab3DHoverZone" class="lab3d-hover-zone">Tiểu học</span>
+          <strong id="lab3DHoverTitle">Bàn phím cơ 3D</strong>
+          <small>Bấm để mở công cụ →</small>
+        </div>
+        <div id="lab3DPodiumCard" class="lab3d-podium-card" hidden role="dialog" aria-label="Trợ lý Thầy Điền hướng dẫn theo cấp học">
+          <div class="lab3d-podium-head">
+            <strong>👨‍🏫 Trợ lý Thầy Điền — Chọn cấp học để dẫn hướng đèn</strong>
+            <button type="button" id="lab3DPodiumCloseBtn" class="btn btn-secondary btn-sm" aria-label="Đóng bảng trợ lý">✕</button>
+          </div>
+          <div class="lab3d-podium-actions">
+            <button type="button" class="filter-chip" data-guide-zone="primary" onclick="chonCapHocDanHuongLab3D('primary')">🟢 Tiểu học (4)</button>
+            <button type="button" class="filter-chip" data-guide-zone="secondary" onclick="chonCapHocDanHuongLab3D('secondary')">🔵 THCS (3)</button>
+            <button type="button" class="filter-chip" data-guide-zone="high" onclick="chonCapHocDanHuongLab3D('high')">🟣 THPT (3)</button>
+            <button type="button" class="filter-chip" data-guide-zone="none" onclick="chonCapHocDanHuongLab3D('none')">✨ Tắt dẫn hướng</button>
+          </div>
+        </div>
+        <div id="lab3DJoystickZone" class="world-joystick-zone lab3d-joystick-zone" hidden aria-label="Joystick đi dạo trong phòng 3D">
+          <div class="world-joystick-base">
+            <div id="lab3DJoystickKnob" class="world-joystick-knob"></div>
+          </div>
+        </div>
+        <button type="button" id="lab3DActionBtn" class="world-interact-btn lab3d-action-btn" hidden disabled>⚡ Mở thiết bị</button>
+        <div id="lab3DLoadingBadge" class="lab3d-loading-badge">⏳ Đang dựng Phòng Lab Tin Học 3D...</div>
+      </div>
+
+      <div id="lab3DQuickDock" class="lab3d-quick-dock" aria-label="Điều hướng nhanh góc phòng Lab 3D">
+        <div class="lab3d-dock-zones">
+          <button type="button" class="filter-chip is-active" data-cam-zone="overview" onclick="datGocNhinLab3D('overview')">🏠 Toàn phòng</button>
+          <button type="button" class="filter-chip" data-cam-zone="primary" onclick="datGocNhinLab3D('primary')">🟢 Tiểu học</button>
+          <button type="button" class="filter-chip" data-cam-zone="secondary" onclick="datGocNhinLab3D('secondary')">🔵 THCS</button>
+          <button type="button" class="filter-chip" data-cam-zone="high" onclick="datGocNhinLab3D('high')">🟣 THPT</button>
+        </div>
+        <div class="lab3d-dock-actions">
+          <button type="button" id="lab3DWalkModeBtn" class="btn btn-secondary btn-sm" aria-pressed="false" onclick="batTatCheDoDiDaoLab3D()">🚶 Đi dạo tự do</button>
+          <button type="button" id="lab3DFullscreenBtn" class="btn btn-secondary btn-sm" title="Toàn màn hình">⛶<span class="lab3d-btn-label"> Toàn màn hình</span></button>
+        </div>
+      </div>
+    </section>
+
+    <div id="toolsPanelsHost" class="tools-panels-host is-lab-hidden">
+      <div class="workstation-modal-frame" aria-labelledby="lab3DWorkstationTitle">
+        <div id="lab3DWorkstationBar" class="lab3d-workstation-bar" hidden>
+          <div class="lab3d-workstation-meta">
+            <span id="lab3DWorkstationZone" class="subpage-badge">Phòng Lab 3D</span>
+            <strong id="lab3DWorkstationTitle">Công cụ thực hành</strong>
+          </div>
+          <button type="button" id="btnCloseWorkstation3D" class="btn btn-primary btn-sm" onclick="dongWorkstationLab3D()">✕ Đóng &amp; quay lại phòng 3D</button>
+        </div>
+
+        <div class="workstation-inner-scroll">
+    <div id="classicToolsTabBar" class="tools-tab-bar" role="tablist" aria-label="Chọn nhóm công cụ">
       <button type="button" id="tabBtnConverter" class="filter-chip is-active" role="tab" aria-selected="true" onclick="chuyenTabCongCu('converter')">🔢 Hệ đếm &amp; Đơn vị</button>
       <button type="button" id="tabBtnCode" class="filter-chip" role="tab" aria-selected="false" onclick="chuyenTabCongCu('playground')">💻 Python &amp; HTML/CSS</button>
       <button type="button" id="tabBtnTyping" class="filter-chip" role="tab" aria-selected="false" onclick="chuyenTabCongCu('typing')">⌨️ Gõ 10 ngón &amp; Telex/VNI</button>
@@ -637,6 +712,9 @@
 
       <div id="sheetCheckFeedback" class="tool-notice">Chọn một ô bất kỳ để chỉnh giá trị hoặc nhập công thức ở thanh <strong>fx</strong> phía trên.</div>
     </section>
+        </div>
+      </div>
+    </div>
   </main>
 
   <footer class="site-footer">
@@ -665,5 +743,6 @@
   <script defer src="tools-sql.js?v=20261217"></script>
   <script defer src="tools-pixel.js?v=20261217"></script>
   <script defer src="tools-sheet.js?v=20261217"></script>
+  <script type="module" src="tools-lab3d.js?v=20261217e"></script>
 </body>
 </html>
