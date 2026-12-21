@@ -910,7 +910,40 @@ function inVungModal(containerId) {
 }
 
 const KHOA_CACHE_BAI_HOC = "hocTapStudentLessonsCacheV28";
+const KHOA_SWR_BAI_HOC = "hocTapStudentLessonsSWR_v1";
 const TTL_CACHE_BAI_HOC_MS = 3 * 60 * 1000;
+
+function apDungDanhSachBaiHocTuMang(data, fromV28, baiHocDiaPhuong, loiKhoDiaPhuong, fromCatch, fromSWR) {
+  if (!Array.isArray(data)) throw new Error("Dữ liệu bài học không hợp lệ");
+  const dongTuServer = data.slice(1).map((row) => {
+    if (fromV28 && Array.isArray(row)) row._fromServerV28 = true;
+    return row;
+  });
+  duLieuBaiHoc = loaiBoBaiHocTrungLap(dongTuServer).filter(
+    (row) => String(row[14] || "published").trim().toLowerCase() !== "hidden"
+  );
+  if (typeof khoiTaoSauKhiTaiBaiHoc === "function") {
+    khoiTaoSauKhiTaiBaiHoc({ baiHocDiaPhuong, loiKhoDiaPhuong, fromCatch: Boolean(fromCatch), fromSWR: Boolean(fromSWR) });
+  }
+}
+
+function luuCacheBaiHocSWR(data, fromV28) {
+  const payload = JSON.stringify({ ts: Date.now(), data, fromV28: Boolean(fromV28) });
+  try { sessionStorage.setItem(KHOA_CACHE_BAI_HOC, payload); } catch (_) {}
+  try { localStorage.setItem(KHOA_SWR_BAI_HOC, payload); } catch (_) {}
+}
+
+function docCacheBaiHocSWR() {
+  try {
+    const raw = localStorage.getItem(KHOA_SWR_BAI_HOC) || sessionStorage.getItem(KHOA_CACHE_BAI_HOC);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (parsed && Array.isArray(parsed.data) && parsed.data.length > 0) {
+      return { data: parsed.data, fromV28: parsed.fromV28 === true, ts: Number(parsed.ts || 0) };
+    }
+  } catch (_) {}
+  return null;
+}
 
 function laLoiTamThoiMayChu(status, detail) {
   if (status === 429 || status === 503 || status >= 500) return true;
@@ -933,22 +966,25 @@ function taiDanhSachBaiHoc(forceRefresh = false) {
     loiKhoDiaPhuong = error;
   }
 
+  // Stale-While-Revalidate bằng localStorage: hiển thị ngay tức thì (<100ms) nếu có cache
+  let daHienThiTuSWR = false;
+  let chuKyCu = "";
+  const swrCache = docCacheBaiHocSWR();
+  if (swrCache && Array.isArray(swrCache.data) && swrCache.data.length > 0) {
+    try {
+      chuKyCu = JSON.stringify(swrCache.data);
+      apDungDanhSachBaiHocTuMang(swrCache.data, swrCache.fromV28, baiHocDiaPhuong, loiKhoDiaPhuong, false, true);
+      daHienThiTuSWR = true;
+    } catch (_) {
+      daHienThiTuSWR = false;
+      chuKyCu = "";
+    }
+  }
+
   const taiDanhSachCongKhai = async () => {
-    if (!forceRefresh) {
-      try {
-        const rawCache = sessionStorage.getItem(KHOA_CACHE_BAI_HOC);
-        if (rawCache) {
-          const cached = JSON.parse(rawCache);
-          if (
-            cached
-            && Array.isArray(cached.data)
-            && Number.isFinite(cached.ts)
-            && Date.now() - cached.ts < TTL_CACHE_BAI_HOC_MS
-          ) {
-            return { data: cached.data, fromV28: cached.fromV28 === true };
-          }
-        }
-      } catch (_) {}
+    // Nếu vừa hiển thị SWR tươi (< TTL) và không bấm Làm mới -> khỏi gọi thừa
+    if (!forceRefresh && swrCache && Number.isFinite(swrCache.ts) && (Date.now() - swrCache.ts < TTL_CACHE_BAI_HOC_MS)) {
+      return { data: swrCache.data, fromV28: swrCache.fromV28, skippedFetch: true };
     }
 
     const maxAttempts = 3;
@@ -974,14 +1010,8 @@ function taiDanhSachBaiHoc(forceRefresh = false) {
           throw new Error("Máy chủ trả về dữ liệu không phải JSON hợp lệ.");
         }
         if (Array.isArray(dataV28)) {
-          try {
-            sessionStorage.setItem(KHOA_CACHE_BAI_HOC, JSON.stringify({
-              ts: Date.now(),
-              data: dataV28,
-              fromV28: true
-            }));
-          } catch (_) {}
-          return { data: dataV28, fromV28: true };
+          luuCacheBaiHocSWR(dataV28, true);
+          return { data: dataV28, fromV28: true, skippedFetch: false };
         }
         if (dataV28 && typeof dataV28 === "object" && dataV28.success === false) {
           const errMsg = String(dataV28.error || "Không thể tải danh sách bài học");
@@ -997,15 +1027,9 @@ function taiDanhSachBaiHoc(forceRefresh = false) {
         if (!resOld.ok) throw new Error(`HTTP ${resOld.status}`);
         const dataOld = await resOld.json();
         if (Array.isArray(dataOld)) {
-          try {
-            sessionStorage.setItem(KHOA_CACHE_BAI_HOC, JSON.stringify({
-              ts: Date.now(),
-              data: dataOld,
-              fromV28: false
-            }));
-          } catch (_) {}
+          luuCacheBaiHocSWR(dataOld, false);
         }
-        return { data: dataOld, fromV28: false };
+        return { data: dataOld, fromV28: false, skippedFetch: false };
       } catch (err) {
         if (attempt + 1 < maxAttempts && (err instanceof TypeError || laLoiTamThoiMayChu(0, err && err.message))) {
           await choTreNgauNhien(1000, 2000);
@@ -1018,21 +1042,17 @@ function taiDanhSachBaiHoc(forceRefresh = false) {
   };
 
   taiDanhSachCongKhai()
-    .then(({ data, fromV28 }) => {
+    .then(({ data, fromV28, skippedFetch }) => {
+      if (skippedFetch && daHienThiTuSWR) return;
       if (!Array.isArray(data)) throw new Error("Dữ liệu bài học không hợp lệ");
-      const dongTuServer = data.slice(1).map((row) => {
-        if (fromV28 && Array.isArray(row)) row._fromServerV28 = true;
-        return row;
-      });
-      duLieuBaiHoc = loaiBoBaiHocTrungLap(dongTuServer).filter(
-        (row) => String(row[14] || "published").trim().toLowerCase() !== "hidden"
-      );
-      if (typeof khoiTaoSauKhiTaiBaiHoc === "function") {
-        khoiTaoSauKhiTaiBaiHoc({ baiHocDiaPhuong, loiKhoDiaPhuong, fromCatch: false });
-      }
+      const chuKyMoi = JSON.stringify(data);
+      if (daHienThiTuSWR && chuKyMoi === chuKyCu) return;
+      apDungDanhSachBaiHocTuMang(data, fromV28, baiHocDiaPhuong, loiKhoDiaPhuong, false, false);
     })
     .catch((error) => {
       console.error("Không tải được danh sách bài học:", error);
+      // Nếu đã hiển thị cache SWR hợp lệ thì giữ nguyên cho học sinh dùng offline
+      if (daHienThiTuSWR) return;
       duLieuBaiHoc = baiHocDiaPhuong.filter(
         (row) => String(row[14] || "published").trim().toLowerCase() !== "hidden"
       );
@@ -1229,6 +1249,10 @@ function khoiTaoThanhDieuHuongSaaS() {
         closeTimer = null;
       }
     });
+
+    window.addEventListener("scroll", () => {
+      if (!mega.hidden) datTrangThaiMega(false);
+    }, { passive: true });
   }
 
   if (hamburger && drawer) {
@@ -1537,6 +1561,58 @@ function taoBoDieuKhienFullscreen(options) {
 window.laThietBiCamUngChuan = laThietBiCamUngChuan;
 window.taoBoDieuKhienFullscreen = taoBoDieuKhienFullscreen;
 
+/* --- PWA: Đăng ký Service Worker & Nút "📲 Cài App" --- */
+let pwaInstallPromptEvent = null;
+
+function hienNutCaiAppPWA(visible) {
+  let btn = document.getElementById("pwaInstallBtn");
+  const footerLinks = document.querySelector(".site-footer-links");
+  if (!btn && footerLinks && visible) {
+    btn = document.createElement("button");
+    btn.type = "button";
+    btn.id = "pwaInstallBtn";
+    btn.className = "btn-secondary btn-sm pwa-install-btn";
+    btn.textContent = "📲 Cài App";
+    btn.title = "Cài Thầy Điền Tin Học về màn hình chính để mở nhanh & dùng offline";
+    btn.addEventListener("click", async () => {
+      if (!pwaInstallPromptEvent) return;
+      try {
+        pwaInstallPromptEvent.prompt();
+        await pwaInstallPromptEvent.userChoice;
+      } catch (_) {}
+      pwaInstallPromptEvent = null;
+      btn.hidden = true;
+    });
+    footerLinks.appendChild(btn);
+  }
+  if (btn) btn.hidden = !visible;
+}
+
+function khoiTaoPWA() {
+  if ("serviceWorker" in navigator) {
+    const okHost = location.protocol === "https:"
+      || location.hostname === "localhost"
+      || location.hostname === "127.0.0.1";
+    if (okHost) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("sw.js").catch(() => {});
+      });
+    }
+  }
+
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    pwaInstallPromptEvent = e;
+    hienNutCaiAppPWA(true);
+  });
+
+  window.addEventListener("appinstalled", () => {
+    pwaInstallPromptEvent = null;
+    hienNutCaiAppPWA(false);
+  });
+}
+
 apDungGiaoDienDaLuu();
 capNhatNutCauLamSai();
+khoiTaoPWA();
 document.addEventListener("DOMContentLoaded", khoiTaoThanhDieuHuongSaaS);

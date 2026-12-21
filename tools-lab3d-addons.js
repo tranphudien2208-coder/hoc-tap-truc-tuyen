@@ -746,30 +746,30 @@
     ctx.fillRect(0, 0, w, 58);
 
     ctx.fillStyle = "#ffffff";
-    ctx.font = "800 22px 'Be Vietnam Pro', sans-serif";
+    ctx.font = "800 20px 'Be Vietnam Pro', sans-serif";
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
-    ctx.fillText("🖥️ BẢNG THÔNG MINH · THẦY ĐIỀN", 22, 30);
+    ctx.fillText("🖥️ BẢNG THÔNG MINH · THẦY ĐIỀN", 32, 30);
 
     // Nhãn ngày & trạng thái
     const badgeText = info.isFallback ? "CHÀO MỪNG" : "BÀI MỚI NHẤT";
-    ctx.fillStyle = "rgba(255, 255, 255, 0.2)";
-    ctx.fillRect(w - 154, 15, 134, 28);
+    ctx.fillStyle = "rgba(255, 255, 255, 0.22)";
+    ctx.fillRect(w - 166, 15, 134, 28);
     ctx.fillStyle = "#fef08a";
     ctx.font = "700 13px 'Be Vietnam Pro', sans-serif";
     ctx.textAlign = "center";
-    ctx.fillText(badgeText, w - 87, 30);
+    ctx.fillText(badgeText, w - 99, 30);
 
-    // Tiêu đề bài học tự xuống dòng (tối đa 2 dòng)
+    // Tiêu đề bài học tự xuống dòng (tối đa 2 dòng, tăng lề trái/phải 34px)
     ctx.fillStyle = isDark ? "#f8fafc" : "#0f172a";
-    ctx.font = "800 28px 'Be Vietnam Pro', sans-serif";
+    ctx.font = "800 26px 'Be Vietnam Pro', sans-serif";
     ctx.textAlign = "left";
     const words = info.title.split(/\s+/);
     const lines = [];
     let cur = "";
     words.forEach((word) => {
       const test = cur ? `${cur} ${word}` : word;
-      if (ctx.measureText(test).width > w - 52 && cur) {
+      if (ctx.measureText(test).width > w - 76 && cur) {
         lines.push(cur);
         cur = word;
       } else {
@@ -780,19 +780,19 @@
     const shownLines = lines.slice(0, 2);
     if (lines.length > 2) shownLines[1] = `${shownLines[1].slice(0, -1)}…`;
     shownLines.forEach((ln, idx) => {
-      ctx.fillText(ln, 26, 114 + idx * 38);
+      ctx.fillText(ln, 38, 112 + idx * 38);
     });
 
     // Mô tả phụ & nút gợi ý
     ctx.fillStyle = isDark ? "#94a3b8" : "#475569";
-    ctx.font = "600 18px 'Be Vietnam Pro', sans-serif";
-    ctx.fillText(info.subtitle.slice(0, 44), 26, 204);
+    ctx.font = "600 17px 'Be Vietnam Pro', sans-serif";
+    ctx.fillText(info.subtitle.slice(0, 40), 38, 202);
 
     ctx.fillStyle = isDark ? "rgba(56, 189, 248, 0.22)" : "#dbeafe";
-    ctx.fillRect(26, 234, 268, 42);
+    ctx.fillRect(38, 234, 284, 42);
     ctx.fillStyle = isDark ? "#7dd3fc" : "#1d4ed8";
-    ctx.font = "800 17px 'Be Vietnam Pro', sans-serif";
-    ctx.fillText("👆 Chạm để mở nhanh bài ôn →", 40, 256);
+    ctx.font = "800 16px 'Be Vietnam Pro', sans-serif";
+    ctx.fillText("👆 Chạm để mở nhanh bài ôn →", 54, 256);
 
     obj.tex.needsUpdate = true;
   }

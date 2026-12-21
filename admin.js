@@ -3063,6 +3063,6 @@ if (document.getElementById("danhSachBaiHocAdmin")) {
   document.getElementById("btnHuySuaTaiKhoan").addEventListener("click", huySuaTaiKhoanGiaoVien);
   document.getElementById("btnNhapBaiHocCu").addEventListener("click", nhapBaiHocTuSheetCu);
   if (!khoiPhucPhienDangNhapGiaoVien()) {
-    hienThiTrangThaiDangNhap("Đăng nhập bằng tài khoản do quản trị viên cấp.");
+    hienThiTrangThaiDangNhap("");
   }
 }

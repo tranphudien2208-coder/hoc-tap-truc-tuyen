@@ -22,10 +22,12 @@
   <meta name="twitter:image" content="https://thaydientinhoc.id.vn/og-preview.png">
   <link rel="canonical" href="https://thaydientinhoc.id.vn/">
   <link rel="icon" type="image/png" href="logo.png">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#2563eb">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=20261217">
+  <link rel="stylesheet" href="style.css?v=20261221q">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.21/dist/katex.min.css">
 </head>
 <body class="student-page" onload="taiDanhSachBaiHoc()">
@@ -34,7 +36,7 @@
   <header class="saas-navbar" id="saasNavbar">
     <div class="container saas-navbar-inner">
       <a href="index.html" class="nav-brand-link" aria-label="Trang chủ Thầy Điền Tin Học">
-        <img src="logo.png" alt="Logo Thầy Điền Tin Học" class="nav-logo">
+        <img src="logo.png" alt="Logo Thầy Điền Tin Học" class="nav-logo" decoding="async">
         <span class="nav-brand-text">Thầy Điền Tin Học</span>
       </a>
 
@@ -290,7 +292,7 @@
 
       <div id="boLocNhanhMonHoc" class="quick-filter-chips" aria-label="Lọc nhanh theo môn học"></div>
 
-      <details id="boLocNangCaoChiTiet" class="advanced-filters-details" open>
+      <details id="boLocNangCaoChiTiet" class="advanced-filters-details">
         <summary class="advanced-filters-toggle">🎛️ Bộ lọc chi tiết (Lớp, Môn, Chủ đề, Học kỳ, Trạng thái)</summary>
         <div class="lesson-filters">
           <div class="input-group">
@@ -338,10 +340,7 @@
       <p id="trangThaiBaiHoc" class="inline-status" role="status" aria-live="polite">Đang tải danh sách bài học...</p>
       <div class="btn-group" style="margin-top:10px;">
         <button type="button" id="btnOnCauSai" class="btn-secondary btn-sm" onclick="moModalCauLamSai()" hidden>Ôn câu hay sai (0)</button>
-        <button type="button" class="btn-secondary btn-sm" onclick="moDeCuongTongHop()">📖 Đề cương ôn tập tổng hợp</button>
-        <button type="button" class="btn-secondary btn-sm" onclick="moPhieuTongKet()">📄 Phiếu tổng kết ôn tập</button>
         <button type="button" class="btn-secondary btn-sm" onclick="moModalChuyenTienDo()">💾 Lưu / Nhập mã tiến độ</button>
-        <a class="btn-secondary btn-sm button-link" href="tro-choi.html">🎮 Trò chơi ôn bài</a>
       </div>
       <div id="khungTienDoOnTap" class="study-checklist-panel" hidden></div>
       <div id="danhSachTheBaiHoc" class="student-lesson-grid" aria-live="polite">
@@ -505,7 +504,7 @@
   <script defer src="https://cdn.jsdelivr.net/npm/dompurify@3.2.4/dist/purify.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.21/dist/katex.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.21/dist/contrib/auto-render.min.js"></script>
-  <script defer src="common.js?v=20261217"></script>
-  <script defer src="student.js?v=20261217"></script>
+  <script defer src="common.js?v=20261221q"></script>
+  <script defer src="student.js?v=20261221p"></script>
 </body>
 </html>

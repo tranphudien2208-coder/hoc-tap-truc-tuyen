@@ -770,7 +770,7 @@ function capNhatWidgetHeroTrangChu() {
   const avg = completedCount > 0 ? (scoreSum / completedCount).toFixed(1) : "—";
 
   if (badgeEl) badgeEl.textContent = `Hoàn thành ${pct}%`;
-  if (fillEl) fillEl.style.width = `${totalLessons > 0 ? pct : 35}%`;
+  if (fillEl) fillEl.style.width = `${pct}%`;
   if (statsEl) {
     statsEl.textContent = totalLessons > 0
       ? `Đã làm ${completedCount}/${totalLessons} bài · Điểm TB: ${avg}`

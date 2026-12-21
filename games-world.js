@@ -27,7 +27,7 @@ const PLAZA_BENCHES = [
 const PLAZA_SIGNS = [
   { x: 1095, y: 585, text: "↑ Bắc · Đấu Trường", color: "#f59e0b" },
   { x: 1305, y: 1015, text: "↓ Nam · An Ninh Mạng", color: "#10b981" },
-  { x: 945, y: 700, text: "← Tây · Bãi Phóng", color: "#8b5cf6" },
+  { x: 895, y: 860, text: "← Tây · Bãi Phóng", color: "#8b5cf6" },
   { x: 1455, y: 700, text: "→ Đông · Nhị Phân", color: "#0ea5e9" }
 ];
 
@@ -1115,6 +1115,9 @@ function moTramTroChoi2D(stationKey) {
     host.classList.remove("is-world-hidden");
     host.classList.add("is-station-modal");
     host.scrollTop = 0;
+  }
+  if (stageWrap && !(worldFsCtrl && worldFsCtrl.isActive())) {
+    stageWrap.scrollIntoView({ behavior: "smooth", block: "center" });
   }
   if (typeof chuyenTabTroChoi === "function") chuyenTabTroChoi(st.key);
 }

@@ -2548,15 +2548,17 @@ function xayDungCanhPhongLab3D() {
   scene.add(taoTuCupTrungBay3D(5.4, -5.45));
   scene.add(taoDenThaTranLed3D(-5.6, -0.8, 0x22c55e));
   scene.add(taoDenThaTranLed3D(5.6, -0.8, 0xa855f7));
-  // Dải LED trần trên tường giữa (không che biển GÓC THCS)
+  // Thay dải đèn trần trắng mảnh trên tường giữa bằng 2 đèn âm tường hai bên biển GÓC THCS (không tạo vệt trắng cắt ngang)
   const centerCorniceMat = new THREE.MeshStandardMaterial({
-    color: 0xffffff,
-    emissive: isDark ? 0x38bdf8 : 0xfffbeb,
-    emissiveIntensity: isDark ? 1.25 : 0.85
+    color: isDark ? 0x38bdf8 : 0xdbeafe,
+    emissive: isDark ? 0x38bdf8 : 0x60a5fa,
+    emissiveIntensity: isDark ? 0.9 : 0.08
   });
-  const centerCornice = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.08, 0.16), centerCorniceMat);
-  centerCornice.position.set(0, 5.82, -5.65);
-  scene.add(centerCornice);
+  [-2.35, 2.35].forEach((cx) => {
+    const sconce = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.55, 0.1), centerCorniceMat);
+    sconce.position.set(cx, 5.05, -5.78);
+    scene.add(sconce);
+  });
   lab3dState.pendantMats.push({ mat: centerCorniceMat, accentColor: 0x38bdf8 });
 
   const rugs = [
@@ -2680,8 +2682,9 @@ function apDungGiaoDienLab3D() {
     m.emissiveIntensity = isDark ? 1.15 : 0.14;
   });
   lab3dState.pendantMats.forEach((p) => {
+    p.mat.color.setHex(isDark ? p.accentColor : 0xdbeafe);
     p.mat.emissive.setHex(isDark ? p.accentColor : 0xfffbeb);
-    p.mat.emissiveIntensity = isDark ? 1.25 : 0.85;
+    p.mat.emissiveIntensity = isDark ? 1.05 : 0.45;
   });
   if (lab3dState.sunBeam) {
     lab3dState.sunBeam.visible = !isDark && lab3dState.quality === "high";

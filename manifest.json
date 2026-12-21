@@ -1,0 +1,26 @@
+{
+  "name": "Thầy Điền Tin Học — Học tập & Ôn tập trực tuyến",
+  "short_name": "Thầy Điền TH",
+  "description": "Nền tảng học, ôn tập, kiểm tra Tin học, trò chơi 2D và Phòng Lab 3D dùng được cả offline ở phòng máy.",
+  "start_url": "/index.html",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0b1120",
+  "theme_color": "#2563eb",
+  "lang": "vi",
+  "icons": [
+    {
+      "src": "logo.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
