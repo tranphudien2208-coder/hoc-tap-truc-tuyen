@@ -6300,7 +6300,7 @@ body.dark-mode .world-minimap-label {
 .classic-mode-host.is-station-modal {
   position: fixed;
   inset: 0;
-  z-index: 160;
+  z-index: 10020;
   background: rgba(15, 23, 42, 0.75);
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
@@ -6640,9 +6640,13 @@ body[data-page="tools"] .subpage-hero {
   margin-bottom: 10px;
 }
 
+#lab3DSection,
+.student-page .lab3d-panel,
 .lab3d-panel {
   padding: 14px 16px;
   margin-bottom: 18px;
+  animation: none !important;
+  transform: none !important;
 }
 
 .lab3d-stage-wrap {
@@ -6888,7 +6892,7 @@ body.dark-mode .lab3d-loading-badge {
 .tools-panels-host.is-workstation-overlay {
   position: fixed;
   inset: 0;
-  z-index: 1200;
+  z-index: 10020;
   background: rgba(15, 23, 42, 0.58);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
@@ -7040,6 +7044,481 @@ body.dark-mode .lab3d-loading-badge {
 
   .tools-panels-host.is-workstation-overlay .workstation-inner-scroll {
     padding: 10px 12px 14px;
+  }
+}
+
+/* ==========================================================================
+   TOÀN MÀN HÌNH DÙNG CHUNG (PC, ANDROID, IOS SAFARI) & TỐI ƯU 3 KÍCH THƯỚC
+   ========================================================================== */
+
+html.is-immersive-locked,
+body.is-immersive-locked {
+  overflow: hidden !important;
+  overscroll-behavior: none;
+}
+
+.card:has(.is-immersive-fullscreen),
+.panel:has(.is-immersive-fullscreen) {
+  animation: none !important;
+  transform: none !important;
+  filter: none !important;
+  backdrop-filter: none !important;
+  perspective: none !important;
+  contain: none !important;
+  will-change: auto !important;
+}
+
+.is-immersive-fullscreen {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100dvh !important;
+  max-width: none !important;
+  max-height: none !important;
+  z-index: 9999 !important;
+  margin: 0 !important;
+  border: none !important;
+  border-radius: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
+}
+
+.world-stage-wrap,
+.lab3d-stage-wrap {
+  display: flex;
+  flex-direction: column;
+}
+
+#worldCanvas,
+#lab3DCanvas {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  height: clamp(380px, calc(100dvh - 250px), 520px);
+}
+
+.is-immersive-fullscreen #worldCanvas,
+.is-immersive-fullscreen #lab3DCanvas {
+  width: 100% !important;
+  height: 100% !important;
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+}
+
+.immersive-exit-btn {
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top));
+  right: max(12px, env(safe-area-inset-right));
+  z-index: 30;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(255, 255, 255, 0.48);
+  background: rgba(15, 23, 42, 0.88);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-shadow: 0 8px 20px rgba(2, 6, 23, 0.45);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.immersive-exit-btn:hover {
+  background: rgba(220, 38, 38, 0.92);
+}
+
+.immersive-exit-btn[hidden] {
+  display: none !important;
+}
+
+.immersive-rotate-hint {
+  position: absolute;
+  left: 50%;
+  top: calc(max(12px, env(safe-area-inset-top)) + 52px);
+  transform: translateX(-50%);
+  z-index: 28;
+  max-width: calc(100% - 24px);
+  padding: 6px 8px 6px 14px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.9);
+  color: #f8fafc;
+  border: 1px solid rgba(56, 189, 248, 0.55);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  font-size: 12px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  box-shadow: 0 8px 22px rgba(2, 6, 23, 0.4);
+  white-space: nowrap;
+}
+
+.immersive-rotate-hint[hidden] {
+  display: none !important;
+}
+
+.immersive-rotate-dismiss {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  font-size: 12px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.landscape-fs-tip {
+  display: none;
+  font-size: 12px;
+  color: var(--brand-purple-text);
+  font-weight: 600;
+}
+
+/* Thanh nổi góc trên phải khi Phòng Lab 3D ở chế độ Toàn màn hình */
+.lab3d-fs-topbar {
+  display: none;
+}
+
+.lab3d-stage-wrap.is-immersive-fullscreen .lab3d-fs-topbar {
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top));
+  right: max(12px, env(safe-area-inset-right));
+  z-index: 30;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.lab3d-stage-wrap.is-immersive-fullscreen .lab3d-fs-topbar .immersive-exit-btn {
+  position: static;
+}
+
+.lab3d-fs-walk-btn {
+  min-height: 40px;
+  padding: 0 13px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(255, 255, 255, 0.45);
+  background: rgba(15, 23, 42, 0.86);
+  color: #f8fafc;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-shadow: 0 8px 20px rgba(2, 6, 23, 0.42);
+  white-space: nowrap;
+}
+
+.lab3d-fs-walk-btn.is-active {
+  background: linear-gradient(135deg, #2563eb 0%, #7c3aed 100%);
+  border-color: #ffffff;
+}
+
+.lab3d-stage-wrap.is-immersive-fullscreen .lab3d-hint-badge {
+  top: max(12px, env(safe-area-inset-top));
+  left: max(12px, env(safe-area-inset-left));
+  max-width: calc(100% - 220px);
+}
+
+.lab3d-stage-wrap.is-immersive-fullscreen .lab3d-progress-badge {
+  top: calc(max(12px, env(safe-area-inset-top)) + 48px);
+  right: max(12px, env(safe-area-inset-right));
+}
+
+/* Safe area cho Joystick, nút tương tác, Mini-map & Zone Banner */
+.world-zone-banner {
+  top: max(10px, env(safe-area-inset-top));
+  left: max(10px, env(safe-area-inset-left));
+}
+
+.world-minimap-wrap {
+  top: max(10px, env(safe-area-inset-top));
+  right: max(10px, env(safe-area-inset-right));
+  min-width: 40px;
+  min-height: 40px;
+}
+
+.world-stage-wrap.is-immersive-fullscreen .world-minimap-wrap {
+  top: calc(max(12px, env(safe-area-inset-top)) + 50px);
+  right: max(12px, env(safe-area-inset-right));
+}
+
+#worldMinimapCanvas {
+  min-width: 108px;
+  min-height: 72px;
+}
+
+.world-joystick-zone,
+.lab3d-joystick-zone {
+  left: max(12px, env(safe-area-inset-left));
+  bottom: max(12px, env(safe-area-inset-bottom));
+}
+
+.world-interact-btn,
+.lab3d-action-btn {
+  right: max(12px, env(safe-area-inset-right));
+  bottom: max(14px, env(safe-area-inset-bottom));
+}
+
+/* Luôn hiện Joystick trên thiết bị cảm ứng kể cả khi xoay ngang (812x375) */
+.is-touch-device .world-joystick-zone,
+.is-touch-device .lab3d-joystick-zone:not([hidden]) {
+  display: flex;
+}
+
+.is-touch-device .world-interact-btn:disabled,
+.is-touch-device .lab3d-action-btn:disabled {
+  opacity: 0.48;
+  pointer-events: none;
+  transform: none;
+}
+
+/* Thu gọn Hero dải 1 hàng gọn gàng trên Desktop & Mobile cho tro-choi & cong-cu */
+body[data-page="games"] .subpage-hero,
+body[data-page="tools"] .subpage-hero {
+  padding: 10px 0;
+  margin-bottom: 10px;
+}
+
+body[data-page="games"] .subpage-hero-inner,
+body[data-page="tools"] .subpage-hero-inner {
+  gap: 8px 14px;
+}
+
+body[data-page="games"] .subpage-hero h1,
+body[data-page="tools"] .subpage-hero h1 {
+  font-size: clamp(20px, 2.2vw, 24px);
+  margin: 0;
+  line-height: 1.2;
+}
+
+body[data-page="games"] .subpage-hero .subtitle,
+body[data-page="tools"] .subpage-hero .subtitle {
+  font-size: 13px;
+  line-height: 1.3;
+}
+
+@media (min-width: 960px) {
+  body[data-page="games"] .subpage-hero-inner > div:first-child,
+  body[data-page="tools"] .subpage-hero-inner > div:first-child {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .world-hud-top {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: nowrap;
+    gap: 10px;
+  }
+
+  .world-hud-stats {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 7px;
+    margin-bottom: 0;
+    min-width: 0;
+  }
+
+  .world-hud-stats .stat-chip {
+    padding: 7px 11px;
+    font-size: 12.5px;
+    white-space: nowrap;
+  }
+
+  .world-hud-controls {
+    flex-wrap: nowrap;
+    flex-shrink: 0;
+    gap: 6px;
+  }
+
+  .world-hud-controls select {
+    min-width: 142px;
+    padding: 7px 10px;
+    font-size: 13px;
+  }
+}
+
+/* Mobile dọc (<= 640px) */
+@media (max-width: 640px) {
+  body[data-page="games"] .subpage-hero .subtitle,
+  body[data-page="tools"] .subpage-hero .subtitle {
+    font-size: 12px;
+    margin-top: 2px;
+  }
+
+  .world-hud-stats {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .world-hud-stats .stat-chip {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    padding: 6px 8px;
+    font-size: 12px;
+  }
+
+  .world-stage-wrap:not(.is-immersive-fullscreen) #worldCanvas,
+  .lab3d-stage-wrap:not(.is-immersive-fullscreen) #lab3DCanvas {
+    height: clamp(300px, 46dvh, 400px);
+  }
+
+  .lab3d-dock-zones {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    gap: 6px;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+  }
+
+  .lab3d-dock-zones::-webkit-scrollbar {
+    display: none;
+  }
+
+  .lab3d-dock-zones .filter-chip {
+    flex: 0 0 auto;
+    white-space: nowrap;
+    padding: 7px 11px;
+    font-size: 12.5px;
+  }
+
+  .lab3d-dock-actions .btn-sm {
+    white-space: nowrap;
+  }
+
+  .lab3d-stage-wrap.is-immersive-fullscreen .lab3d-hint-badge {
+    max-width: calc(100% - 196px);
+  }
+
+  .lab3d-fs-walk-btn,
+  .lab3d-stage-wrap.is-immersive-fullscreen .lab3d-fs-topbar .immersive-exit-btn {
+    padding: 0 11px;
+    font-size: 12px;
+  }
+
+  .world-minimap-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .world-stage-wrap:has(.world-minimap-wrap.is-collapsed) .world-zone-banner {
+    max-width: calc(100% - 68px);
+  }
+}
+
+/* Mobile xoay ngang (VD: 812x375) */
+@media (max-height: 480px) and (orientation: landscape) {
+  body[data-page="games"] .saas-navbar,
+  body[data-page="tools"] .saas-navbar {
+    min-height: 48px;
+  }
+
+  body[data-page="games"] .saas-navbar-inner,
+  body[data-page="tools"] .saas-navbar-inner {
+    padding-top: 4px;
+    padding-bottom: 4px;
+  }
+
+  body[data-page="games"] .subpage-hero,
+  body[data-page="tools"] .subpage-hero {
+    padding: 6px 0;
+    margin-bottom: 6px;
+  }
+
+  body[data-page="games"] .subpage-hero .subpage-badge,
+  body[data-page="tools"] .subpage-hero .subpage-badge,
+  body[data-page="games"] .subpage-hero .subtitle,
+  body[data-page="tools"] .subpage-hero .subtitle {
+    display: none;
+  }
+
+  .landscape-fs-tip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .world-stage-wrap:not(.is-immersive-fullscreen) #worldCanvas,
+  .lab3d-stage-wrap:not(.is-immersive-fullscreen) #lab3DCanvas {
+    height: max(230px, calc(100dvh - 110px));
+  }
+
+  .world-minimap-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  #worldMinimapCanvas {
+    width: 112px;
+    height: 74px;
+    min-width: 112px;
+    min-height: 74px;
+  }
+
+  .world-joystick-zone,
+  .lab3d-joystick-zone {
+    width: 90px;
+    height: 90px;
+  }
+
+  .world-joystick-base,
+  .lab3d-joystick-zone .world-joystick-base {
+    width: 80px;
+    height: 80px;
+  }
+
+  .world-interact-btn,
+  .lab3d-action-btn {
+    padding: 9px 13px;
+    font-size: 12.5px;
+  }
+
+  .lab3d-dock-zones {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .lab3d-dock-zones::-webkit-scrollbar {
+    display: none;
+  }
+
+  .lab3d-dock-zones .filter-chip,
+  .lab3d-dock-actions .btn-sm {
+    white-space: nowrap;
+    flex: 0 0 auto;
+  }
+
+  .lab3d-hint-badge,
+  .lab3d-progress-badge {
+    font-size: 11px;
+    padding: 4px 9px;
   }
 }
 

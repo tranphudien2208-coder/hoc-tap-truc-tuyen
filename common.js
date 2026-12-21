@@ -1277,6 +1277,262 @@ function khoiTaoThanhDieuHuongSaaS() {
   });
 }
 
+function laThietBiCamUngChuan() {
+  if (typeof window === "undefined") return false;
+  const coarse = Boolean(window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
+  const touchCapable = ("ontouchstart" in window) && navigator.maxTouchPoints > 0;
+  return coarse || touchCapable;
+}
+
+function taoBoDieuKhienFullscreen(options) {
+  const opts = options || {};
+  const stageEl = opts.stageEl;
+  const exitSlotEl = opts.exitSlotEl || stageEl;
+  const onChange = typeof opts.onChange === "function" ? opts.onChange : () => {};
+  const canExitOnEsc = typeof opts.canExitOnEsc === "function" ? opts.canExitOnEsc : () => true;
+  const exitLabel = opts.exitLabel || "✕ Thoát";
+
+  if (!stageEl) {
+    return {
+      enter: () => {},
+      exit: () => {},
+      toggle: () => {},
+      isActive: () => false,
+      exitNativeKeepPseudo: () => {},
+      refresh: () => {}
+    };
+  }
+
+  let active = false;
+  let rotateDismissed = false;
+  let nativeEntered = false;
+  let suppressNextFsExit = false;
+
+  const isTouch = laThietBiCamUngChuan();
+  stageEl.classList.toggle("is-touch-device", isTouch);
+
+  // Nút nổi "✕ Thoát" đặt bên trong chính phần tử toàn màn hình
+  let exitBtn = stageEl.querySelector(".immersive-exit-btn");
+  if (!exitBtn) {
+    exitBtn = document.createElement("button");
+    exitBtn.type = "button";
+    exitBtn.className = "immersive-exit-btn";
+    exitBtn.textContent = exitLabel;
+    exitBtn.setAttribute("aria-label", "Thoát chế độ toàn màn hình");
+    exitBtn.hidden = true;
+    exitSlotEl.appendChild(exitBtn);
+  } else if (exitSlotEl && exitBtn.parentElement !== exitSlotEl) {
+    exitSlotEl.appendChild(exitBtn);
+  }
+
+  // Thanh gợi ý xoay ngang nhẹ trên điện thoại khi chưa khóa xoay được (iOS Safari)
+  let rotateHint = stageEl.querySelector(".immersive-rotate-hint");
+  if (!rotateHint) {
+    rotateHint = document.createElement("div");
+    rotateHint.className = "immersive-rotate-hint";
+    rotateHint.hidden = true;
+    rotateHint.innerHTML = `
+      <span>🔄 Xoay ngang điện thoại để trải nghiệm rộng nhất</span>
+      <button type="button" class="immersive-rotate-dismiss" aria-label="Ẩn gợi ý xoay ngang">✕</button>
+    `;
+    stageEl.appendChild(rotateHint);
+  }
+
+  const dismissBtn = rotateHint.querySelector(".immersive-rotate-dismiss");
+  if (dismissBtn) {
+    dismissBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      rotateDismissed = true;
+      rotateHint.hidden = true;
+    });
+  }
+
+  const updateTouchAndHint = () => {
+    const touchNow = laThietBiCamUngChuan();
+    stageEl.classList.toggle("is-touch-device", touchNow);
+    const isPortrait = window.innerHeight > window.innerWidth;
+    if (!isPortrait) {
+      rotateHint.hidden = true;
+      return;
+    }
+    rotateHint.hidden = !(active && touchNow && !rotateDismissed);
+  };
+
+  const notifyResize = () => {
+    try { onChange(active); } catch (_) {}
+    requestAnimationFrame(() => {
+      try { onChange(active); } catch (_) {}
+    });
+    setTimeout(() => {
+      try { onChange(active); } catch (_) {}
+    }, 90);
+    setTimeout(() => {
+      try { onChange(active); } catch (_) {}
+    }, 280);
+  };
+
+  const getNativeFsElement = () => (
+    document.fullscreenElement
+    || document.webkitFullscreenElement
+    || document.msFullscreenElement
+    || null
+  );
+
+  const exitNativeOnly = () => {
+    const fsEl = getNativeFsElement();
+    if (!fsEl) return;
+    try {
+      const fn = document.exitFullscreen || document.webkitExitFullscreen || document.msExitFullscreen;
+      if (typeof fn === "function") {
+        const res = fn.call(document);
+        if (res && typeof res.catch === "function") res.catch(() => {});
+      }
+    } catch (_) {}
+  };
+
+  const exitNativeKeepPseudo = () => {
+    if (getNativeFsElement() === stageEl) {
+      suppressNextFsExit = true;
+      nativeEntered = false;
+      exitNativeOnly();
+    }
+  };
+
+  const enter = () => {
+    active = true;
+    rotateDismissed = false;
+    stageEl.classList.add("is-immersive-fullscreen");
+    document.documentElement.classList.add("is-immersive-locked");
+    document.body.classList.add("is-immersive-locked");
+    exitBtn.hidden = false;
+
+    const reqFs = stageEl.requestFullscreen || stageEl.webkitRequestFullscreen || stageEl.msRequestFullscreen;
+    if (typeof reqFs === "function") {
+      try {
+        const p = reqFs.call(stageEl);
+        if (p && typeof p.then === "function") {
+          p.then(() => {
+            nativeEntered = true;
+            if (laThietBiCamUngChuan() && screen.orientation && typeof screen.orientation.lock === "function") {
+              try {
+                const lp = screen.orientation.lock("landscape");
+                if (lp && typeof lp.catch === "function") lp.catch(() => {});
+              } catch (_) {}
+            }
+            updateTouchAndHint();
+            notifyResize();
+          }).catch(() => {
+            nativeEntered = false;
+            updateTouchAndHint();
+            notifyResize();
+          });
+        } else {
+          nativeEntered = Boolean(getNativeFsElement());
+        }
+      } catch (_) {
+        nativeEntered = false;
+      }
+    }
+
+    // Thử khóa ngang ngay cả khi không hỗ trợ Promise requestFullscreen
+    if (laThietBiCamUngChuan() && !nativeEntered && screen.orientation && typeof screen.orientation.lock === "function") {
+      try {
+        const lp = screen.orientation.lock("landscape");
+        if (lp && typeof lp.catch === "function") lp.catch(() => {});
+      } catch (_) {}
+    }
+
+    updateTouchAndHint();
+    notifyResize();
+  };
+
+  const exit = () => {
+    if (!active && !stageEl.classList.contains("is-immersive-fullscreen")) return;
+    active = false;
+    rotateDismissed = false;
+    nativeEntered = false;
+    suppressNextFsExit = false;
+
+    if (getNativeFsElement() === stageEl) {
+      exitNativeOnly();
+    }
+    try {
+      if (screen.orientation && typeof screen.orientation.unlock === "function") {
+        screen.orientation.unlock();
+      }
+    } catch (_) {}
+
+    stageEl.classList.remove("is-immersive-fullscreen");
+    document.documentElement.classList.remove("is-immersive-locked");
+    document.body.classList.remove("is-immersive-locked");
+    exitBtn.hidden = true;
+    rotateHint.hidden = true;
+    notifyResize();
+  };
+
+  const toggle = () => {
+    if (active) exit();
+    else enter();
+  };
+
+  exitBtn.addEventListener("click", (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    exit();
+  });
+
+  const handleFsChange = () => {
+    const fsEl = getNativeFsElement();
+    if (fsEl === stageEl) {
+      nativeEntered = true;
+      updateTouchAndHint();
+      notifyResize();
+      return;
+    }
+    if (suppressNextFsExit) {
+      suppressNextFsExit = false;
+      updateTouchAndHint();
+      notifyResize();
+      return;
+    }
+    if (active && nativeEntered && !fsEl) {
+      exit();
+    } else {
+      updateTouchAndHint();
+      notifyResize();
+    }
+  };
+
+  document.addEventListener("fullscreenchange", handleFsChange);
+  document.addEventListener("webkitfullscreenchange", handleFsChange);
+
+  const handleResize = () => {
+    updateTouchAndHint();
+    notifyResize();
+  };
+  window.addEventListener("resize", handleResize);
+  window.addEventListener("orientationchange", handleResize);
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && active && canExitOnEsc()) {
+      e.preventDefault();
+      exit();
+    }
+  });
+
+  return {
+    enter,
+    exit,
+    toggle,
+    isActive: () => active,
+    exitNativeKeepPseudo,
+    refresh: handleResize
+  };
+}
+
+window.laThietBiCamUngChuan = laThietBiCamUngChuan;
+window.taoBoDieuKhienFullscreen = taoBoDieuKhienFullscreen;
+
 apDungGiaoDienDaLuu();
 capNhatNutCauLamSai();
 document.addEventListener("DOMContentLoaded", khoiTaoThanhDieuHuongSaaS);

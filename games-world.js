@@ -193,10 +193,21 @@ function tinhCapBacHocVien(xp) {
   return "Tân binh Số";
 }
 
+let worldFsCtrl = null;
+
+function capNhatChuRank2D() {
+  const rankEl = document.getElementById("worldRankStat");
+  if (!rankEl) return;
+  const p = worldState.progress;
+  const rankName = p.badgeUnlocked ? "Hiệp sĩ Công nghệ" : tinhCapBacHocVien(p.xp);
+  rankEl.textContent = window.innerWidth <= 640
+    ? `🎖️ ${rankName}`
+    : `🎖️ Cấp bậc: ${rankName}`;
+}
+
 function capNhatHudVaNhiemVu2D() {
   const xpEl = document.getElementById("worldXpStat");
   const starsEl = document.getElementById("worldStarsStat");
-  const rankEl = document.getElementById("worldRankStat");
   const bestEl = document.getElementById("worldBestXpStat");
   const badgeEl = document.getElementById("worldBadgeStatus");
   const questsList = document.getElementById("worldQuestsList");
@@ -204,9 +215,9 @@ function capNhatHudVaNhiemVu2D() {
 
   const p = worldState.progress;
   if (xpEl) xpEl.textContent = `⚡ XP: ${p.xp}`;
-  if (starsEl) starsEl.textContent = `⭐ Sao tri thức: ${p.stars}`;
-  if (rankEl) rankEl.textContent = `🎖️ Cấp bậc: ${p.badgeUnlocked ? "Hiệp sĩ Công nghệ" : tinhCapBacHocVien(p.xp)}`;
-  if (bestEl) bestEl.textContent = `🏆 Kỷ lục XP: ${p.bestXp}`;
+  if (starsEl) starsEl.textContent = window.innerWidth <= 640 ? `⭐ Sao: ${p.stars}` : `⭐ Sao tri thức: ${p.stars}`;
+  capNhatChuRank2D();
+  if (bestEl) bestEl.textContent = window.innerWidth <= 640 ? `🏆 Kỷ lục: ${p.bestXp}` : `🏆 Kỷ lục XP: ${p.bestXp}`;
   if (skinSel && skinSel.value !== p.skin) skinSel.value = p.skin;
 
   if (badgeEl) {
@@ -868,6 +879,7 @@ function moTramTroChoi2D(stationKey) {
   if (modalTitle) modalTitle.textContent = `${st.icon} ${st.name}`;
   if (modalBar) modalBar.hidden = false;
   if (host) {
+    if (worldFsCtrl && worldFsCtrl.isActive()) worldFsCtrl.exitNativeKeepPseudo();
     host.classList.remove("is-world-hidden");
     host.classList.add("is-station-modal");
   }
@@ -924,6 +936,7 @@ function chuyenCheDoTrangTroChoi(mode) {
     capNhatHienThiPanelKhuVuc();
     batDauVongLap2D();
   } else {
+    if (worldFsCtrl && worldFsCtrl.isActive()) worldFsCtrl.exit();
     batTatCheDoPhiThuyen2D(false);
     dungVongLap2D();
     if (worldSec) worldSec.hidden = true;
@@ -938,10 +951,14 @@ function chuyenCheDoTrangTroChoi(mode) {
 
 function chinhKichThuocCanvas2D() {
   const canvas = document.getElementById("worldCanvas");
+  const wrap = document.getElementById("worldStageWrap");
   if (!canvas) return;
   const dpr = Math.min(2, window.devicePixelRatio || 1);
-  const cw = canvas.clientWidth || 900;
-  const ch = canvas.clientHeight || 490;
+  const isFs = Boolean(worldFsCtrl && worldFsCtrl.isActive());
+  const rawW = isFs ? (wrap?.clientWidth || window.innerWidth) : (canvas.clientWidth || wrap?.clientWidth || 900);
+  const rawH = isFs ? (wrap?.clientHeight || window.innerHeight) : (canvas.clientHeight || 400);
+  const cw = Math.max(240, rawW);
+  const ch = Math.max(200, rawH);
   worldState.width = cw;
   worldState.height = ch;
 
@@ -951,6 +968,7 @@ function chinhKichThuocCanvas2D() {
     canvas.width = targetW;
     canvas.height = targetH;
   }
+  capNhatChuRank2D();
 }
 
 function veHinhChuNhatBoGoc(ctx, x, y, w, h, r) {
@@ -1594,7 +1612,9 @@ function veKhungCanhTheGioi() {
   ].sort((a, b) => a.y - b.y);
   entities.forEach((e) => e.draw());
 
-  const laCamUng = (typeof window !== "undefined") && (window.innerWidth <= 768 || ("ontouchstart" in window) || navigator.maxTouchPoints > 0);
+  const laCamUng = typeof window.laThietBiCamUngChuan === "function"
+    ? window.laThietBiCamUngChuan()
+    : Boolean(window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
   if (worldState.nearestTarget && !laCamUng) {
     const trg = worldState.nearestTarget.data;
     const hintLabel = worldState.nearestTarget.kind === "launchpad"
@@ -1841,7 +1861,7 @@ function capNhatTrangThaiTheGioi(dt) {
     }
   }
   if (zoneBanner) {
-    const mobileNarrow = window.innerWidth <= 480;
+    const mobileNarrow = window.innerWidth <= 480 || window.innerHeight <= 420;
     const names = {
       arena: mobileNarrow ? "🏛️ Bắc · Đấu Trường" : "🏛️ Khu Bắc · Sân Khấu Đấu Trường Tri Thức",
       binary: mobileNarrow ? "⚡ Đông · Nhị Phân" : "⚡ Khu Đông · Sân Mạch Điện Nhị Phân",
@@ -2133,13 +2153,32 @@ function ganSuKienDieuKhien2D() {
   }
 
   if (fsBtn && stageWrap) {
-    fsBtn.addEventListener("click", () => {
-      const entering = !stageWrap.classList.contains("is-fullscreen");
-      stageWrap.classList.toggle("is-fullscreen", entering);
+    const capNhatNhanFs = (entering) => {
       const label = fsBtn.querySelector(".world-btn-label");
       if (label) label.textContent = entering ? " Thoát toàn màn" : " Toàn màn hình";
-      setTimeout(chinhKichThuocCanvas2D, 60);
-    });
+      fsBtn.setAttribute("aria-pressed", String(entering));
+    };
+    if (typeof window.taoBoDieuKhienFullscreen === "function") {
+      worldFsCtrl = window.taoBoDieuKhienFullscreen({
+        stageEl: stageWrap,
+        exitLabel: "✕ Thoát",
+        canExitOnEsc: () => !worldState.stationOpen && !worldState.spaceMode,
+        onChange: (entering) => {
+          capNhatNhanFs(entering);
+          chinhKichThuocCanvas2D();
+        }
+      });
+      fsBtn.addEventListener("click", () => {
+        worldFsCtrl.toggle();
+      });
+    } else {
+      fsBtn.addEventListener("click", () => {
+        const entering = !stageWrap.classList.contains("is-immersive-fullscreen");
+        stageWrap.classList.toggle("is-immersive-fullscreen", entering);
+        capNhatNhanFs(entering);
+        setTimeout(chinhKichThuocCanvas2D, 60);
+      });
+    }
   }
 
   const minimapToggle = document.getElementById("worldMinimapToggleBtn");
@@ -2171,7 +2210,7 @@ function khoiTaoTheGioi2D() {
   khoiTaoSaoParallax();
 
   const minimapWrap = document.getElementById("worldMinimapWrap");
-  if (minimapWrap && window.innerWidth <= 480) {
+  if (minimapWrap && (window.innerWidth <= 480 || window.innerHeight <= 480)) {
     minimapWrap.classList.add("is-collapsed");
   }
 

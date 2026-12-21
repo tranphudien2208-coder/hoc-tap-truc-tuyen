@@ -1637,6 +1637,27 @@ function tuongTacVoiDoiTuong(spec) {
   moThietBiLab3D(spec.key, lab3dState.viewMode === "walk");
 }
 
+let labFsCtrl = null;
+
+function laCamUngLab3D() {
+  if (typeof window.laThietBiCamUngChuan === "function") return window.laThietBiCamUngChuan();
+  const coarse = Boolean(window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
+  const touchCapable = ("ontouchstart" in window) && navigator.maxTouchPoints > 0;
+  return coarse || touchCapable;
+}
+
+function capNhatGoiYLab3D() {
+  const hint = document.getElementById("lab3DHintBadge");
+  if (!hint) return;
+  const isTouch = laCamUngLab3D();
+  const isWalk = lab3dState.viewMode === "walk";
+  if (isWalk) {
+    hint.textContent = isTouch ? "Kéo Joystick · Chạm ⚡" : "WASD / Mũi tên · E / Space";
+  } else {
+    hint.textContent = isTouch ? "Kéo xoay · Chạm thiết bị" : "Kéo xoay · Bấm thiết bị";
+  }
+}
+
 function batTatCheDoDiDaoLab3D(forceState) {
   const nextWalk = typeof forceState === "boolean" ? forceState : lab3dState.viewMode !== "walk";
   lab3dState.viewMode = nextWalk ? "walk" : "orbit";
@@ -1644,7 +1665,7 @@ function batTatCheDoDiDaoLab3D(forceState) {
   lab3dState.joyVec = { x: 0, y: 0 };
 
   const btn = document.getElementById("lab3DWalkModeBtn");
-  const hint = document.getElementById("lab3DHintBadge");
+  const fsWalkBtn = document.getElementById("lab3DFsWalkBtn");
   const joyZone = document.getElementById("lab3DJoystickZone");
   const actionBtn = document.getElementById("lab3DActionBtn");
 
@@ -1653,19 +1674,13 @@ function batTatCheDoDiDaoLab3D(forceState) {
     btn.setAttribute("aria-pressed", String(nextWalk));
     btn.textContent = nextWalk ? "🎥 Xoay toàn phòng" : "🚶 Đi dạo tự do";
   }
-
-  if (hint) {
-    const isNarrow = window.innerWidth <= 640;
-    if (nextWalk) {
-      hint.textContent = isNarrow
-        ? "🚶 Kéo Joystick đi dạo · Bấm nút ⚡ gần bàn"
-        : "🚶 WASD / Mũi tên để đi dạo · Bấm E hoặc Space mở thiết bị";
-    } else {
-      hint.textContent = isNarrow
-        ? "👆 Vuốt để xoay · Chạm thiết bị 3D"
-        : "🖱️ Kéo để xoay · Bấm thiết bị 3D để thực hành";
-    }
+  if (fsWalkBtn) {
+    fsWalkBtn.setAttribute("aria-pressed", String(nextWalk));
+    fsWalkBtn.textContent = nextWalk ? "🎥 Xoay" : "🚶 Đi dạo";
+    fsWalkBtn.classList.toggle("is-active", nextWalk);
   }
+
+  capNhatGoiYLab3D();
 
   if (joyZone) joyZone.hidden = !nextWalk;
   if (actionBtn) actionBtn.hidden = !nextWalk;
@@ -1704,15 +1719,15 @@ function capNhatKichThuocLab3D() {
   const wrap = document.getElementById("lab3DStageWrap");
   if (!canvas || !wrap || !lab3dState.renderer || !lab3dState.camera) return;
 
-  const w = Math.max(300, wrap.clientWidth);
-  const h = wrap.classList.contains("is-fullscreen")
-    ? Math.max(320, wrap.clientHeight)
-    : (window.innerWidth <= 640 ? 390 : 520);
+  const isFs = Boolean((labFsCtrl && labFsCtrl.isActive()) || wrap.classList.contains("is-immersive-fullscreen"));
+  const w = Math.max(260, Math.round(isFs ? (wrap.clientWidth || window.innerWidth) : (wrap.clientWidth || canvas.clientWidth || 800)));
+  const h = Math.max(220, Math.round(isFs ? (wrap.clientHeight || window.innerHeight) : (canvas.clientHeight || wrap.clientHeight || 380)));
 
   lab3dState.renderer.setSize(w, h, false);
   lab3dState.camera.aspect = w / h;
   lab3dState.camera.updateProjectionMatrix();
   capNhatBadgeTienDoLab3D();
+  capNhatGoiYLab3D();
 }
 
 function datGocNhinLab3D(zoneKey) {
@@ -1759,6 +1774,7 @@ function moWorkstationLab3D(deviceSpec) {
   if (classicTabBar) classicTabBar.hidden = true;
 
   if (host) {
+    if (labFsCtrl && labFsCtrl.isActive()) labFsCtrl.exitNativeKeepPseudo();
     host.classList.remove("is-lab-hidden");
     host.classList.add("is-workstation-overlay");
   }
@@ -1859,6 +1875,7 @@ function chuyenCheDoCongCu(mode) {
       batDauVongLapLab3D();
     }
   } else {
+    if (labFsCtrl && labFsCtrl.isActive()) labFsCtrl.exit();
     dungVongLapLab3D();
     if (lab3dState.flyTimer) {
       clearTimeout(lab3dState.flyTimer);
@@ -1924,7 +1941,11 @@ function vongLapLab3D(nowMs) {
     capNhatDoiTuongGanNhatWalkMode();
 
     if (lab3dState.camera && lab3dState.controls && THREE) {
-      const camGoalPos = new THREE.Vector3(p.x * 0.72, window.innerWidth <= 640 ? 5.1 : 4.3, Math.min(11.4, p.z + (window.innerWidth <= 640 ? 6.4 : 5.4)));
+      const isCompact = window.innerWidth <= 640;
+      const isShort = window.innerHeight <= 480;
+      const camY = isCompact ? 5.1 : (isShort ? 4.5 : 4.3);
+      const camZOff = isCompact ? 6.4 : (isShort ? 5.8 : 5.4);
+      const camGoalPos = new THREE.Vector3(p.x * 0.72, camY, Math.min(11.4, p.z + camZOff));
       const camGoalTarget = new THREE.Vector3(p.x, 1.15, p.z - 0.7);
       lab3dState.camera.position.lerp(camGoalPos, Math.min(1, dt * 6));
       lab3dState.controls.target.lerp(camGoalTarget, Math.min(1, dt * 7));
@@ -2017,7 +2038,7 @@ function vongLapLab3D(nowMs) {
     if (isFocus) focusedItem = item;
   });
 
-  const isTouchScreen = window.innerWidth <= 768 || ("ontouchstart" in window) || navigator.maxTouchPoints > 0;
+  const isTouchScreen = laCamUngLab3D();
   if (hoverLabel && wrap && focusedItem && !lab3dState.activeDeviceKey && THREE && !(lab3dState.viewMode === "walk" && isTouchScreen)) {
     const worldPos = new THREE.Vector3(0, focusedItem.anchorY, 0);
     focusedItem.group.localToWorld(worldPos);
@@ -2170,13 +2191,37 @@ function ganSuKienLab3D() {
   }
 
   if (fsBtn && wrap) {
-    fsBtn.addEventListener("click", () => {
-      const entering = !wrap.classList.contains("is-fullscreen");
-      wrap.classList.toggle("is-fullscreen", entering);
+    const fsTopBar = document.getElementById("lab3DFsTopBar") || wrap;
+    const capNhatNhanFs = (entering) => {
       const label = fsBtn.querySelector(".lab3d-btn-label");
       if (label) label.textContent = entering ? " Thoát toàn màn" : " Toàn màn hình";
-      setTimeout(capNhatKichThuocLab3D, 60);
-    });
+      fsBtn.setAttribute("aria-pressed", String(entering));
+    };
+    if (typeof window.taoBoDieuKhienFullscreen === "function") {
+      labFsCtrl = window.taoBoDieuKhienFullscreen({
+        stageEl: wrap,
+        exitSlotEl: fsTopBar,
+        exitLabel: "✕ Thoát",
+        canExitOnEsc: () => {
+          const pCard = document.getElementById("lab3DPodiumCard");
+          return !lab3dState.activeDeviceKey && !(pCard && !pCard.hidden);
+        },
+        onChange: (entering) => {
+          capNhatNhanFs(entering);
+          capNhatKichThuocLab3D();
+        }
+      });
+      fsBtn.addEventListener("click", () => {
+        labFsCtrl.toggle();
+      });
+    } else {
+      fsBtn.addEventListener("click", () => {
+        const entering = !wrap.classList.contains("is-immersive-fullscreen");
+        wrap.classList.toggle("is-immersive-fullscreen", entering);
+        capNhatNhanFs(entering);
+        setTimeout(capNhatKichThuocLab3D, 60);
+      });
+    }
   }
 
   if (host) {

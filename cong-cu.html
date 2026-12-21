@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Công cụ thực hành Tin học — Thầy Điền Tin Học</title>
   <meta name="description" content="Công cụ chuyển đổi hệ đếm nhị phân, thập phân, thập lục phân; quy đổi đơn vị lưu trữ và sân chơi chạy code Python, HTML/CSS trực tiếp trên trình duyệt.">
   <meta property="og:type" content="website">
@@ -20,7 +20,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=20261217e">
+  <link rel="stylesheet" href="style.css?v=20261221">
   <script type="importmap">
     {
       "imports": {
@@ -75,13 +75,17 @@
       <div class="btn-group">
         <button type="button" id="btnModeLab3D" class="btn btn-primary btn-sm" onclick="chuyenCheDoCongCu('lab3d')">🧊 Phòng Lab 3D</button>
         <button type="button" id="btnModeClassicTools" class="btn btn-secondary btn-sm" onclick="chuyenCheDoCongCu('classic')">📋 Danh sách Tab cổ điển</button>
+        <span class="landscape-fs-tip">💡 Bấm <strong>⛶ Toàn màn hình</strong> để xem tràn viền</span>
       </div>
     </div>
 
     <section id="lab3DSection" class="lab3d-panel card" aria-label="Phòng Lab Tin Học 3D">
       <div id="lab3DStageWrap" class="lab3d-stage-wrap">
         <canvas id="lab3DCanvas" aria-label="Mô hình Phòng Lab Tin Học 3D gồm 10 thiết bị thực hành"></canvas>
-        <div id="lab3DHintBadge" class="lab3d-hint-badge">🖱️ Kéo để xoay · Bấm thiết bị 3D để thực hành</div>
+        <div id="lab3DHintBadge" class="lab3d-hint-badge">Kéo xoay · Bấm thiết bị</div>
+        <div id="lab3DFsTopBar" class="lab3d-fs-topbar">
+          <button type="button" id="lab3DFsWalkBtn" class="lab3d-fs-walk-btn" aria-pressed="false" onclick="batTatCheDoDiDaoLab3D()">🚶 Đi dạo</button>
+        </div>
         <div id="lab3DProgressBadge" class="lab3d-progress-badge" aria-live="polite">🧭 Đã khám phá 0/10 thiết bị</div>
         <div id="lab3DHoverLabel" class="lab3d-hover-label" hidden>
           <span id="lab3DHoverZone" class="lab3d-hover-zone">Tiểu học</span>
@@ -734,7 +738,7 @@
   </footer>
 
   <script defer src="https://cdn.jsdelivr.net/npm/dompurify@3.2.4/dist/purify.min.js"></script>
-  <script defer src="common.js?v=20261217"></script>
+  <script defer src="common.js?v=20261221"></script>
   <script defer src="tools.js?v=20261217"></script>
   <script defer src="tools-typing.js?v=20261217"></script>
   <script defer src="tools-mouse-explorer.js?v=20261217"></script>
@@ -743,6 +747,6 @@
   <script defer src="tools-sql.js?v=20261217"></script>
   <script defer src="tools-pixel.js?v=20261217"></script>
   <script defer src="tools-sheet.js?v=20261217"></script>
-  <script type="module" src="tools-lab3d.js?v=20261217e"></script>
+  <script type="module" src="tools-lab3d.js?v=20261221"></script>
 </body>
 </html>
