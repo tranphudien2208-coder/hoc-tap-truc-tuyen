@@ -219,6 +219,12 @@ function doPost(e) {
       return jsonOutput(result);
     }
 
+    if (request.action === "generateLessonWithAI") {
+      const user = requireTeacher(request.sessionToken);
+      const result = proxyGenerateLessonWithAI(request, user);
+      return jsonOutput(result);
+    }
+
     return textOutput("Unknown action");
   } catch (error) {
     console.error("Lesson backend failed:", error);
@@ -234,6 +240,7 @@ function doPost(e) {
       "getAdminLessons",
       "getStudentLessonDetail",
       "submitQuiz",
+      "generateLessonWithAI",
       "getResults",
       "updateResultScore",
       "deleteResult",
@@ -1414,6 +1421,54 @@ function assertSubmissionLimit(hoTen, lop, resolvedId, lessonTitle, gioiHan) {
   if (count >= gioiHan) {
     throw new Error(`Bạn đã vượt quá giới hạn ${gioiHan} lượt nộp cho bài kiểm tra này`);
   }
+}
+
+function proxyGenerateLessonWithAI(request, user) {
+  const properties = PropertiesService.getScriptProperties();
+  const essayApiUrl = String(properties.getProperty("ESSAY_API_URL") || "").trim();
+  if (!/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/i.test(essayApiUrl)) {
+    throw new Error("Quản trị viên chưa cấu hình khóa ESSAY_API_URL hợp lệ trong Script Properties của lesson_backend.gs");
+  }
+  const internalSecret = String(properties.getProperty("INTERNAL_LESSON_GEN_SECRET") || "").trim();
+  const forwardPayload = {
+    action: "generateLesson",
+    grade: request.grade,
+    subject: request.subject,
+    bookSeries: request.bookSeries,
+    topic: request.topic,
+    title: request.title,
+    sourceText: request.sourceText,
+    mcqCount: request.mcqCount,
+    tfCount: request.tfCount,
+    essayCount: request.essayCount,
+    requestedBy: user && user.username ? String(user.username) : ""
+  };
+  if (internalSecret) {
+    forwardPayload.internalSecret = internalSecret;
+  }
+
+  // Không bọc UrlFetchApp trong LockService để không làm nghẽn học sinh đang nộp bài
+  const response = UrlFetchApp.fetch(essayApiUrl, {
+    method: "post",
+    contentType: "application/json",
+    payload: JSON.stringify(forwardPayload),
+    muteHttpExceptions: true
+  });
+  const status = response.getResponseCode();
+  const rawText = response.getContentText() || "";
+  if (status < 200 || status >= 300) {
+    throw new Error(`Máy chủ AI soạn bài trả về HTTP ${status}`);
+  }
+  let data;
+  try {
+    data = JSON.parse(rawText || "{}");
+  } catch (_) {
+    throw new Error("Máy chủ AI soạn bài trả về dữ liệu không hợp lệ");
+  }
+  if (!data || typeof data !== "object") {
+    throw new Error("Máy chủ AI soạn bài không trả về phản hồi hợp lệ");
+  }
+  return data;
 }
 
 function submitQuiz(request) {

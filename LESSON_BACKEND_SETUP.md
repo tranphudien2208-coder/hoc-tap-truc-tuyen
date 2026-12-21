@@ -40,7 +40,8 @@ Trong Apps Script:
 | Property | Giá trị |
 |---|---|
 | `LESSON_SPREADSHEET_ID` | ID Google Sheet ở bước 1 |
-| `ESSAY_API_URL` | **Bắt buộc nếu có câu tự luận chấm AI**; URL Web App `/exec` của backend chấm tự luận (`essay_backend.gs`). Vì lý do bảo mật, `lesson_backend.gs` chỉ đọc URL này từ Script Properties và **không nhận** từ trình duyệt học sinh. |
+| `ESSAY_API_URL` | **Bắt buộc nếu có câu tự luận chấm AI hoặc AI soạn bài**; URL Web App `/exec` của backend chấm tự luận (`essay_backend.gs`). Vì lý do bảo mật, `lesson_backend.gs` chỉ đọc URL này từ Script Properties và **không nhận** từ trình duyệt học sinh. |
+| `INTERNAL_LESSON_GEN_SECRET` | Không bắt buộc; chuỗi bí mật nội bộ trùng khớp với `INTERNAL_LESSON_GEN_SECRET` trong `essay_backend.gs` để khóa chặt action `generateLesson` (chỉ cho phép gọi qua proxy `generateLessonWithAI` sau khi giáo viên đã đăng nhập). |
 | `LEGACY_LESSON_SPREADSHEET_ID` | Không bắt buộc; ID Sheet cũ có tab `Lessons` cần nhập dữ liệu |
 | `INITIAL_ADMIN_USERNAME` | Không bắt buộc; mặc định là `admin` |
 | `INITIAL_ADMIN_PASSWORD` | Mật khẩu khởi tạo bí mật, dài từ 12 ký tự trở lên |
