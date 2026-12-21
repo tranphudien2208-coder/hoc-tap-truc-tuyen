@@ -3163,17 +3163,11 @@ function dinhDangLoiAiGen(error) {
   if (/phiên đăng nhập|hết hạn|cần đăng nhập|unauthorized/i.test(raw)) {
     return "Phiên đăng nhập giáo viên đã hết hạn. Vui lòng đăng nhập lại rồi thử lại.";
   }
-  if (/giới hạn AI soạn bài|quota|429|vượt quota/i.test(raw)) {
-    return "Đã chạm giới hạn lượt AI soạn bài hoặc hạn mức Gemini hôm nay. Thầy thử lại sau hoặc chỉnh MAX_DAILY_LESSON_GEN trong Script Properties.";
-  }
-  if (/503|quá tải|too many simultaneous|bận|lock/i.test(raw)) {
-    return "Máy chủ AI đang bận tạm thời. Thầy vui lòng chờ vài giây rồi bấm Tạo bản nháp bằng AI lại.";
-  }
-  if (/ESSAY_API_URL/i.test(raw)) {
-    return "Chưa cấu hình ESSAY_API_URL hợp lệ trong Script Properties của lesson_backend.gs.";
-  }
   if (/Unknown action/i.test(raw)) {
     return "Backend lesson_backend.gs chưa cập nhật phiên bản mới (thiếu action generateLessonWithAI). Hãy dán mã mới và triển khai New version.";
+  }
+  if (/giới hạn AI soạn bài|MAX_DAILY_LESSON_GEN|HTTP\s*\d{3}|ESSAY_API_URL|trần thời gian|GEMINI_API_KEY/i.test(raw)) {
+    return raw;
   }
   return raw;
 }
@@ -3222,7 +3216,12 @@ async function taoBanNhapBangAI() {
   }
   if (btnHuy) btnHuy.textContent = "Hủy yêu cầu";
   if (previewWrap) previewWrap.hidden = true;
-  datTrangThaiAiGen("Đang gửi yêu cầu tới Gemini AI (có thể mất 10–30 giây)...");
+  const startTime = Date.now();
+  datTrangThaiAiGen("Đang tạo bài bằng AI... (0s)");
+  const timerId = setInterval(() => {
+    const sec = Math.max(1, Math.floor((Date.now() - startTime) / 1000));
+    datTrangThaiAiGen(`Đang tạo bài bằng AI... (${sec}s)`);
+  }, 1000);
 
   try {
     const result = await postAuthenticatedApi(
@@ -3244,10 +3243,11 @@ async function taoBanNhapBangAI() {
     if (!lesson || !Array.isArray(lesson.questions)) {
       throw new Error("Dữ liệu bản nháp AI trả về không hợp lệ.");
     }
+    const totalSec = Math.max(1, Math.round((Date.now() - startTime) / 1000));
     aiGenDraftData = lesson;
     aiGenMetaInput = { monHoc, lopHoc, chuDe, tieuDe };
     hienThiXemTruocAiSoanBai(lesson);
-    datTrangThaiAiGen(`Đã tạo xong bản nháp gồm ${lesson.questions.length} câu hỏi. Thầy kiểm tra bên dưới rồi chọn cách áp dụng.`);
+    datTrangThaiAiGen(`Đã tạo xong bản nháp gồm ${lesson.questions.length} câu hỏi trong ${totalSec}s. Thầy kiểm tra bên dưới rồi chọn cách áp dụng.`);
   } catch (error) {
     if (error && error.name === "UserCancelledError") {
       datTrangThaiAiGen("Đã hủy yêu cầu tạo bản nháp AI.");
@@ -3256,6 +3256,7 @@ async function taoBanNhapBangAI() {
       datTrangThaiAiGen(dinhDangLoiAiGen(error), true);
     }
   } finally {
+    clearInterval(timerId);
     aiGenAbortController = null;
     if (btnTao) {
       btnTao.disabled = false;
