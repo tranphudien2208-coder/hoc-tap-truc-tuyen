@@ -40,6 +40,7 @@ Trong Apps Script:
 | Property | Giá trị |
 |---|---|
 | `LESSON_SPREADSHEET_ID` | ID Google Sheet ở bước 1 |
+| `ESSAY_API_URL` | **Bắt buộc nếu có câu tự luận chấm AI**; URL Web App `/exec` của backend chấm tự luận (`essay_backend.gs`). Vì lý do bảo mật, `lesson_backend.gs` chỉ đọc URL này từ Script Properties và **không nhận** từ trình duyệt học sinh. |
 | `LEGACY_LESSON_SPREADSHEET_ID` | Không bắt buộc; ID Sheet cũ có tab `Lessons` cần nhập dữ liệu |
 | `INITIAL_ADMIN_USERNAME` | Không bắt buộc; mặc định là `admin` |
 | `INITIAL_ADMIN_PASSWORD` | Mật khẩu khởi tạo bí mật, dài từ 12 ký tự trở lên |
@@ -152,6 +153,7 @@ Bài cũ chưa có chủ sở hữu được gán tự động khi tên giáo vi
 | `Tài khoản quản trị chưa được khởi tạo` | Trong Apps Script, thêm `INITIAL_ADMIN_PASSWORD` vào **Project Settings → Script Properties** (12–128 ký tự), triển khai **New version** của Web App, rồi đăng nhập bằng `INITIAL_ADMIN_USERNAME` (mặc định `admin`) và mật khẩu đó. |
 | `Tên đăng nhập hoặc mật khẩu không đúng` khi đăng nhập lần đầu | Kiểm tra `INITIAL_ADMIN_USERNAME` (mặc định `admin`), `INITIAL_ADMIN_PASSWORD`, độ dài mật khẩu và đảm bảo đã triển khai backend mới. Nếu thuộc tính mật khẩu đã bị xóa, lần đăng nhập trước có thể đã thành công; hãy thử mật khẩu tài khoản hiện tại. |
 | `Chưa cấu hình Google Sheet` | Kiểm tra `LESSON_SPREADSHEET_ID` trong Script Properties; giá trị chỉ là ID, không phải toàn bộ URL. |
+| `Quản trị viên chưa cấu hình khóa ESSAY_API_URL hợp lệ` | Mở Apps Script của `lesson_backend.gs` → **Project Settings → Script Properties**, thêm khóa `ESSAY_API_URL` bằng đúng URL Web App kết thúc bằng `/exec` của `essay_backend.gs`, lưu lại rồi triển khai **New version**. |
 | `Unknown action`, lỗi API hoặc đăng nhập cứ thất bại sau khi sửa mã | Tạo **New version** và triển khai lại Web App. Kiểm tra `SCRIPT_URL` trong `app.js` trỏ đúng URL `/exec`. |
 | Không thấy mục quản lý tài khoản hoặc kết quả | Đăng nhập bằng tài khoản có vai trò **Quản trị viên**; tài khoản Giáo viên không có các mục này. |
 | Backend báo lỗi quyền truy cập Sheet | Kiểm tra deployment là **Execute as: Me**, đăng nhập đúng chủ sở hữu Apps Script và chấp thuận quyền truy cập Sheet. |

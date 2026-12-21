@@ -45,6 +45,8 @@ const SESSION_LIFETIME_SECONDS = 8 * 60 * 60;
 const LESSON_BACKEND_VERSION = "teacher-auth-v2.8";
 const STUDENT_LESSONS_CACHE_KEY = "STUDENT_LESSONS_V28_JSON";
 const STUDENT_LESSONS_CACHE_TTL_SECONDS = 480;
+const SUBMISSION_DEDUP_CACHE_PREFIX = "SUBMIT_DEDUP_V1_";
+const SUBMISSION_DEDUP_TTL_SECONDS = 300;
 
 function clearStudentLessonsCache() {
   try {
@@ -213,7 +215,7 @@ function doPost(e) {
     }
 
     if (request.action === "submitQuiz") {
-      const result = withScriptLock(() => submitQuiz(request));
+      const result = submitQuiz(request);
       return jsonOutput(result);
     }
 
@@ -1340,6 +1342,80 @@ function getQuestionMaxPointsBackend(q) {
   return q && (q.type === "trueFalse" || q.type === "essay") ? 1 : 0.25;
 }
 
+function normalizeClientSubmissionId(raw) {
+  const cleaned = typeof raw === "string" ? raw.trim() : "";
+  if (!cleaned || cleaned.length < 6 || cleaned.length > 120) return "";
+  return cleaned.replace(/[^A-Za-z0-9_-]/g, "").slice(0, 100);
+}
+
+function getCachedSubmissionResponse(dedupKey) {
+  if (!dedupKey) return null;
+  try {
+    const raw = CacheService.getScriptCache().get(dedupKey);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return parsed && parsed.success === true ? parsed : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+function saveCachedSubmissionResponse(dedupKey, payload) {
+  if (!dedupKey || !payload) return;
+  try {
+    const serialized = JSON.stringify(payload);
+    if (serialized.length <= 90000) {
+      CacheService.getScriptCache().put(dedupKey, serialized, SUBMISSION_DEDUP_TTL_SECONDS);
+    } else {
+      const compact = {
+        success: true,
+        diemSo: payload.diemSo,
+        soYDung: payload.soYDung,
+        tongSoY: payload.tongSoY,
+        essayResults: payload.essayResults || [],
+        questionReview: []
+      };
+      const compactStr = JSON.stringify(compact);
+      if (compactStr.length <= 90000) {
+        CacheService.getScriptCache().put(dedupKey, compactStr, SUBMISSION_DEDUP_TTL_SECONDS);
+      } else {
+        CacheService.getScriptCache().put(
+          dedupKey,
+          JSON.stringify({
+            success: true,
+            duplicate: true,
+            diemSo: payload.diemSo,
+            soYDung: payload.soYDung,
+            tongSoY: payload.tongSoY,
+            essayResults: [],
+            questionReview: []
+          }),
+          SUBMISSION_DEDUP_TTL_SECONDS
+        );
+      }
+    }
+  } catch (_) {}
+}
+
+function assertSubmissionLimit(hoTen, lop, resolvedId, lessonTitle, gioiHan) {
+  if (!(gioiHan > 0)) return;
+  const resultRows = getResultSheet().getDataRange().getDisplayValues();
+  let count = 0;
+  const targetHoTen = hoTen.toLowerCase();
+  const targetLop = lop.toLowerCase();
+  for (let r = 1; r < resultRows.length; r += 1) {
+    const rHoTen = String(resultRows[r][1] || "").trim().toLowerCase();
+    const rLop = String(resultRows[r][2] || "").trim().toLowerCase();
+    const rBai = String(resultRows[r][5] || resultRows[r][3] || "").trim();
+    if (rHoTen === targetHoTen && rLop === targetLop && (rBai === resolvedId || rBai === lessonTitle)) {
+      count += 1;
+    }
+  }
+  if (count >= gioiHan) {
+    throw new Error(`Bạn đã vượt quá giới hạn ${gioiHan} lượt nộp cho bài kiểm tra này`);
+  }
+}
+
 function submitQuiz(request) {
   if (
     typeof request.hoTen !== "string" ||
@@ -1355,6 +1431,13 @@ function submitQuiz(request) {
   const maBaiHoc = typeof request.maBaiHoc === "string" ? request.maBaiHoc.trim().slice(0, 100) : "";
   if (!hoTen || !lop) {
     throw new Error("Thiếu họ tên hoặc lớp học sinh");
+  }
+
+  const clientSubmissionId = normalizeClientSubmissionId(request.clientSubmissionId);
+  const dedupKey = clientSubmissionId ? `${SUBMISSION_DEDUP_CACHE_PREFIX}${clientSubmissionId}` : "";
+  const cachedResponse = getCachedSubmissionResponse(dedupKey);
+  if (cachedResponse) {
+    return cachedResponse;
   }
 
   const lessonRows = getLessonRows();
@@ -1386,21 +1469,6 @@ function submitQuiz(request) {
   const lessonTitle = String(lessonRow[1] || baiHoc).trim().slice(0, 200);
   const resolvedId = String(lessonRow[0] || maBaiHoc).trim().slice(0, 100);
   const gioiHan = Number(lessonRow[18] || 0);
-  if (gioiHan > 0) {
-    const resultRows = getResultSheet().getDataRange().getDisplayValues();
-    let count = 0;
-    for (let r = 1; r < resultRows.length; r += 1) {
-      const rHoTen = String(resultRows[r][1] || "").trim().toLowerCase();
-      const rLop = String(resultRows[r][2] || "").trim().toLowerCase();
-      const rBai = String(resultRows[r][5] || resultRows[r][3] || "").trim();
-      if (rHoTen === hoTen.toLowerCase() && rLop === lop.toLowerCase() && (rBai === resolvedId || rBai === lessonTitle)) {
-        count += 1;
-      }
-    }
-    if (count >= gioiHan) {
-      throw new Error(`Bạn đã vượt quá giới hạn ${gioiHan} lượt nộp cho bài kiểm tra này`);
-    }
-  }
 
   const cauHoi = JSON.parse(lessonRow[3] || "[]");
   if (!Array.isArray(cauHoi) || cauHoi.length === 0) {
@@ -1456,19 +1524,24 @@ function submitQuiz(request) {
     }
   });
 
+  // Kiểm tra sớm giới hạn lượt nộp trước khi gọi AI để tránh tốn quota vô ích
+  if (gioiHan > 0 && essayPayloads.length > 0) {
+    assertSubmissionLimit(hoTen, lop, resolvedId, lessonTitle, gioiHan);
+  }
+
   let essayResults = [];
   const essayResultByIdx = {};
   if (essayPayloads.length > 0) {
     if (request.consent !== true) {
       throw new Error("Cần xác nhận đồng ý gửi bài tự luận đến AI để chấm điểm");
     }
-    const propEssayUrl = PropertiesService.getScriptProperties().getProperty("ESSAY_API_URL") || "";
-    const reqEssayUrl = typeof request.essayApiUrl === "string" ? request.essayApiUrl.trim() : "";
-    const essayApiUrl = propEssayUrl || reqEssayUrl;
+    const essayApiUrl = String(
+      PropertiesService.getScriptProperties().getProperty("ESSAY_API_URL") || ""
+    ).trim();
     if (!/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/i.test(essayApiUrl)) {
-      throw new Error("URL backend chấm tự luận chưa được cấu hình hợp lệ");
+      throw new Error("Quản trị viên chưa cấu hình khóa ESSAY_API_URL hợp lệ trong Script Properties của lesson_backend.gs");
     }
-    const submissionId = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    const submissionId = clientSubmissionId || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
     const essayResponse = UrlFetchApp.fetch(essayApiUrl, {
       method: "post",
       contentType: "application/json",
@@ -1535,16 +1608,6 @@ function submitQuiz(request) {
   });
   const chiTietJSON = JSON.stringify(chiTietBaiLam).slice(0, 45000);
 
-  getResultSheet().appendRow([
-    new Date(),
-    hoTen,
-    lop,
-    lessonTitle,
-    diemSo,
-    resolvedId,
-    chiTietJSON
-  ]);
-
   const questionReview = cauHoi.map((q) => ({
     type: q.type || "multiple",
     correct: q.type === "multiple" || !q.type ? Number(q.ans) : q.type === "trueFalse" ? q.answers : null,
@@ -1552,7 +1615,7 @@ function submitQuiz(request) {
     rubric: q.type === "essay" ? (q.rubric || []) : null
   }));
 
-  return {
+  const responsePayload = {
     success: true,
     diemSo: diemSo.toFixed(2),
     soYDung,
@@ -1560,6 +1623,28 @@ function submitQuiz(request) {
     essayResults,
     questionReview
   };
+
+  // Chỉ giữ ScriptLock trong đoạn ngắn kiểm tra trùng/giới hạn và ghi dòng mới (~100–200ms)
+  return withScriptLock(() => {
+    const dedupAfterLock = getCachedSubmissionResponse(dedupKey);
+    if (dedupAfterLock) {
+      return dedupAfterLock;
+    }
+    if (gioiHan > 0) {
+      assertSubmissionLimit(hoTen, lop, resolvedId, lessonTitle, gioiHan);
+    }
+    getResultSheet().appendRow([
+      new Date(),
+      hoTen,
+      lop,
+      lessonTitle,
+      diemSo,
+      resolvedId,
+      chiTietJSON
+    ]);
+    saveCachedSubmissionResponse(dedupKey, responsePayload);
+    return responsePayload;
+  });
 }
 
 function updateResultScore(request) {

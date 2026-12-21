@@ -1223,10 +1223,32 @@ function apDungKetQuaChamLenGiaoDien(cauHoi, dapAnDaChon, questionReview) {
   return { diemDat, soYDung, tongSoY };
 }
 
+const SUBMIT_RETRY_WINDOWS_MS = [
+  [1200, 1300], // Lần gửi lại 1/3: 1.2s–2.5s
+  [2500, 2000], // Lần gửi lại 2/3: 2.5s–4.5s
+  [4500, 2500]  // Lần gửi lại 3/3: 4.5s–7.0s
+];
+
+function taoClientSubmissionId() {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return `sub_${crypto.randomUUID().replace(/-/g, "")}`;
+  }
+  return `sub_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 12)}`;
+}
+
+async function choThuLaiNopBai(retryIndex, prefixText = "Lớp đang nộp bài đông") {
+  const maxRetries = SUBMIT_RETRY_WINDOWS_MS.length;
+  const [baseMs, jitterMs] = SUBMIT_RETRY_WINDOWS_MS[Math.min(retryIndex, maxRetries - 1)];
+  thongBaoTienDo(`${prefixText}, tự động gửi lại lần ${retryIndex + 1}/${maxRetries}...`);
+  await choTreNgauNhien(baseMs, jitterMs);
+}
+
 async function luuKetQuaLamBai(ketQua) {
-  const payload = JSON.stringify({ action: "submitQuiz", ...ketQua });
-  const maxAttempts = 3;
-  for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+  const clientSubmissionId = ketQua.clientSubmissionId || taoClientSubmissionId();
+  ketQua.clientSubmissionId = clientSubmissionId;
+  const payload = JSON.stringify({ action: "submitQuiz", ...ketQua, clientSubmissionId });
+  const maxRetries = SUBMIT_RETRY_WINDOWS_MS.length;
+  for (let attempt = 0; attempt <= maxRetries; attempt += 1) {
     try {
       const response = await fetch(SCRIPT_URL, {
         method: "POST",
@@ -1235,20 +1257,16 @@ async function luuKetQuaLamBai(ketQua) {
       const saveResult = (await response.text()).trim();
       if (!response.ok || saveResult !== "Saved") {
         const msg = saveResult.replace(/^Error:\s*/, "") || `HTTP ${response.status}`;
-        if (attempt + 1 < maxAttempts && laLoiTamThoiMayChu(response.status, saveResult)) {
-          const baseWait = attempt === 0 ? 2000 : 4000;
-          thongBaoTienDo(`Hệ thống đang bận, tự động thử lưu lại (lần ${attempt + 2}/${maxAttempts})...`);
-          await choTreNgauNhien(baseWait, 1500);
+        if (attempt < maxRetries && laLoiTamThoiMayChu(response.status, saveResult)) {
+          await choThuLaiNopBai(attempt);
           continue;
         }
         throw new Error(msg);
       }
       return;
     } catch (err) {
-      if (attempt + 1 < maxAttempts && (err instanceof TypeError || laLoiTamThoiMayChu(0, err && err.message))) {
-        const baseWait = attempt === 0 ? 2000 : 4000;
-        thongBaoTienDo(`Kết nối đang bận, tự động thử lưu lại (lần ${attempt + 2}/${maxAttempts})...`);
-        await choTreNgauNhien(baseWait, 1500);
+      if (attempt < maxRetries && (err instanceof TypeError || (err && err.name === "AbortError") || laLoiTamThoiMayChu(0, err && err.message))) {
+        await choThuLaiNopBai(attempt);
         continue;
       }
       throw err;
@@ -1381,20 +1399,21 @@ async function nopBai(tuDong = daHetGioBaiLam) {
   try {
     const dungServerCham = Boolean(bai._fromServerV28) || !coDuLieuDapAn(cauHoi);
     if (dungServerCham) {
+      const clientSubmissionId = taoClientSubmissionId();
       const serverPayload = JSON.stringify({
         action: "submitQuiz",
+        clientSubmissionId,
         maBaiHoc: String(bai[0] || ""),
         baiHoc: bai[1],
         pin: layPinDaLuu(bai),
         hoTen,
         lop,
         answers: dapAnDaChon,
-        consent: Boolean(document.getElementById("dongYChamAI")?.checked),
-        essayApiUrl: ESSAY_API_URL
+        consent: Boolean(document.getElementById("dongYChamAI")?.checked)
       });
       let serverData = null;
-      const maxAttempts = 3;
-      for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+      const maxRetries = SUBMIT_RETRY_WINDOWS_MS.length;
+      for (let attempt = 0; attempt <= maxRetries; attempt += 1) {
         const controller = new AbortController();
         const timeoutMs = cauHoiTuLuan.length > 0 ? 60000 : 30000;
         const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
@@ -1407,16 +1426,19 @@ async function nopBai(tuDong = daHetGioBaiLam) {
           });
         } catch (fetchErr) {
           clearTimeout(timeoutId);
-          if (fetchErr && fetchErr.name === "AbortError") {
+          const isTimeout = Boolean(fetchErr && fetchErr.name === "AbortError");
+          const isRetryableNetwork = fetchErr instanceof TypeError || isTimeout || laLoiTamThoiMayChu(0, fetchErr && fetchErr.message);
+          if (attempt < maxRetries && isRetryableNetwork) {
+            await choThuLaiNopBai(
+              attempt,
+              isTimeout ? "Phản hồi chậm do lớp nộp bài đông" : "Lớp đang nộp bài đông"
+            );
+            continue;
+          }
+          if (isTimeout) {
             throw new Error(cauHoiTuLuan.length > 0
               ? "Quá thời gian chờ chấm tự luận. Hãy bấm nộp lại để thử lại."
               : "Quá thời gian kết nối máy chủ. Hãy bấm nộp lại để thử lại.");
-          }
-          if (attempt + 1 < maxAttempts && (fetchErr instanceof TypeError || laLoiTamThoiMayChu(0, fetchErr && fetchErr.message))) {
-            const baseWait = attempt === 0 ? 2000 : 4000;
-            thongBaoTienDo(`Hệ thống đang bận, tự động thử nộp lại (lần ${attempt + 2}/${maxAttempts})...`);
-            await choTreNgauNhien(baseWait, 1500);
-            continue;
           }
           throw fetchErr;
         } finally {
@@ -1424,10 +1446,8 @@ async function nopBai(tuDong = daHetGioBaiLam) {
         }
         const rawText = await response.text();
         if (!response.ok) {
-          if (laLoiTamThoiMayChu(response.status, rawText) && attempt + 1 < maxAttempts) {
-            const baseWait = attempt === 0 ? 2000 : 4000;
-            thongBaoTienDo(`Máy chủ đang bận, hệ thống đang tự thử lại (lần ${attempt + 2}/${maxAttempts})...`);
-            await choTreNgauNhien(baseWait, 1500);
+          if (laLoiTamThoiMayChu(response.status, rawText) && attempt < maxRetries) {
+            await choThuLaiNopBai(attempt);
             continue;
           }
           throw new Error(`HTTP ${response.status}`);
@@ -1435,10 +1455,8 @@ async function nopBai(tuDong = daHetGioBaiLam) {
         try {
           serverData = JSON.parse(rawText);
         } catch (_) {
-          if (laLoiTamThoiMayChu(0, rawText) && attempt + 1 < maxAttempts) {
-            const baseWait = attempt === 0 ? 2000 : 4000;
-            thongBaoTienDo(`Hệ thống đang quá tải tạm thời, tự động thử lại (lần ${attempt + 2}/${maxAttempts})...`);
-            await choTreNgauNhien(baseWait, 1500);
+          if (laLoiTamThoiMayChu(0, rawText) && attempt < maxRetries) {
+            await choThuLaiNopBai(attempt);
             continue;
           }
           throw new Error(rawText.replace(/^Error:\s*/, "") || "Máy chủ trả về phản hồi không hợp lệ.");
@@ -1448,11 +1466,9 @@ async function nopBai(tuDong = daHetGioBaiLam) {
           && serverData.success === false
           && typeof serverData.error === "string"
           && laLoiTamThoiMayChu(0, serverData.error)
-          && attempt + 1 < maxAttempts
+          && attempt < maxRetries
         ) {
-          const baseWait = attempt === 0 ? 2000 : 4000;
-          thongBaoTienDo(`Hệ thống đang bận (${serverData.error.slice(0, 40)}), tự động thử lại (lần ${attempt + 2}/${maxAttempts})...`);
-          await choTreNgauNhien(baseWait, 1500);
+          await choThuLaiNopBai(attempt);
           continue;
         }
         break;
@@ -1624,6 +1640,7 @@ async function nopBai(tuDong = daHetGioBaiLam) {
       };
     });
     ketQuaChoLuu = {
+      clientSubmissionId: taoClientSubmissionId(),
       hoTen,
       lop,
       baiHoc: bai[1],
