@@ -28,7 +28,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css?v=20261221q">
-  <link rel="stylesheet" href="admin.css?v=20261221">
+  <link rel="stylesheet" href="admin.css?v=20261221s">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.21/dist/katex.min.css">
   <!-- Thư viện SheetJS xuất file Excel -->
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -114,6 +114,14 @@
       </div>
     </div>
 
+    <div id="canhBaoTenHienThiAdmin" class="admin-name-banner" hidden role="status">
+      <span>💡 Tên hiển thị tài khoản của bạn đang là <code>admin</code> (sẽ hiện <code>GV: admin</code> ở trang học sinh). Hãy đổi sang <strong>Thầy Điền</strong> trong mục Quản lý tài khoản.</span>
+      <div class="admin-name-banner-actions">
+        <button type="button" class="btn-secondary btn-sm" onclick="diToiQuanLyTaiKhoan()">Đi tới Quản lý tài khoản</button>
+        <button type="button" class="btn-secondary btn-sm" onclick="dongCanhBaoTenAdmin()" aria-label="Đóng gợi ý" title="Đóng gợi ý">✕</button>
+      </div>
+    </div>
+
     <section class="card teacher-account-panel" id="quanLyTaiKhoan" hidden>
       <h3>Quản lý tài khoản giáo viên</h3>
       <p class="teacher-data-note">Tạo tên đăng nhập và mật khẩu cho giáo viên, cập nhật vai trò hoặc khóa quyền truy cập. Để trống mật khẩu khi sửa nếu không muốn đổi.</p>
@@ -155,7 +163,10 @@
     </section>
     
     <section class="card" id="soanBai">
-      <h3>1. Đăng bài học & Soạn câu hỏi</h3>
+      <div class="section-head-with-ai">
+        <h3>1. Đăng bài học & Soạn câu hỏi</h3>
+        <button type="button" class="btn-ai-launch" id="btnMoAiSoanBai" onclick="moModalAiSoanBai()">✨ AI Soạn bài &amp; Câu hỏi nhanh</button>
+      </div>
 
       <label for="monHoc"><strong>Môn học:</strong></label>
       <input type="text" id="monHoc" list="goiYMonHoc" placeholder="Chọn hoặc nhập môn học">
@@ -666,6 +677,102 @@
       </div>
     </div>
 
+    <div id="modalAiSoanBai" class="app-modal" hidden role="dialog" aria-modal="true" aria-labelledby="tieuDeModalAiSoanBai">
+      <div class="app-modal-content card ai-gen-modal-content">
+        <div class="app-modal-header">
+          <h4 id="tieuDeModalAiSoanBai">✨ Trợ lý AI Soạn bài &amp; Câu hỏi nhanh</h4>
+          <button type="button" class="btn-secondary btn-sm" onclick="huyHoacDongModalAiSoanBai()">Đóng</button>
+        </div>
+
+        <form id="formAiSoanBai" class="ai-gen-form" onsubmit="event.preventDefault(); taoBanNhapBangAI();">
+          <div class="grid-3 ai-gen-grid">
+            <div class="input-group">
+              <label for="aiGenMonHoc">Môn học</label>
+              <input type="text" id="aiGenMonHoc" list="goiYMonHoc" maxlength="80" placeholder="Tin học">
+            </div>
+            <div class="input-group">
+              <label for="aiGenLop">Khối lớp</label>
+              <select id="aiGenLop">
+                <option value="">-- Không cố định --</option>
+                <option value="1">Lớp 1</option>
+                <option value="2">Lớp 2</option>
+                <option value="3">Lớp 3</option>
+                <option value="4">Lớp 4</option>
+                <option value="5">Lớp 5</option>
+                <option value="6">Lớp 6</option>
+                <option value="7">Lớp 7</option>
+                <option value="8">Lớp 8</option>
+                <option value="9">Lớp 9</option>
+                <option value="10">Lớp 10</option>
+                <option value="11">Lớp 11</option>
+                <option value="12">Lớp 12</option>
+              </select>
+            </div>
+            <div class="input-group">
+              <label for="aiGenBoSach">Bộ sách</label>
+              <select id="aiGenBoSach">
+                <option value="Kết nối tri thức với cuộc sống">Kết nối tri thức</option>
+                <option value="Chân trời sáng tạo">Chân trời sáng tạo</option>
+                <option value="Cánh diều">Cánh diều</option>
+                <option value="">Tự do</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid-2 ai-gen-grid">
+            <div class="input-group">
+              <label for="aiGenChuDe">Chủ đề</label>
+              <input type="text" id="aiGenChuDe" list="goiYChuDe" maxlength="150" placeholder="VD: Chủ đề 1: Máy tính và cộng đồng">
+            </div>
+            <div class="input-group">
+              <label for="aiGenTieuDe">Tên bài học</label>
+              <input type="text" id="aiGenTieuDe" maxlength="200" placeholder="VD: Bài 1: Thông tin và dữ liệu">
+            </div>
+          </div>
+
+          <div class="input-group">
+            <label for="aiGenNguon">Nội dung nguồn / dàn ý SGK</label>
+            <textarea id="aiGenNguon" rows="5" maxlength="15000" placeholder="Dán nội dung bài học, các mục chính, ví dụ hoặc yêu cầu riêng..."></textarea>
+            <small class="ai-gen-hint">Dán nội dung bài học, dàn ý SGK hoặc ghi chú (tùy chọn — nếu để trống AI sẽ tự bám sát chương trình GDPT 2018).</small>
+          </div>
+
+          <div class="grid-3 ai-gen-grid ai-gen-counts">
+            <div class="input-group">
+              <label for="aiGenSoMcq">Trắc nghiệm (0–25)</label>
+              <input type="number" id="aiGenSoMcq" min="0" max="25" step="1" value="10">
+            </div>
+            <div class="input-group">
+              <label for="aiGenSoTf">Đúng/Sai 4 ý (0–6)</label>
+              <input type="number" id="aiGenSoTf" min="0" max="6" step="1" value="2">
+            </div>
+            <div class="input-group">
+              <label for="aiGenSoEssay">Tự luận kèm barem (0–5)</label>
+              <input type="number" id="aiGenSoEssay" min="0" max="5" step="1" value="1">
+            </div>
+          </div>
+
+          <div class="ai-gen-actions">
+            <button type="submit" class="btn-ai-launch" id="btnAiGenTao">✨ Tạo bản nháp bằng AI</button>
+            <button type="button" class="btn-secondary" id="btnAiGenHuy" onclick="huyHoacDongModalAiSoanBai()">Hủy</button>
+          </div>
+          <p id="aiGenTrangThai" class="inline-status ai-gen-status" role="status" aria-live="polite"></p>
+        </form>
+
+        <div id="aiGenPreviewWrap" class="ai-gen-preview-wrap" hidden>
+          <div class="ai-gen-preview-head">
+            <h5>Xem trước bản nháp AI</h5>
+            <span id="aiGenPreviewStats" class="ai-gen-preview-stats"></span>
+          </div>
+          <div id="aiGenPreviewSummary" class="ai-gen-preview-summary"></div>
+          <div id="aiGenPreviewQuestions" class="question-preview-list ai-gen-preview-questions"></div>
+          <div class="ai-gen-apply-actions">
+            <button type="button" class="btn-success" onclick="apDungAiSoanBai('merge')">📥 Điền vào bài đang soạn (Gộp thêm câu hỏi)</button>
+            <button type="button" class="btn-primary" onclick="apDungAiSoanBai('replace')">♻️ Thay thế toàn bộ nội dung đang soạn</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <div id="modalXemTruocBai" class="app-modal" hidden role="dialog" aria-modal="true" aria-labelledby="tieuDeModalXemTruoc">
       <div class="app-modal-content card">
         <div class="app-modal-header">
@@ -698,6 +805,6 @@
   <script src="https://cdn.jsdelivr.net/npm/katex@0.16.21/dist/katex.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/katex@0.16.21/dist/contrib/auto-render.min.js"></script>
   <script src="common.js?v=20261221q"></script>
-  <script src="admin.js?v=20261221p"></script>
+  <script src="admin.js?v=20261221s"></script>
 </body>
 </html>

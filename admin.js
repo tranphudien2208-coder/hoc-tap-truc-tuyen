@@ -28,14 +28,30 @@ function chuyenDoiHienMatKhau(inputId, btn) {
   }
 }
 
-async function postAuthenticatedApi(action, payload = {}) {
+async function postAuthenticatedApi(action, payload = {}, options = {}) {
   const sessionToken = taiKhoanDangNhap && taiKhoanDangNhap.sessionToken;
   if (!["login", "getLoginSalt"].includes(action) && !sessionToken) {
     throw new Error("Phiên đăng nhập đã hết. Hãy đăng nhập lại.");
   }
 
   const controller = new AbortController();
-  const timeoutMs = action === "login" && !payload.passwordProof ? 300000 : 30000;
+  const externalSignal = options && options.signal;
+  let abortedByUser = false;
+  const onExternalAbort = () => {
+    abortedByUser = true;
+    controller.abort();
+  };
+  if (externalSignal) {
+    if (externalSignal.aborted) {
+      abortedByUser = true;
+      controller.abort();
+    } else {
+      externalSignal.addEventListener("abort", onExternalAbort, { once: true });
+    }
+  }
+  const timeoutMs = Number(options && options.timeoutMs) > 0
+    ? Number(options.timeoutMs)
+    : (action === "login" && !payload.passwordProof ? 300000 : action === "generateLessonWithAI" ? 90000 : 30000);
   const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const response = await fetch(SCRIPT_URL, {
@@ -60,9 +76,17 @@ async function postAuthenticatedApi(action, payload = {}) {
     return data;
   } catch (error) {
     if (error.name === "AbortError") {
+      if (abortedByUser) {
+        const cancelErr = new Error("Đã hủy yêu cầu tạo bản nháp AI.");
+        cancelErr.name = "UserCancelledError";
+        throw cancelErr;
+      }
       if (action === "login") {
         const waitLimit = payload.passwordProof ? "30 giây" : "5 phút";
         throw new Error(`Đăng nhập chưa hoàn tất sau ${waitLimit}. Kiểm tra Apps Script → Executions trước khi thử lại.`);
+      }
+      if (action === "generateLessonWithAI") {
+        throw new Error("AI đang phản hồi quá lâu (quá 90 giây). Thầy thử giảm số lượng câu hỏi hoặc bấm tạo lại.");
       }
       throw new Error("Máy chủ xác thực phản hồi quá lâu. Hãy kiểm tra Apps Script đã được triển khai và thử lại.");
     }
@@ -72,6 +96,7 @@ async function postAuthenticatedApi(action, payload = {}) {
     throw error;
   } finally {
     clearTimeout(timeoutId);
+    if (externalSignal) externalSignal.removeEventListener("abort", onExternalAbort);
   }
 }
 
@@ -262,6 +287,7 @@ function moKhoGiaoVienSauDangNhap() {
   document.getElementById("timKiemBaiHocAdmin").value = "";
 
   hienThiTrangThaiDangNhap(`Đã đăng nhập với tên ${taiKhoanDangNhap.username}.`);
+  capNhatCanhBaoTenAdmin();
   datLaiFormBaiHoc();
   khoiPhucBanNhap();
   taiDanhSachBaiHocAdmin();
@@ -372,6 +398,8 @@ function dangXuatGiaoVien() {
   document.getElementById("quanLyTaiKhoan").hidden = true;
   document.getElementById("linkKetQuaHocTap").hidden = true;
   document.getElementById("ketQuaHocTap").hidden = true;
+  const banner = document.getElementById("canhBaoTenHienThiAdmin");
+  if (banner) banner.hidden = true;
   hienThiTrangThaiDangNhap("Đã đăng xuất khỏi không gian giáo viên.");
 }
 
@@ -538,6 +566,7 @@ async function luuTaiKhoanGiaoVien(event) {
       }
       document.getElementById("tenTaiKhoanDangNhap").textContent = result.account.name;
       document.getElementById("giaoVienDangChon").textContent = result.account.name;
+      capNhatCanhBaoTenAdmin();
     }
     huySuaTaiKhoanGiaoVien();
     if (isChangingOwnPassword) {
@@ -3050,6 +3079,309 @@ function taoHtmlThongKeNangCao(parsed) {
     </div>
   `;
 }
+
+// ==========================================================================
+// TRỢ LÝ AI SOẠN BÀI NHANH & NHẮC ĐỔI TÊN HIỂN THỊ MẶC ĐỊNH
+// ==========================================================================
+let aiGenDraftData = null;
+let aiGenMetaInput = null;
+let aiGenAbortController = null;
+let daDongCanhBaoTenAdmin = false;
+
+function capNhatCanhBaoTenAdmin() {
+  const banner = document.getElementById("canhBaoTenHienThiAdmin");
+  if (!banner) return;
+  const displayName = String((taiKhoanDangNhap && taiKhoanDangNhap.name) || "").trim().toLowerCase();
+  const showBanner = Boolean(taiKhoanDangNhap && displayName === "admin" && !daDongCanhBaoTenAdmin);
+  banner.hidden = !showBanner;
+}
+
+function dongCanhBaoTenAdmin() {
+  daDongCanhBaoTenAdmin = true;
+  const banner = document.getElementById("canhBaoTenHienThiAdmin");
+  if (banner) banner.hidden = true;
+}
+
+function diToiQuanLyTaiKhoan() {
+  const section = document.getElementById("quanLyTaiKhoan");
+  if (!section || section.hidden) {
+    alert("Chỉ tài khoản Quản trị viên mới có thể mở mục Quản lý tài khoản.");
+    return;
+  }
+  section.scrollIntoView({ behavior: "smooth", block: "start" });
+  const inputName = document.getElementById("tenTaiKhoanForm");
+  if (inputName) setTimeout(() => inputName.focus({ preventScroll: true }), 450);
+}
+
+function datTrangThaiAiGen(message, isError = false) {
+  const statusEl = document.getElementById("aiGenTrangThai");
+  if (!statusEl) return;
+  statusEl.textContent = message || "";
+  statusEl.classList.toggle("error", Boolean(isError));
+}
+
+function moModalAiSoanBai() {
+  if (!taiKhoanDangNhap || !taiKhoanDangNhap.sessionToken) {
+    alert("Vui lòng đăng nhập tài khoản giáo viên trước khi dùng AI soạn bài.");
+    return;
+  }
+  const modal = document.getElementById("modalAiSoanBai");
+  if (!modal) return;
+
+  const monHocChinh = (document.getElementById("monHoc")?.value || "").trim();
+  const lopChinh = (document.getElementById("lopHoc")?.value || "").trim();
+  const chuDeChinh = (document.getElementById("chuDe")?.value || "").trim();
+  const tieuDeChinh = (document.getElementById("tieuDe")?.value || "").trim();
+
+  const oMon = document.getElementById("aiGenMonHoc");
+  const oLop = document.getElementById("aiGenLop");
+  const oChuDe = document.getElementById("aiGenChuDe");
+  const oTieuDe = document.getElementById("aiGenTieuDe");
+
+  if (oMon) oMon.value = monHocChinh || oMon.value.trim() || "Tin học";
+  if (oLop && lopChinh) oLop.value = lopChinh;
+  if (oChuDe && chuDeChinh) oChuDe.value = chuDeChinh;
+  if (oTieuDe && tieuDeChinh) oTieuDe.value = tieuDeChinh;
+
+  datTrangThaiAiGen("");
+  modal.hidden = false;
+  if (oTieuDe && !oTieuDe.value.trim()) oTieuDe.focus();
+}
+
+function huyHoacDongModalAiSoanBai() {
+  if (aiGenAbortController) {
+    aiGenAbortController.abort();
+    aiGenAbortController = null;
+    datTrangThaiAiGen("Đã hủy yêu cầu tạo bản nháp AI.");
+    return;
+  }
+  dongModal("modalAiSoanBai");
+}
+
+function dinhDangLoiAiGen(error) {
+  const raw = String((error && error.message) || "Không thể tạo bản nháp bằng AI.");
+  if (/phiên đăng nhập|hết hạn|cần đăng nhập|unauthorized/i.test(raw)) {
+    return "Phiên đăng nhập giáo viên đã hết hạn. Vui lòng đăng nhập lại rồi thử lại.";
+  }
+  if (/giới hạn AI soạn bài|quota|429|vượt quota/i.test(raw)) {
+    return "Đã chạm giới hạn lượt AI soạn bài hoặc hạn mức Gemini hôm nay. Thầy thử lại sau hoặc chỉnh MAX_DAILY_LESSON_GEN trong Script Properties.";
+  }
+  if (/503|quá tải|too many simultaneous|bận|lock/i.test(raw)) {
+    return "Máy chủ AI đang bận tạm thời. Thầy vui lòng chờ vài giây rồi bấm Tạo bản nháp bằng AI lại.";
+  }
+  if (/ESSAY_API_URL/i.test(raw)) {
+    return "Chưa cấu hình ESSAY_API_URL hợp lệ trong Script Properties của lesson_backend.gs.";
+  }
+  if (/Unknown action/i.test(raw)) {
+    return "Backend lesson_backend.gs chưa cập nhật phiên bản mới (thiếu action generateLessonWithAI). Hãy dán mã mới và triển khai New version.";
+  }
+  return raw;
+}
+
+async function taoBanNhapBangAI() {
+  if (aiGenAbortController) return;
+  const monHoc = (document.getElementById("aiGenMonHoc")?.value || "").trim() || "Tin học";
+  const lopHoc = (document.getElementById("aiGenLop")?.value || "").trim();
+  const bookSeries = (document.getElementById("aiGenBoSach")?.value || "").trim();
+  const chuDe = (document.getElementById("aiGenChuDe")?.value || "").trim();
+  const tieuDe = (document.getElementById("aiGenTieuDe")?.value || "").trim();
+  const sourceText = (document.getElementById("aiGenNguon")?.value || "").trim();
+  const mcqCount = Number(document.getElementById("aiGenSoMcq")?.value ?? 10);
+  const tfCount = Number(document.getElementById("aiGenSoTf")?.value ?? 2);
+  const essayCount = Number(document.getElementById("aiGenSoEssay")?.value ?? 1);
+
+  if (!tieuDe && !chuDe && !sourceText) {
+    datTrangThaiAiGen("Vui lòng nhập Tên bài học, Chủ đề hoặc dán nội dung nguồn để AI soạn bài.", true);
+    document.getElementById("aiGenTieuDe")?.focus();
+    return;
+  }
+  if (!Number.isInteger(mcqCount) || mcqCount < 0 || mcqCount > 25) {
+    datTrangThaiAiGen("Số câu trắc nghiệm phải là số nguyên từ 0 đến 25.", true);
+    return;
+  }
+  if (!Number.isInteger(tfCount) || tfCount < 0 || tfCount > 6) {
+    datTrangThaiAiGen("Số câu Đúng/Sai phải là số nguyên từ 0 đến 6.", true);
+    return;
+  }
+  if (!Number.isInteger(essayCount) || essayCount < 0 || essayCount > 5) {
+    datTrangThaiAiGen("Số câu tự luận phải là số nguyên từ 0 đến 5.", true);
+    return;
+  }
+  if (mcqCount + tfCount + essayCount < 1) {
+    datTrangThaiAiGen("Hãy chọn ít nhất 1 câu hỏi để AI soạn.", true);
+    return;
+  }
+
+  const btnTao = document.getElementById("btnAiGenTao");
+  const btnHuy = document.getElementById("btnAiGenHuy");
+  const previewWrap = document.getElementById("aiGenPreviewWrap");
+  aiGenAbortController = new AbortController();
+  if (btnTao) {
+    btnTao.disabled = true;
+    btnTao.textContent = "⏳ AI đang soạn bài...";
+  }
+  if (btnHuy) btnHuy.textContent = "Hủy yêu cầu";
+  if (previewWrap) previewWrap.hidden = true;
+  datTrangThaiAiGen("Đang gửi yêu cầu tới Gemini AI (có thể mất 10–30 giây)...");
+
+  try {
+    const result = await postAuthenticatedApi(
+      "generateLessonWithAI",
+      {
+        grade: lopHoc,
+        subject: monHoc,
+        bookSeries,
+        topic: chuDe,
+        title: tieuDe,
+        sourceText,
+        mcqCount,
+        tfCount,
+        essayCount
+      },
+      { signal: aiGenAbortController.signal, timeoutMs: 90000 }
+    );
+    const lesson = result && result.lesson;
+    if (!lesson || !Array.isArray(lesson.questions)) {
+      throw new Error("Dữ liệu bản nháp AI trả về không hợp lệ.");
+    }
+    aiGenDraftData = lesson;
+    aiGenMetaInput = { monHoc, lopHoc, chuDe, tieuDe };
+    hienThiXemTruocAiSoanBai(lesson);
+    datTrangThaiAiGen(`Đã tạo xong bản nháp gồm ${lesson.questions.length} câu hỏi. Thầy kiểm tra bên dưới rồi chọn cách áp dụng.`);
+  } catch (error) {
+    if (error && error.name === "UserCancelledError") {
+      datTrangThaiAiGen("Đã hủy yêu cầu tạo bản nháp AI.");
+    } else {
+      console.error("Lỗi AI soạn bài:", error);
+      datTrangThaiAiGen(dinhDangLoiAiGen(error), true);
+    }
+  } finally {
+    aiGenAbortController = null;
+    if (btnTao) {
+      btnTao.disabled = false;
+      btnTao.textContent = "✨ Tạo bản nháp bằng AI";
+    }
+    if (btnHuy) btnHuy.textContent = "Hủy";
+  }
+}
+
+function hienThiXemTruocAiSoanBai(lesson) {
+  const wrap = document.getElementById("aiGenPreviewWrap");
+  const statsEl = document.getElementById("aiGenPreviewStats");
+  const summaryEl = document.getElementById("aiGenPreviewSummary");
+  const listEl = document.getElementById("aiGenPreviewQuestions");
+  if (!wrap || !summaryEl || !listEl) return;
+
+  const questions = Array.isArray(lesson.questions) ? lesson.questions : [];
+  const countMcq = questions.filter((q) => !q.type || q.type === "multiple").length;
+  const countTf = questions.filter((q) => q.type === "trueFalse").length;
+  const countEssay = questions.filter((q) => q.type === "essay").length;
+  if (statsEl) {
+    const parts = [];
+    if (countMcq) parts.push(`${countMcq} TN`);
+    if (countTf) parts.push(`${countTf} Đ/S`);
+    if (countEssay) parts.push(`${countEssay} TL`);
+    statsEl.textContent = `Tổng ${questions.length} câu (${parts.join(" · ") || "0"})`;
+  }
+
+  summaryEl.innerHTML = lesson.summaryHtml
+    ? `<strong>Tóm tắt kiến thức:</strong>${lamSachHTML(lesson.summaryHtml)}`
+    : "<em>AI không trả về phần tóm tắt kiến thức.</em>";
+
+  const labels = ["A", "B", "C", "D"];
+  listEl.innerHTML = questions.map((item, idx) => {
+    const loai = item.type === "essay"
+      ? "Tự luận"
+      : item.type === "trueFalse" ? "Đúng/Sai" : "Trắc nghiệm";
+    let bodyHtml = "";
+    if (item.type === "essay") {
+      const rubricItems = Array.isArray(item.rubric) ? item.rubric : [];
+      bodyHtml = `<ul class="preview-options">${rubricItems.map((c) => (
+        `<li><strong>${maHoaHTML(c.criterion)} (${c.maxPoints} điểm):</strong> ${maHoaHTML(c.description)}</li>`
+      )).join("")}</ul>`;
+    } else if (item.type === "trueFalse") {
+      bodyHtml = `<ol type="a" class="preview-options">${(item.statements || []).map((st, sIdx) => (
+        `<li>${lamSachHTML(st)} — <strong class="${item.answers && item.answers[sIdx] ? "ai-gen-correct-opt" : ""}">${item.answers && item.answers[sIdx] ? "Đúng" : "Sai"}</strong></li>`
+      )).join("")}</ol>`;
+    } else {
+      bodyHtml = `<ul class="preview-options">${(item.opts || []).map((opt, oIdx) => (
+        `<li class="${Number(item.ans) === oIdx ? "ai-gen-correct-opt" : ""}"><strong>${labels[oIdx]}.</strong> ${lamSachHTML(opt)}${Number(item.ans) === oIdx ? " ✓" : ""}</li>`
+      )).join("")}</ul>`;
+    }
+    const levelBadge = item.level ? `<span class="ai-gen-level-badge">${maHoaHTML(item.level)}</span>` : "";
+    return `
+      <div class="preview-card">
+        <div><strong>Câu ${idx + 1} (${loai}, ${layDiemToiDaCauHoi(item)} điểm):</strong>${levelBadge} ${lamSachHTML(item.q)}</div>
+        ${bodyHtml}
+        ${item.explanation ? `<div class="question-explanation"><strong>Giải thích:</strong> ${lamSachHTML(item.explanation)}</div>` : ""}
+      </div>
+    `;
+  }).join("");
+
+  wrap.hidden = false;
+  renderMathTrong(summaryEl);
+  renderMathTrong(listEl);
+  wrap.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+function apDungAiSoanBai(mode) {
+  if (!aiGenDraftData || !Array.isArray(aiGenDraftData.questions)) {
+    datTrangThaiAiGen("Chưa có bản nháp AI để áp dụng.", true);
+    return;
+  }
+  const clonedQuestions = JSON.parse(JSON.stringify(aiGenDraftData.questions));
+  const summarySafe = lamSachHTML(aiGenDraftData.summaryHtml || "");
+  const oMon = document.getElementById("monHoc");
+  const oLop = document.getElementById("lopHoc");
+  const oChuDe = document.getElementById("chuDe");
+  const oTieuDe = document.getElementById("tieuDe");
+  const oTomTat = document.getElementById("tomTat");
+  const meta = aiGenMetaInput || {};
+
+  if (mode === "replace") {
+    if (
+      danhSachCauHoiTam.length > 0
+      && !confirm(`Thay thế toàn bộ ${danhSachCauHoiTam.length} câu hỏi và nội dung đang soạn bằng bản nháp AI này?`)
+    ) {
+      return;
+    }
+    if (oMon && meta.monHoc) oMon.value = meta.monHoc;
+    if (oLop && meta.lopHoc) oLop.value = meta.lopHoc;
+    if (oChuDe && meta.chuDe) oChuDe.value = meta.chuDe;
+    if (oTieuDe && meta.tieuDe) oTieuDe.value = meta.tieuDe;
+    if (oTomTat) oTomTat.innerHTML = summarySafe;
+    danhSachCauHoiTam = clonedQuestions;
+    viTriDangSua = -1;
+  } else {
+    if (oMon && !oMon.value.trim() && meta.monHoc) oMon.value = meta.monHoc;
+    if (oLop && !oLop.value.trim() && meta.lopHoc) oLop.value = meta.lopHoc;
+    if (oChuDe && !oChuDe.value.trim() && meta.chuDe) oChuDe.value = meta.chuDe;
+    if (oTieuDe && !oTieuDe.value.trim() && meta.tieuDe) oTieuDe.value = meta.tieuDe;
+    if (oTomTat && summarySafe) {
+      const hasExistingSummary = (oTomTat.textContent || "").trim().length > 0;
+      if (!hasExistingSummary) {
+        oTomTat.innerHTML = summarySafe;
+      } else if (confirm("Ô Tóm tắt bài học đang có nội dung. Bạn muốn thay thế bằng tóm tắt mới do AI tạo không? (Bấm Hủy để giữ tóm tắt cũ và vẫn gộp câu hỏi.)")) {
+        oTomTat.innerHTML = summarySafe;
+      }
+    }
+    danhSachCauHoiTam = danhSachCauHoiTam.concat(clonedQuestions);
+  }
+
+  hienThiDanhSachCauHoiTam();
+  luuBanNhap();
+  dongModal("modalAiSoanBai");
+  const listTarget = document.getElementById("danhSachCauHoiDaThem");
+  if (listTarget) listTarget.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+document.addEventListener("keydown", (event) => {
+  if (event.key !== "Escape") return;
+  const modal = document.getElementById("modalAiSoanBai");
+  if (modal && !modal.hidden) {
+    huyHoacDongModalAiSoanBai();
+  }
+});
 
 if (document.getElementById("danhSachCauHoiDaThem")) {
   hienThiDanhSachCauHoiTam();
