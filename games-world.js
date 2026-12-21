@@ -33,7 +33,7 @@ const PLAZA_SIGNS = [
 
 const WORLD_OBSTACLES = [
   { x: 930, y: 65, w: 540, h: 52 },      // Biển Sân khấu Đấu Trường (Bắc)
-  { x: 1785, y: 565, w: 280, h: 92 },    // Bảng LED Mục tiêu Nhị Phân (Đông)
+  { x: 1785, y: 580, w: 280, h: 92 },    // Bảng LED Mục tiêu Nhị Phân (Đông)
   { x: 382, y: 675, w: 96, h: 96 },      // Phi thuyền đậu trên Bãi phóng (Tây)
   { x: 225, y: 615, w: 60, h: 60 },      // Trạm Ăng-ten Radar (Tây)
   { x: 960, y: 1435, w: 480, h: 52 },    // Biển Trạm An Ninh Mạng (Nam)
@@ -138,9 +138,12 @@ const worldState = {
     spawnTimer: 0,
     shake: 0,
     prevInput: "",
+    bottomInset: 78,
     nextId: 1
   }
 };
+
+let classicHostAnchor = null;
 
 function layNgayHomNayChuoi() {
   const d = new Date();
@@ -326,7 +329,10 @@ function layDanhSachCongTacNhiPhan2D() {
       weight,
       bit: (typeof binState === "object" && binState.bits) ? (binState.bits[i] ? 1 : 0) : 0,
       x: startX + col * 135,
-      y: row === 0 ? 775 : 890,
+      y: row === 0 ? 785 : 900,
+      row,
+      col,
+      cols,
       r: 34
     });
   }
@@ -334,36 +340,103 @@ function layDanhSachCongTacNhiPhan2D() {
 }
 
 /* --- Đồng bộ UI Bối cảnh 4 Khu Vực --- */
+function rutGonChuDapAn2D(html, maxLen) {
+  const tmp = document.createElement("div");
+  tmp.innerHTML = String(html || "");
+  const plain = (tmp.textContent || tmp.innerText || "").replace(/\s+/g, " ").trim();
+  if (!maxLen || plain.length <= maxLen) return plain;
+  return `${plain.slice(0, Math.max(4, maxLen - 1)).trim()}…`;
+}
+
+function veChuXuongDong2D(ctx, text, cx, startY, maxWidth, lineHeight, maxLines) {
+  const words = String(text || "").split(/\s+/).filter(Boolean);
+  if (!words.length) return;
+  const lines = [];
+  let cur = words[0];
+  for (let i = 1; i < words.length; i += 1) {
+    const test = `${cur} ${words[i]}`;
+    if (ctx.measureText(test).width <= maxWidth) {
+      cur = test;
+    } else {
+      lines.push(cur);
+      cur = words[i];
+      if (lines.length === maxLines - 1) {
+        const rest = [cur].concat(words.slice(i + 1)).join(" ");
+        let trimmed = rest;
+        while (trimmed.length > 3 && ctx.measureText(`${trimmed}…`).width > maxWidth) {
+          trimmed = trimmed.slice(0, -1);
+        }
+        lines.push(trimmed === rest ? rest : `${trimmed.trim()}…`);
+        cur = "";
+        break;
+      }
+    }
+  }
+  if (cur && lines.length < maxLines) lines.push(cur);
+  const totalH = (lines.length - 1) * lineHeight;
+  lines.forEach((ln, idx) => {
+    ctx.fillText(ln, cx, startY - totalH / 2 + idx * lineHeight);
+  });
+}
+
 function capNhatKhungArenaTrong2D() {
   if (typeof arenaState !== "object" || !arenaState.initialized) return;
   const metaEl = document.getElementById("worldArenaMeta");
   const qEl = document.getElementById("worldArenaQText");
   const rowEl = document.getElementById("worldArenaOptsRow");
   const fbEl = document.getElementById("worldArenaFeedback");
-  if (!qEl || !rowEl) return;
+
+  const stMetaEl = document.getElementById("worldArenaStageMeta");
+  const stQEl = document.getElementById("worldArenaStageQText");
+  const stOptsEl = document.getElementById("worldArenaStageOpts");
+  const stFbEl = document.getElementById("worldArenaStageFeedback");
+  const stBtn5050 = document.getElementById("worldStageBtn5050");
+  const stBtnMill = document.getElementById("worldStageBtnMill");
+  const stBtnSpeed = document.getElementById("worldStageBtnSpeed");
+  const stBtnNext = document.getElementById("worldStageBtnNext");
 
   const qItem = arenaState.deck && arenaState.deck[arenaState.index];
   if (!qItem) {
-    qEl.innerHTML = "Hãy bấm <strong>🏆 Triệu Phú</strong> hoặc chọn bộ câu hỏi phía trên để bắt đầu!";
-    rowEl.innerHTML = "";
+    if (qEl) qEl.innerHTML = "Hãy bấm <strong>🏆 Triệu Phú</strong> hoặc chọn bộ câu hỏi phía trên để bắt đầu!";
+    if (rowEl) rowEl.innerHTML = "";
+    if (stMetaEl) stMetaEl.textContent = "🏛️ Đấu Trường Tri Thức";
+    if (stQEl) stQEl.innerHTML = "Bấm <strong>🏆 Triệu Phú</strong> hoặc <strong>⚡ 60s</strong> để bắt đầu!";
+    if (stOptsEl) stOptsEl.innerHTML = "";
+    if (stFbEl) stFbEl.hidden = true;
+    if (stBtn5050) stBtn5050.hidden = true;
+    if (stBtnMill) stBtnMill.hidden = false;
+    if (stBtnSpeed) stBtnSpeed.hidden = false;
+    if (stBtnNext) stBtnNext.hidden = true;
     return;
   }
 
-  if (metaEl) {
-    metaEl.textContent = arenaState.mode === "speed"
-      ? `🏛️ Đấu Trường Tốc Độ (${arenaState.timeLeft}s) · Câu ${arenaState.index + 1}`
-      : `🏛️ Đấu Trường Triệu Phú · Câu ${arenaState.index + 1}/${arenaState.deck.length}`;
+  const metaText = arenaState.mode === "speed"
+    ? `🏛️ Đấu Trường Tốc Độ (${arenaState.timeLeft}s) · Câu ${arenaState.index + 1}`
+    : `🏛️ Đấu Trường Triệu Phú · Câu ${arenaState.index + 1}/${arenaState.deck.length}`;
+  if (metaEl) metaEl.textContent = metaText;
+  if (stMetaEl) {
+    stMetaEl.textContent = arenaState.mode === "speed"
+      ? `🏛️ Tốc độ ${arenaState.timeLeft}s · Câu ${arenaState.index + 1}`
+      : `🏛️ Câu ${arenaState.index + 1}/${arenaState.deck.length}`;
   }
-  qEl.innerHTML = typeof lamSachHtmlAnToanGame === "function" ? lamSachHtmlAnToanGame(qItem.q) : qItem.q;
-  if (typeof renderKaTeXNeuCo === "function") renderKaTeXNeuCo(qEl);
+
+  const cleanQ = typeof lamSachHtmlAnToanGame === "function" ? lamSachHtmlAnToanGame(qItem.q) : qItem.q;
+  if (qEl) {
+    qEl.innerHTML = cleanQ;
+    if (typeof renderKaTeXNeuCo === "function") renderKaTeXNeuCo(qEl);
+  }
+  if (stQEl) {
+    stQEl.innerHTML = cleanQ;
+    if (typeof renderKaTeXNeuCo === "function") renderKaTeXNeuCo(stQEl);
+  }
 
   const opts = arenaState.currentDisplayOpts || qItem.opts || [];
   const labels = ["A", "B", "C", "D"];
-  rowEl.innerHTML = "";
-  opts.forEach((optHtml, dispIdx) => {
+
+  const buildOptBtn = (optHtml, dispIdx, clsName) => {
     const btn = document.createElement("button");
     btn.type = "button";
-    btn.className = "world-ctx-opt-btn";
+    btn.className = clsName;
     if (arenaState.eliminatedIndices && arenaState.eliminatedIndices.includes(dispIdx)) {
       btn.classList.add("is-eliminated");
       btn.disabled = true;
@@ -374,20 +447,58 @@ function capNhatKhungArenaTrong2D() {
       else if (dispIdx === arenaState.lastChosenIdx) btn.classList.add("is-wrong");
     }
     const cleanOpt = typeof lamSachHtmlAnToanGame === "function" ? lamSachHtmlAnToanGame(optHtml) : optHtml;
-    btn.innerHTML = `<span class="arena-opt-key">${labels[dispIdx]}</span><span>${cleanOpt}</span>`;
+    btn.innerHTML = `<span class="arena-opt-key">${labels[dispIdx]}</span><span class="world-stage-opt-text">${cleanOpt}</span>`;
     btn.addEventListener("click", () => {
       if (typeof chonDapAnArena === "function") chonDapAnArena(dispIdx);
     });
-    rowEl.appendChild(btn);
-  });
+    return btn;
+  };
+
+  if (rowEl) {
+    rowEl.innerHTML = "";
+    opts.forEach((optHtml, dispIdx) => rowEl.appendChild(buildOptBtn(optHtml, dispIdx, "world-ctx-opt-btn")));
+    if (typeof renderKaTeXNeuCo === "function") renderKaTeXNeuCo(rowEl);
+  }
+  if (stOptsEl) {
+    stOptsEl.innerHTML = "";
+    opts.forEach((optHtml, dispIdx) => stOptsEl.appendChild(buildOptBtn(optHtml, dispIdx, "world-stage-opt-chip")));
+    if (typeof renderKaTeXNeuCo === "function") renderKaTeXNeuCo(stOptsEl);
+  }
+
+  if (stBtn5050) {
+    const can5050 = arenaState.playing && !arenaState.answeredCurrent && !arenaState.used5050;
+    stBtn5050.hidden = !arenaState.playing;
+    stBtn5050.disabled = !can5050;
+  }
+  if (stBtnMill) stBtnMill.hidden = arenaState.playing;
+  if (stBtnSpeed) stBtnSpeed.hidden = arenaState.playing;
+  if (stBtnNext) {
+    const showNext = arenaState.answeredCurrent && !(arenaState.mode === "speed" && arenaState.playing);
+    stBtnNext.hidden = !showNext;
+    stBtnNext.textContent = arenaState.playing ? "➡️ Câu tiếp" : "🔄 Ván mới";
+  }
 
   if (fbEl) {
     if (!arenaState.answeredCurrent) {
-      fbEl.textContent = "💡 Chạy nhân vật lên bục phát sáng A / B / C / D trên sàn (hoặc bấm trực tiếp) để chốt đáp án!";
+      fbEl.textContent = "💡 Chạy nhân vật lên ô đáp án A / B / C / D trên sàn (hoặc bấm trực tiếp) để chốt đáp án!";
     } else if (arenaState.lastResultOk) {
       fbEl.innerHTML = `✅ Chính xác! <button type="button" class="btn btn-primary btn-sm" style="margin-left:8px;" onclick="if(arenaState.playing){arenaState.index+=1;hienThiCauHoiArena();}else{batDauVanArena();}">➡️ Câu tiếp theo</button>`;
     } else {
       fbEl.innerHTML = `❌ Chưa đúng! <button type="button" class="btn btn-secondary btn-sm" style="margin-left:8px;" onclick="batDauVanArena()">🔄 Chơi ván mới</button>`;
+    }
+  }
+  if (stFbEl) {
+    if (!arenaState.answeredCurrent) {
+      stFbEl.hidden = true;
+      stFbEl.className = "world-arena-stage-fb";
+    } else if (arenaState.lastResultOk) {
+      stFbEl.hidden = false;
+      stFbEl.className = "world-arena-stage-fb is-ok";
+      stFbEl.textContent = arenaState.mode === "speed" ? "✅ Chính xác! Đang chuyển câu..." : "✅ Chính xác!";
+    } else {
+      stFbEl.hidden = false;
+      stFbEl.className = "world-arena-stage-fb is-wrong";
+      stFbEl.textContent = `❌ Chưa đúng! Đáp án đúng: ${labels[arenaState.currentMappedAns] || ""}`;
     }
   }
 }
@@ -460,6 +571,28 @@ function diChuyenPhiThuyenNgang(dir) {
   worldState.space.shipX = Math.max(42, Math.min(vw - 42, worldState.space.shipX + dir * 48));
 }
 
+function capNhatKhungBanPhimPhiThuyen2D() {
+  const playBar = document.getElementById("worldSpacePlayBar");
+  const vv = window.visualViewport;
+  let kbOffset = 0;
+  if (vv && worldState.spaceMode) {
+    kbOffset = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
+  }
+  if (playBar) {
+    playBar.style.bottom = kbOffset > 30 ? `${kbOffset + 8}px` : "";
+  }
+  const barH = playBar && !playBar.hidden ? (playBar.offsetHeight || 52) : 0;
+  worldState.space.bottomInset = (worldState.spaceMode ? (kbOffset + barH + 20) : 78);
+}
+
+function capNhatBannerPhiThuyen2D() {
+  const zoneBanner = document.getElementById("worldZoneBanner");
+  if (!zoneBanner || !worldState.spaceMode) return;
+  const sp = worldState.space;
+  zoneBanner.hidden = false;
+  zoneBanner.textContent = `🚀 ${sp.score} đ · ${"❤️".repeat(Math.max(0, sp.lives))}`;
+}
+
 function sinhThienThachPhiThuyen() {
   const topicSel = document.getElementById("worldSpaceTopic");
   const topic = topicSel ? topicSel.value : "vietnamese";
@@ -476,7 +609,7 @@ function sinhThienThachPhiThuyen() {
     id: worldState.space.nextId++,
     text: word,
     x: Math.max(70, Math.min(vw - 70, 70 + Math.random() * (vw - 140))),
-    y: -26,
+    y: 74,
     speed: 44 + Math.random() * 24 + Math.min(30, worldState.space.destroyed * 2)
   });
 }
@@ -488,6 +621,7 @@ function batTatCheDoPhiThuyen2D(active) {
   const exitBtn = document.getElementById("worldSpaceExitBtn");
   const hud = document.getElementById("worldSpaceHud");
   const zoneBanner = document.getElementById("worldZoneBanner");
+  const arenaStageHud = document.getElementById("worldArenaStageHud");
   const miniWrap = document.getElementById("worldMinimapWrap");
   const joyZone = document.getElementById("worldJoystickZone");
   const interactBtn = document.getElementById("worldInteractBtn");
@@ -497,6 +631,7 @@ function batTatCheDoPhiThuyen2D(active) {
   if (launchBtn) launchBtn.hidden = active;
   if (exitBtn) exitBtn.hidden = !active;
   if (miniWrap) miniWrap.hidden = active;
+  if (arenaStageHud && active) arenaStageHud.hidden = true;
   if (joyZone) joyZone.style.display = active ? "none" : "";
   if (interactBtn) {
     interactBtn.hidden = active;
@@ -513,14 +648,18 @@ function batTatCheDoPhiThuyen2D(active) {
     worldState.space.spawnTimer = 1.4;
     worldState.space.prevInput = "";
     if (!worldState.space.parallax.length) khoiTaoSaoParallax();
+    capNhatKhungBanPhimPhiThuyen2D();
     sinhThienThachPhiThuyen();
-    if (zoneBanner) zoneBanner.textContent = "🚀 PHI THUYỀN GÕ PHÍM (Telex/VNI) · Gõ từ khóa để bắn laser!";
+    capNhatBannerPhiThuyen2D();
     if (hud) hud.textContent = "Điểm vũ trụ: 0 | Đã bắn: 0 | Lá chắn: ❤️❤️❤️❤️❤️";
     if (inp) {
       inp.value = "";
       inp.focus();
     }
+    requestAnimationFrame(capNhatKhungBanPhimPhiThuyen2D);
   } else {
+    capNhatKhungBanPhimPhiThuyen2D();
+    if (zoneBanner) zoneBanner.hidden = false;
     if (hud) hud.innerHTML = "Bấm <strong>🚀 Lên phi thuyền bắn thiên thạch</strong> hoặc đi tới bệ phóng ngoài trời để bay lên chiến đấu!";
     worldState._forceCtxSync = true;
     capNhatHienThiPanelKhuVuc();
@@ -536,6 +675,7 @@ function capNhatPhiThuyen2D(dt) {
   const sp = worldState.space;
   const vw = worldState.width || 800;
   const vh = worldState.height || 490;
+  const shipY = Math.max(125, vh - (sp.bottomInset || 78) - 22);
 
   if (sp.shake > 0) sp.shake = Math.max(0, sp.shake - dt * 1.4);
 
@@ -556,10 +696,11 @@ function capNhatPhiThuyen2D(dt) {
   const remain = [];
   sp.meteors.forEach((m) => {
     m.y += m.speed * dt;
-    if (m.y >= vh - 68) {
+    if (m.y >= shipY - 12) {
       sp.lives = Math.max(0, sp.lives - 1);
       sp.shake = 0.28;
-      taoHieuUngHat2D(m.x, vh - 72, "#ef4444", 16);
+      taoHieuUngHat2D(m.x, shipY - 16, "#ef4444", 16);
+      capNhatBannerPhiThuyen2D();
       if (sp.lives <= 0) {
         sp.meteors = [];
         const hud = document.getElementById("worldSpaceHud");
@@ -663,9 +804,9 @@ function vePhiThuyen2D(ctx, vw, vh) {
     }
   });
 
-  // Phi thuyền chiến đấu ở đáy
+  // Phi thuyền chiến đấu nằm gọn phía trên thanh gõ phím & bàn phím ảo
   const sx = sp.shipX;
-  const sy = vh - 46;
+  const sy = Math.max(125, vh - (sp.bottomInset || 78) - 22);
   ctx.save();
   ctx.translate(sx, sy);
   // Lửa động cơ
@@ -756,11 +897,16 @@ function capNhatHienThiPanelKhuVuc() {
   worldState._forceCtxSync = false;
 
   const arenaCtx = document.getElementById("worldArenaContext");
+  const arenaStageHud = document.getElementById("worldArenaStageHud");
+  const zoneBanner = document.getElementById("worldZoneBanner");
   const binCtx = document.getElementById("worldBinaryContext");
   const spaceCtx = document.getElementById("worldSpaceContext");
   const cyberCtx = document.getElementById("worldCyberContext");
 
+  const showArenaHud = zone === "arena" && !worldState.spaceMode && !worldState.stationOpen;
   if (arenaCtx) arenaCtx.hidden = zone !== "arena";
+  if (arenaStageHud) arenaStageHud.hidden = !showArenaHud;
+  if (zoneBanner) zoneBanner.hidden = showArenaHud;
   if (binCtx) binCtx.hidden = zone !== "binary";
   if (spaceCtx) spaceCtx.hidden = zone !== "meteor" && !worldState.spaceMode;
   if (cyberCtx) cyberCtx.hidden = zone !== "cyber";
@@ -791,6 +937,14 @@ function timDoiTuongGanNhat() {
     });
   }
 
+  if (xacDinhKhuVucHienTai() === "binary") {
+    const binDist = Math.hypot(p.x - 1925, p.y - 635);
+    if (binDist < 175 && binDist < bestDist + 65) {
+      bestDist = binDist;
+      best = { kind: "binaryBoard", data: { name: "Bảng Giải mã Nhị phân", x: 1925, y: 626 }, dist: binDist };
+    }
+  }
+
   const boardDist = Math.hypot(p.x - 1025, p.y - 745);
   if (boardDist < 95 && boardDist < bestDist) {
     bestDist = boardDist;
@@ -809,6 +963,8 @@ function tuongTacVoiDoiTuongGanNhat() {
   if (!target) return;
   if (target.kind === "launchpad") {
     batTatCheDoPhiThuyen2D(true);
+  } else if (target.kind === "binaryBoard") {
+    moTramTroChoi2D("binary");
   } else if (target.kind === "server") {
     moHoSoCyberTu2D(target.data.caseIdx);
   } else if (target.kind === "board") {
@@ -859,7 +1015,7 @@ function dichChuyenNhanh2D(zoneKey, autoOpenStation) {
   if (autoOpenStation) {
     if (st.key === "meteor") batTatCheDoPhiThuyen2D(true);
     else moTramTroChoi2D(st.key);
-  } else {
+  } else if (st.key !== "arena") {
     themChuNoi2D(p.x, p.y - 96, `${st.icon} ${st.shortName}`, st.color);
   }
 }
@@ -870,18 +1026,25 @@ function moTramTroChoi2D(stationKey) {
   worldState.keys = {};
   worldState.player.target = null;
 
+  const stageWrap = document.getElementById("worldStageWrap");
   const host = document.getElementById("classicModeHost");
   const modalBar = document.getElementById("worldStationModalBar");
   const modalTitle = document.getElementById("worldStationModalTitle");
   const tabsBar = document.getElementById("classicTabsBar");
+  const arenaStageHud = document.getElementById("worldArenaStageHud");
 
+  if (arenaStageHud) arenaStageHud.hidden = true;
   if (tabsBar) tabsBar.hidden = true;
   if (modalTitle) modalTitle.textContent = `${st.icon} ${st.name}`;
   if (modalBar) modalBar.hidden = false;
   if (host) {
-    if (worldFsCtrl && worldFsCtrl.isActive()) worldFsCtrl.exitNativeKeepPseudo();
+    // Đưa #classicModeHost vào trong #worldStageWrap để không phải thoát Native Fullscreen / mất khóa xoay ngang
+    if (stageWrap && host.parentElement !== stageWrap) {
+      stageWrap.appendChild(host);
+    }
     host.classList.remove("is-world-hidden");
     host.classList.add("is-station-modal");
+    host.scrollTop = 0;
   }
   if (typeof chuyenTabTroChoi === "function") chuyenTabTroChoi(st.key);
 }
@@ -898,6 +1061,9 @@ function dongTramTroChoi2D() {
   if (host && worldState.viewMode === "world") {
     host.classList.remove("is-station-modal");
     host.classList.add("is-world-hidden");
+    if (classicHostAnchor && classicHostAnchor.parentNode && host.parentElement !== classicHostAnchor.parentNode) {
+      classicHostAnchor.parentNode.insertBefore(host, classicHostAnchor.nextSibling);
+    }
   }
 
   if (worldState.pendingCelebrate) {
@@ -937,6 +1103,9 @@ function chuyenCheDoTrangTroChoi(mode) {
     batDauVongLap2D();
   } else {
     if (worldFsCtrl && worldFsCtrl.isActive()) worldFsCtrl.exit();
+    if (host && classicHostAnchor && classicHostAnchor.parentNode && host.parentElement !== classicHostAnchor.parentNode) {
+      classicHostAnchor.parentNode.insertBefore(host, classicHostAnchor.nextSibling);
+    }
     batTatCheDoPhiThuyen2D(false);
     dungVongLap2D();
     if (worldSec) worldSec.hidden = true;
@@ -1051,44 +1220,76 @@ function veKhuBacDauTruong(ctx, isDark, t) {
   ctx.textBaseline = "middle";
   ctx.fillText("🏛️ SÂN KHẤU ĐẤU TRƯỜNG TRI THỨC (CHẠY VÀO Ô A–D)", 1200, 91);
 
-  // 4 ô sàn đáp án A / B / C / D trực tiếp trên mặt sân
+  // 4 ô sàn đáp án A / B / C / D trực tiếp trên mặt sân kèm nội dung đáp án
   const padColors = ["#3b82f6", "#8b5cf6", "#0ea5e9", "#f59e0b"];
+  const curOpts = (typeof arenaState === "object" && arenaState.deck && arenaState.deck[arenaState.index])
+    ? (arenaState.currentDisplayOpts || arenaState.deck[arenaState.index].opts || [])
+    : [];
+  const padW = 140;
+  const padH = 88;
   ARENA_PADS.forEach((pad) => {
     const eliminated = typeof arenaState === "object" && arenaState.eliminatedIndices && arenaState.eliminatedIndices.includes(pad.idx);
     const isAnswered = typeof arenaState === "object" && arenaState.answeredCurrent;
     const isCorrect = isAnswered && arenaState.currentMappedAns === pad.idx;
     const isWrongChosen = isAnswered && !isCorrect && arenaState.lastChosenIdx === pad.idx;
+    const optShort = curOpts[pad.idx] ? rutGonChuDapAn2D(curOpts[pad.idx], 42) : "";
 
     ctx.save();
     ctx.globalAlpha = eliminated ? 0.25 : 1;
     ctx.fillStyle = isCorrect ? "#22c55e" : (isWrongChosen ? "#ef4444" : (isDark ? "#0f172a" : "#ffffff"));
     ctx.strokeStyle = isCorrect ? "#16a34a" : padColors[pad.idx];
-    ctx.lineWidth = 4;
-    veHinhChuNhatBoGoc(ctx, pad.x - pad.r, pad.y - pad.r, pad.r * 2, pad.r * 2, 18);
+    ctx.lineWidth = 3.5;
+    veHinhChuNhatBoGoc(ctx, pad.x - padW / 2, pad.y - padH / 2, padW, padH, 16);
     ctx.fill();
     ctx.stroke();
 
-    // Vòng tiến độ khi học sinh đứng lên ô đáp án
+    // Viền tiến độ khi học sinh đứng lên ô đáp án
     if (worldState.activeArenaPad === pad.idx && worldState.arenaPadCharge > 0) {
       ctx.strokeStyle = "#fde047";
-      ctx.lineWidth = 6;
-      ctx.beginPath();
-      ctx.arc(pad.x, pad.y, pad.r + 7, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, worldState.arenaPadCharge / 0.52));
+      ctx.lineWidth = 5;
+      veHinhChuNhatBoGoc(ctx, pad.x - padW / 2 - 4, pad.y - padH / 2 - 4, padW + 8, padH + 8, 19);
       ctx.stroke();
     }
 
-    ctx.fillStyle = isCorrect || isWrongChosen ? "#ffffff" : (isDark ? "#f8fafc" : "#0f172a");
-    ctx.font = "800 24px 'JetBrains Mono', monospace";
+    // Nhãn chữ cái A/B/C/D gọn ở góc trên hoặc chính giữa khi chưa có đề
+    ctx.fillStyle = isCorrect || isWrongChosen ? "#ffffff" : padColors[pad.idx];
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(pad.letter, pad.x, pad.y);
+    if (optShort) {
+      ctx.font = "800 17px 'JetBrains Mono', monospace";
+      ctx.fillText(pad.letter, pad.x, pad.y - 24);
+      ctx.fillStyle = isCorrect || isWrongChosen ? "#ffffff" : (isDark ? "#e2e8f0" : "#1e293b");
+      ctx.font = "700 11.5px 'Be Vietnam Pro', sans-serif";
+      veChuXuongDong2D(ctx, optShort, pad.x, pad.y + 12, padW - 18, 14, 2);
+    } else {
+      ctx.font = "800 24px 'JetBrains Mono', monospace";
+      ctx.fillText(pad.letter, pad.x, pad.y);
+    }
     ctx.restore();
   });
+}
 
-  ctx.fillStyle = isDark ? "#cbd5e1" : "#475569";
-  ctx.font = "700 12.5px 'Be Vietnam Pro', sans-serif";
-  ctx.textAlign = "center";
-  ctx.fillText("Đi thẳng vào ô đáp án A / B / C / D hoặc bấm trực tiếp để trả lời", 1200, 162);
+function diemTrenDuongGapKhuc(pts, prog) {
+  let totalLen = 0;
+  const segLens = [];
+  for (let i = 0; i < pts.length - 1; i += 1) {
+    const len = Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]);
+    segLens.push(len);
+    totalLen += len;
+  }
+  if (totalLen <= 0.001) return pts[0];
+  let remain = Math.max(0, Math.min(1, prog)) * totalLen;
+  for (let i = 0; i < segLens.length; i += 1) {
+    if (remain <= segLens[i] || i === segLens.length - 1) {
+      const ratio = segLens[i] > 0 ? remain / segLens[i] : 0;
+      return [
+        pts[i][0] + (pts[i + 1][0] - pts[i][0]) * ratio,
+        pts[i][1] + (pts[i + 1][1] - pts[i][1]) * ratio
+      ];
+    }
+    remain -= segLens[i];
+  }
+  return pts[pts.length - 1];
 }
 
 function veKhuDongNhiPhan(ctx, isDark, t) {
@@ -1096,11 +1297,96 @@ function veKhuDongNhiPhan(ctx, isDark, t) {
   const activeZone = worldState.currentZone === "binary";
   veKhungKhuVucNgoaiTroi(ctx, st, activeZone, isDark, t);
 
-  // Bảng LED Mục tiêu số đặt cuối sân
+  // Dịch Bảng LED Mục tiêu xuống 15px (y=580..672) để không chạm badge tên khu vực góc trên trái
+  const boardX = 1785;
+  const boardY = 580;
+  const boardW = 280;
+  const boardH = 92;
+  const boardBottom = boardY + boardH;
+
+  const switches = layDanhSachCongTacNhiPhan2D();
+  const totalSw = Math.max(1, switches.length);
+
+  // Tính đường dây PCB vuông góc cho từng công tắc (hàng dưới luồn khe hở giữa ô hàng trên / vòng rìa)
+  const traces = switches.map((sw, idx) => {
+    const pinRatio = totalSw > 1 ? idx / (totalSw - 1) : 0.5;
+    const pinX = boardX + 28 + pinRatio * (boardW - 56);
+    const laneSpan = Math.min(52, Math.max(0, totalSw - 1) * 12);
+    const busStart = 711 - laneSpan / 2;
+    const busY = totalSw > 1 ? busStart + (idx / (totalSw - 1)) * laneSpan : 711;
+    if (sw.row === 0) {
+      return {
+        sw,
+        pts: [
+          [sw.x, sw.y - sw.r],
+          [sw.x, busY],
+          [pinX, busY],
+          [pinX, boardBottom]
+        ]
+      };
+    }
+    const midY = 842;
+    let chX = sw.x - 67.5;
+    if (sw.col === 0) chX = sw.x - sw.r - 28;
+    else if (sw.col === sw.cols - 1) chX = sw.x + sw.r + 28;
+    return {
+      sw,
+      pts: [
+        [sw.x, sw.y - sw.r],
+        [sw.x, midY],
+        [chX, midY],
+        [chX, busY],
+        [pinX, busY],
+        [pinX, boardBottom]
+      ]
+    };
+  });
+
+  // LƯỢT 1: Vẽ toàn bộ dây điện PCB + hạt xung điện ở lớp DƯỚI CÙNG
+  ctx.save();
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  // Vẽ dây tắt trước, dây đang bật sau để ánh sáng xanh/vàng luôn nổi rõ trên rãnh dây
+  const orderedTraces = traces.slice().sort((a, b) => {
+    const aOn = a.sw.bit === 1 || worldState.binarySurgeTimer > 0 ? 1 : 0;
+    const bOn = b.sw.bit === 1 || worldState.binarySurgeTimer > 0 ? 1 : 0;
+    return aOn - bOn;
+  });
+  orderedTraces.forEach(({ sw, pts }) => {
+    const active = sw.bit === 1 || worldState.binarySurgeTimer > 0;
+    ctx.strokeStyle = active
+      ? (worldState.binarySurgeTimer > 0 ? "#22c55e" : "#38bdf8")
+      : (isDark ? "#334155" : "#cbd5e1");
+    ctx.lineWidth = active ? 4.5 : 2.5;
+    ctx.beginPath();
+    ctx.moveTo(pts[0][0], pts[0][1]);
+    for (let i = 1; i < pts.length; i += 1) {
+      ctx.lineTo(pts[i][0], pts[i][1]);
+    }
+    ctx.stroke();
+
+    // Chấm hàn ở đầu chân cắm vào bảng mục tiêu
+    ctx.fillStyle = active ? "#fde047" : (isDark ? "#475569" : "#94a3b8");
+    ctx.beginPath();
+    ctx.arc(pts[pts.length - 1][0], pts[pts.length - 1][1] + 2, 3.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (active) {
+      const prog = (t * 0.95 + sw.idx * 0.17) % 1;
+      const [ex, ey] = diemTrenDuongGapKhuc(pts, prog);
+      ctx.fillStyle = "#fde047";
+      ctx.beginPath();
+      ctx.arc(ex, ey, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  });
+  ctx.restore();
+
+  // Bảng LED Mục tiêu số đặt cuối sân (vẽ đè gọn lên đầu dây cắm)
   ctx.fillStyle = isDark ? "#0f172a" : "#1e293b";
   ctx.strokeStyle = worldState.binarySurgeTimer > 0 ? "#22c55e" : "#38bdf8";
   ctx.lineWidth = 3.5;
-  veHinhChuNhatBoGoc(ctx, 1785, 565, 280, 92, 16);
+  veHinhChuNhatBoGoc(ctx, boardX, boardY, boardW, boardH, 16);
   ctx.fill();
   ctx.stroke();
 
@@ -1110,33 +1396,14 @@ function veKhuDongNhiPhan(ctx, isDark, t) {
   ctx.font = "700 12.5px 'Be Vietnam Pro', sans-serif";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText("⚡ SÂN MẠCH ĐIỆN NHỊ PHÂN", 1925, 591);
+  ctx.fillText("⚡ SÂN MẠCH ĐIỆN NHỊ PHÂN", 1925, boardY + 26);
   ctx.fillStyle = worldState.binarySurgeTimer > 0 ? "#4ade80" : "#fde047";
   ctx.font = "800 21px 'JetBrains Mono', monospace";
-  ctx.fillText(`MỤC TIÊU: ${tgt} (${cur})`, 1925, 628);
+  ctx.fillText(`MỤC TIÊU: ${tgt} (${cur})`, 1925, boardY + 63);
 
-  // Dây dẫn điện & công tắc sàn 128..1 ngoài trời
-  const switches = layDanhSachCongTacNhiPhan2D();
+  // LƯỢT 2: Vẽ toàn bộ các ô công tắc ở lớp TRÊN CÙNG (nền đặc + viền + số bit & giá trị)
   switches.forEach((sw) => {
-    const active = sw.bit === 1 || worldState.binarySurgeTimer > 0;
-    ctx.strokeStyle = active ? (worldState.binarySurgeTimer > 0 ? "#22c55e" : "#38bdf8") : (isDark ? "#334155" : "#cbd5e1");
-    ctx.lineWidth = active ? 4.5 : 2.5;
-    ctx.beginPath();
-    ctx.moveTo(sw.x, sw.y - sw.r);
-    ctx.lineTo(sw.x, 700);
-    ctx.lineTo(1925, 657);
-    ctx.stroke();
-
-    if (active) {
-      const prog = (t * 1.4 + sw.idx * 0.15) % 1;
-      const ex = sw.x + (1925 - sw.x) * Math.max(0, (prog - 0.5) * 2);
-      const ey = prog < 0.5 ? (sw.y - sw.r) - (sw.y - sw.r - 700) * (prog * 2) : 700 - 43 * ((prog - 0.5) * 2);
-      ctx.fillStyle = "#fde047";
-      ctx.beginPath();
-      ctx.arc(ex, ey, 4.5, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
+    ctx.save();
     ctx.fillStyle = sw.bit ? "#2563eb" : (isDark ? "#1e293b" : "#ffffff");
     ctx.strokeStyle = sw.bit ? "#fde047" : "#64748b";
     ctx.lineWidth = 3;
@@ -1144,12 +1411,15 @@ function veKhuDongNhiPhan(ctx, isDark, t) {
     ctx.fill();
     ctx.stroke();
 
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
     ctx.fillStyle = sw.bit ? "#fde047" : (isDark ? "#f8fafc" : "#0f172a");
     ctx.font = "800 18px 'JetBrains Mono', monospace";
     ctx.fillText(String(sw.bit), sw.x, sw.y - 6);
     ctx.font = "700 11px 'JetBrains Mono', monospace";
     ctx.fillStyle = sw.bit ? "#bfdbfe" : "#64748b";
     ctx.fillText(String(sw.weight), sw.x, sw.y + 16);
+    ctx.restore();
   });
 }
 
@@ -1619,9 +1889,11 @@ function veKhungCanhTheGioi() {
     const trg = worldState.nearestTarget.data;
     const hintLabel = worldState.nearestTarget.kind === "launchpad"
       ? "[E / Space] Lên phi thuyền"
-      : (worldState.nearestTarget.kind === "server"
-        ? `[E] Kiểm tra ${trg.label}`
-        : (worldState.nearestTarget.kind === "board" ? "[E] Chọn bài / Câu hỏi" : "[E] Hỏi Thầy Điền AI"));
+      : (worldState.nearestTarget.kind === "binaryBoard"
+        ? "[E] Mở Giải mã Nhị phân"
+        : (worldState.nearestTarget.kind === "server"
+          ? `[E] Kiểm tra ${trg.label}`
+          : (worldState.nearestTarget.kind === "board" ? "[E] Chọn bài / Câu hỏi" : "[E] Hỏi Thầy Điền AI")));
     ctx.font = "800 12px 'Be Vietnam Pro', sans-serif";
     const hw = ctx.measureText(hintLabel).width + 20;
     const hy = (
@@ -1789,7 +2061,7 @@ function capNhatTrangThaiTheGioi(dt) {
   if (zone === "arena" && typeof arenaState === "object" && arenaState.playing && !arenaState.answeredCurrent) {
     const standing = ARENA_PADS.find((pad) => (
       !(arenaState.eliminatedIndices && arenaState.eliminatedIndices.includes(pad.idx))
-      && Math.hypot(p.x - pad.x, p.y - pad.y) <= pad.r + 4
+      && Math.abs(p.x - pad.x) <= 72 && Math.abs(p.y - pad.y) <= 46
     ));
     if (standing) {
       if (worldState.activeArenaPad !== standing.idx) {
@@ -1839,6 +2111,9 @@ function capNhatTrangThaiTheGioi(dt) {
   let targetCamY = Math.max(0, Math.min(WORLD_HEIGHT - worldState.height, p.y - worldState.height / 2));
   if (zone === "binary") {
     targetCamY = Math.min(targetCamY, 535);
+  } else if (zone === "arena") {
+    // Chừa khoảng phía trên cho #worldArenaStageHud để 4 ô sàn A/B/C/D không bị che mất
+    targetCamY = Math.max(0, Math.min(targetCamY, 72));
   }
   const lerp = Math.min(1, dt * 8.5);
   worldState.camera.x += (targetCamX - worldState.camera.x) * lerp;
@@ -1852,9 +2127,11 @@ function capNhatTrangThaiTheGioi(dt) {
       interactBtn.disabled = false;
       interactBtn.textContent = worldState.nearestTarget.kind === "launchpad"
         ? "🚀 Lên phi thuyền"
-        : (worldState.nearestTarget.kind === "server"
-          ? `🔎 Kiểm tra ${worldState.nearestTarget.data.label}`
-          : (worldState.nearestTarget.kind === "board" ? "📚 Chọn bài học" : "💬 Hỏi Thầy Điền"));
+        : (worldState.nearestTarget.kind === "binaryBoard"
+          ? "🔍 Giải mã +10s"
+          : (worldState.nearestTarget.kind === "server"
+            ? `🔎 Kiểm tra ${worldState.nearestTarget.data.label}`
+            : (worldState.nearestTarget.kind === "board" ? "📚 Chọn bài học" : "💬 Hỏi Thầy Điền")));
     } else {
       interactBtn.disabled = true;
       interactBtn.textContent = "⚡ Tương tác";
@@ -1932,8 +2209,9 @@ function xuLyNhapPhiThuyen2D(event) {
   if (hitIdx >= 0) {
     const target = worldState.space.meteors.splice(hitIdx, 1)[0];
     const vh = worldState.height || 490;
+    const shipY = Math.max(125, vh - (worldState.space.bottomInset || 78) - 22);
     worldState.space.shipX = target.x;
-    worldState.space.lasers.push({ x1: target.x, y1: vh - 68, x2: target.x, y2: target.y, life: 0.25 });
+    worldState.space.lasers.push({ x1: target.x, y1: shipY - 22, x2: target.x, y2: target.y, life: 0.25 });
     worldState.space.shake = 0.2;
     taoHieuUngHat2D(target.x, target.y, "#38bdf8", 22);
     themChuNoi2D(target.x, target.y - 16, `+${50 + target.text.length * 10} 💥`, "#4ade80");
@@ -1945,6 +2223,7 @@ function xuLyNhapPhiThuyen2D(event) {
 
     input.value = "";
     worldState.space.prevInput = "";
+    capNhatBannerPhiThuyen2D();
     const hud = document.getElementById("worldSpaceHud");
     if (hud) {
       hud.textContent = `Điểm vũ trụ: ${worldState.space.score} | Đã bắn: ${worldState.space.destroyed} | Lá chắn: ${"❤️".repeat(worldState.space.lives)}`;
@@ -1965,9 +2244,19 @@ function ganSuKienDieuKhien2D() {
   const stageWrap = document.getElementById("worldStageWrap");
 
   window.addEventListener("keydown", (e) => {
-    if (worldState.viewMode !== "world" || worldState.stationOpen) return;
+    if (worldState.viewMode !== "world") return;
+    if (worldState.stationOpen) {
+      if (e.code === "Escape") {
+        e.preventDefault();
+        dongTramTroChoi2D();
+      }
+      return;
+    }
     if (worldState.spaceMode) {
-      if (e.code === "Escape") batTatCheDoPhiThuyen2D(false);
+      if (e.code === "Escape") {
+        e.preventDefault();
+        batTatCheDoPhiThuyen2D(false);
+      }
       return;
     }
     const tag = document.activeElement ? document.activeElement.tagName : "";
@@ -2001,17 +2290,21 @@ function ganSuKienDieuKhien2D() {
       const wx = sx + worldState.camera.x;
       const wy = sy + worldState.camera.y;
 
-      // Bấm trực tiếp vào bục đáp án A/B/C/D trong Khu Bắc
+      // Bấm trực tiếp vào ô đáp án A/B/C/D trong Khu Bắc
       if (xacDinhKhuVucHienTai() === "arena" && typeof arenaState === "object" && arenaState.playing && !arenaState.answeredCurrent) {
-        const hitPad = ARENA_PADS.find((pad) => Math.hypot(wx - pad.x, wy - pad.y) <= pad.r + 6);
+        const hitPad = ARENA_PADS.find((pad) => Math.abs(wx - pad.x) <= 72 && Math.abs(wy - pad.y) <= 46);
         if (hitPad && !(arenaState.eliminatedIndices && arenaState.eliminatedIndices.includes(hitPad.idx))) {
           if (typeof chonDapAnArena === "function") chonDapAnArena(hitPad.idx);
           return;
         }
       }
 
-      // Bấm trực tiếp vào công tắc điện Nhị phân trong Khu Đông
+      // Bấm trực tiếp vào công tắc điện hoặc Bảng LED mục tiêu Nhị phân trong Khu Đông
       if (xacDinhKhuVucHienTai() === "binary") {
+        if (wx >= 1780 && wx <= 2070 && wy >= 575 && wy <= 680) {
+          moTramTroChoi2D("binary");
+          return;
+        }
         const hitSw = layDanhSachCongTacNhiPhan2D().find((sw) => Math.hypot(wx - sw.x, wy - sw.y) <= sw.r + 6);
         if (hitSw && typeof daoBitBinaryTaiViTri === "function") {
           daoBitBinaryTaiViTri(hitSw.idx);
@@ -2198,12 +2491,26 @@ function ganSuKienDieuKhien2D() {
     });
   }
 
-  window.addEventListener("resize", chinhKichThuocCanvas2D);
+  window.addEventListener("resize", () => {
+    chinhKichThuocCanvas2D();
+    capNhatKhungBanPhimPhiThuyen2D();
+  });
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener("resize", capNhatKhungBanPhimPhiThuyen2D);
+    window.visualViewport.addEventListener("scroll", capNhatKhungBanPhimPhiThuyen2D);
+  }
 }
 
 function khoiTaoTheGioi2D() {
   if (worldState.initialized) return;
   worldState.initialized = true;
+
+  const host = document.getElementById("classicModeHost");
+  if (host && host.parentNode && !classicHostAnchor) {
+    classicHostAnchor = document.createComment("classic-mode-host-anchor");
+    host.parentNode.insertBefore(classicHostAnchor, host);
+  }
+
   docTienDoTheGioi2D();
   capNhatHudVaNhiemVu2D();
   ganSuKienDieuKhien2D();

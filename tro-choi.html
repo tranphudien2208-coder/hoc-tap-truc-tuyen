@@ -20,7 +20,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=20261221">
+  <link rel="stylesheet" href="style.css?v=20261221b">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.21/dist/katex.min.css">
 </head>
 <body class="student-page" data-page="games" onload="taiDanhSachBaiHoc()">
@@ -208,6 +208,33 @@
           </div>
         </div>
 
+        <div id="worldArenaStageHud" class="world-arena-stage-hud" hidden aria-live="polite">
+          <div class="world-arena-stage-top">
+            <strong id="worldArenaStageMeta">🏛️ Đấu Trường</strong>
+            <div class="world-arena-stage-btns">
+              <button type="button" id="worldStageBtn5050" class="btn btn-secondary btn-sm" onclick="dungTroGiup5050(); capNhatKhungArenaTrong2D();" title="Loại bỏ 2 đáp án sai">✂️ 50:50</button>
+              <button type="button" id="worldStageBtnMill" class="btn btn-secondary btn-sm" onclick="chonCheDoArena('millionaire'); capNhatKhungArenaTrong2D();">🏆 Triệu Phú</button>
+              <button type="button" id="worldStageBtnSpeed" class="btn btn-secondary btn-sm" onclick="chonCheDoArena('speed'); capNhatKhungArenaTrong2D();">⚡ 60s</button>
+              <button type="button" id="worldStageBtnNext" class="btn btn-primary btn-sm" hidden onclick="if(typeof arenaState==='object'&&arenaState.playing){arenaState.index+=1;if(arenaState.index>=arenaState.deck.length){arenaState.index=0;}hienThiCauHoiArena();}else if(typeof batDauVanArena==='function'){batDauVanArena();}">➡️ Câu tiếp</button>
+            </div>
+          </div>
+          <div id="worldArenaStageQText" class="world-arena-stage-q">Bấm 🏆 Triệu Phú hoặc ⚡ 60s để bắt đầu!</div>
+          <div id="worldArenaStageOpts" class="world-arena-stage-opts"></div>
+          <div id="worldArenaStageFeedback" class="world-arena-stage-fb" hidden></div>
+        </div>
+
+        <div id="worldSpacePlayBar" class="meteor-input-bar world-space-float-bar" hidden>
+          <button type="button" class="btn btn-secondary btn-sm world-space-nav-btn" onclick="diChuyenPhiThuyenNgang(-1)" title="Né sang trái" aria-label="Né sang trái">⬅️</button>
+          <button type="button" class="btn btn-secondary btn-sm world-space-nav-btn" onclick="diChuyenPhiThuyenNgang(1)" title="Né sang phải" aria-label="Né sang phải">➡️</button>
+          <input type="text" id="worldSpaceInput" placeholder="Gõ từ khóa đang rơi để bắn laser..." autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false">
+          <select id="worldSpaceIme" class="world-space-ime-select" aria-label="Bộ gõ phi thuyền">
+            <option value="telex" selected>Telex</option>
+            <option value="vni">VNI</option>
+            <option value="off">Tắt</option>
+          </select>
+          <button type="button" id="worldSpaceLandBtn" class="btn btn-secondary btn-sm world-space-land-btn" onclick="batTatCheDoPhiThuyen2D(false)" title="Hạ cánh về bãi phóng">🛬 Hạ cánh</button>
+        </div>
+
         <button type="button" class="world-interact-btn" id="worldInteractBtn" disabled>⚡ Tương tác</button>
       </div>
 
@@ -253,19 +280,9 @@
               <option value="primary">Tiểu học (Cơ bản)</option>
               <option value="review">Từ khóa bài học / câu hỏi nhanh</option>
             </select>
-            <select id="worldSpaceIme" aria-label="Bộ gõ phi thuyền">
-              <option value="telex" selected>Telex</option>
-              <option value="vni">VNI</option>
-              <option value="off">Tắt bộ gõ</option>
-            </select>
             <button type="button" id="worldSpaceLaunchBtn" class="btn btn-primary btn-sm" onclick="batTatCheDoPhiThuyen2D(true)">🚀 Lên phi thuyền bắn thiên thạch</button>
             <button type="button" id="worldSpaceExitBtn" class="btn btn-secondary btn-sm" onclick="batTatCheDoPhiThuyen2D(false)" hidden>🛬 Hạ cánh về quảng trường</button>
           </div>
-        </div>
-        <div id="worldSpacePlayBar" class="meteor-input-bar" hidden>
-          <button type="button" class="btn btn-secondary btn-sm" onclick="diChuyenPhiThuyenNgang(-1)" title="Né sang trái">⬅️</button>
-          <button type="button" class="btn btn-secondary btn-sm" onclick="diChuyenPhiThuyenNgang(1)" title="Né sang phải">➡️</button>
-          <input type="text" id="worldSpaceInput" placeholder="Gõ từ khóa đang rơi (hỗ trợ Telex/VNI) để phóng tia laser..." autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false">
         </div>
         <div id="worldSpaceHud" class="tool-notice">Bấm <strong>🚀 Lên phi thuyền bắn thiên thạch</strong> hoặc đi tới bệ phóng ngoài trời để bay lên chiến đấu!</div>
       </div>
@@ -562,10 +579,10 @@
   <script defer src="common.js?v=20261221"></script>
   <script defer src="tools-typing.js?v=20261217"></script>
   <script defer src="games-core.js?v=20261217c"></script>
-  <script defer src="games-arena.js?v=20261217"></script>
+  <script defer src="games-arena.js?v=20261221b"></script>
   <script defer src="games-binary.js?v=20261217"></script>
   <script defer src="games-meteor.js?v=20261217"></script>
   <script defer src="games-cyber.js?v=20261217"></script>
-  <script defer src="games-world.js?v=20261221"></script>
+  <script defer src="games-world.js?v=20261221c"></script>
 </body>
 </html>

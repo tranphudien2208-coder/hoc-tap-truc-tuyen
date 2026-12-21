@@ -7522,6 +7522,472 @@ body[data-page="tools"] .subpage-hero .subtitle {
   }
 }
 
+/* ==========================================================================
+   IN-STAGE HUD ĐẤU TRƯỜNG, THANH GÕ PHI THUYỀN & MODAL TRẠM TRONG FULLSCREEN
+   ========================================================================== */
+
+#worldZoneBanner[hidden],
+.world-arena-stage-hud[hidden],
+.world-space-float-bar[hidden],
+.world-arena-stage-fb[hidden] {
+  display: none !important;
+}
+
+.world-arena-stage-hud {
+  position: absolute;
+  top: max(8px, env(safe-area-inset-top));
+  left: max(8px, env(safe-area-inset-left));
+  right: max(184px, calc(env(safe-area-inset-right) + 184px));
+  z-index: 22;
+  padding: 9px 12px;
+  border-radius: 14px;
+  background: rgba(15, 23, 42, 0.88);
+  color: #f8fafc;
+  border: 1.5px solid rgba(245, 158, 11, 0.65);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 10px 26px rgba(2, 6, 23, 0.42);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 46%;
+  overflow-y: auto;
+}
+
+.world-stage-wrap.is-immersive-fullscreen .world-arena-stage-hud {
+  right: max(180px, calc(env(safe-area-inset-right) + 180px));
+}
+
+.world-stage-wrap:has(.world-minimap-wrap.is-collapsed):not(.is-immersive-fullscreen) .world-arena-stage-hud {
+  right: max(56px, calc(env(safe-area-inset-right) + 56px));
+}
+
+.world-stage-wrap.is-immersive-fullscreen:has(.world-minimap-wrap.is-collapsed) .world-arena-stage-hud {
+  right: max(108px, calc(env(safe-area-inset-right) + 108px));
+}
+
+.world-arena-stage-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.world-arena-stage-top strong {
+  font-size: 12.5px;
+  color: #fde047;
+  white-space: nowrap;
+}
+
+.world-arena-stage-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.world-arena-stage-btns .btn-sm {
+  padding: 4px 9px;
+  font-size: 11.5px;
+  min-height: 28px;
+}
+
+.world-arena-stage-q {
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: #ffffff;
+}
+
+.world-arena-stage-q .katex {
+  color: #fde047;
+}
+
+.world-arena-stage-opts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.world-stage-opt-chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  border-radius: 10px;
+  border: 1.5px solid rgba(148, 163, 184, 0.45);
+  background: rgba(30, 41, 59, 0.9);
+  color: #f8fafc;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.1s ease, border-color 0.12s ease, background-color 0.12s ease;
+}
+
+.world-stage-opt-chip:hover:not(:disabled) {
+  border-color: #fde047;
+  transform: translateY(-1px);
+}
+
+.world-stage-opt-chip .arena-opt-key {
+  min-width: 20px;
+  height: 20px;
+  font-size: 11px;
+  flex-shrink: 0;
+}
+
+.world-stage-opt-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  line-height: 1.25;
+}
+
+.world-stage-opt-chip.is-correct {
+  background: rgba(22, 163, 74, 0.92);
+  border-color: #4ade80;
+  color: #ffffff;
+}
+
+.world-stage-opt-chip.is-wrong {
+  background: rgba(220, 38, 38, 0.92);
+  border-color: #fca5a5;
+  color: #ffffff;
+}
+
+.world-stage-opt-chip.is-eliminated {
+  opacity: 0.24;
+  pointer-events: none;
+}
+
+.world-arena-stage-fb {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 4px 8px;
+  border-radius: 8px;
+}
+
+.world-arena-stage-fb.is-ok {
+  background: rgba(22, 163, 74, 0.28);
+  color: #86efac;
+}
+
+.world-arena-stage-fb.is-wrong {
+  background: rgba(220, 38, 38, 0.28);
+  color: #fecaca;
+}
+
+/* Thanh gõ phím Phi thuyền nổi bên trong #worldStageWrap */
+.world-space-float-bar {
+  position: absolute !important;
+  left: max(8px, env(safe-area-inset-left));
+  right: max(8px, env(safe-area-inset-right));
+  bottom: max(10px, env(safe-area-inset-bottom));
+  z-index: 25;
+  margin: 0 !important;
+  padding: 6px 8px !important;
+  border-radius: 14px;
+  background: rgba(15, 23, 42, 0.9);
+  border: 1.5px solid rgba(56, 189, 248, 0.55);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  box-shadow: 0 10px 26px rgba(2, 6, 23, 0.5);
+}
+
+.world-space-float-bar #worldSpaceInput {
+  flex: 1 1 auto;
+  min-width: 100px;
+  padding: 8px 11px;
+  font-size: 13.5px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.96);
+  color: #0f172a;
+}
+
+.world-space-nav-btn {
+  padding: 7px 9px !important;
+  flex-shrink: 0;
+}
+
+.world-space-ime-select {
+  width: auto !important;
+  min-width: 66px;
+  padding: 7px 6px !important;
+  font-size: 12px !important;
+  border-radius: 9px;
+  flex-shrink: 0;
+  background: #1e293b;
+  color: #f8fafc;
+  border-color: rgba(148, 163, 184, 0.45);
+}
+
+.world-space-land-btn {
+  white-space: nowrap;
+  flex-shrink: 0;
+  padding: 7px 10px !important;
+  font-size: 12px !important;
+}
+
+/* #classicModeHost khi nằm bên trong #worldStageWrap (giữ Native Fullscreen & Landscape Lock) */
+.world-stage-wrap > .classic-mode-host.is-station-modal {
+  position: absolute !important;
+  inset: 0 !important;
+  z-index: 40 !important;
+  background: rgba(15, 23, 42, 0.84);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.world-stage-wrap > .classic-mode-host.is-station-modal .world-station-modal-bar,
+.world-stage-wrap > .classic-mode-host.is-station-modal > section.panel {
+  width: 100%;
+  max-width: 960px;
+  margin-bottom: 0;
+}
+
+.world-stage-wrap > .classic-mode-host.is-station-modal > section.panel {
+  background: var(--bg-surface) !important;
+  color: var(--text-primary);
+  border: 1.5px solid var(--border-strong);
+  border-radius: 18px;
+  padding: 16px 20px;
+  box-shadow: 0 22px 54px rgba(2, 6, 23, 0.48);
+}
+
+.world-stage-wrap > .classic-mode-host.is-station-modal .world-station-modal-bar {
+  flex-wrap: nowrap;
+  gap: 8px;
+}
+
+#cyberCaseCategory.badge {
+  background: var(--brand-purple-soft);
+  color: var(--brand-purple-text);
+  border: 1px solid var(--brand-soft-border);
+  font-weight: 800;
+}
+
+body.dark-mode #cyberCaseCategory.badge {
+  background: rgba(124, 58, 237, 0.28);
+  color: #e9d5ff;
+  border-color: rgba(168, 85, 247, 0.48);
+}
+
+@media (min-width: 640px) {
+  .world-stage-wrap > .classic-mode-host.is-station-modal #panelCyber .cyber-case-card {
+    display: grid;
+    grid-template-columns: 1.35fr 0.65fr;
+    gap: 10px 14px;
+    align-items: center;
+  }
+
+  .world-stage-wrap > .classic-mode-host.is-station-modal #panelCyber .cyber-case-head {
+    grid-column: 1 / -1;
+    margin-bottom: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .world-stage-wrap > .classic-mode-host.is-station-modal #panelCyber .cyber-case-head h3 {
+    margin: 0;
+  }
+
+  .world-stage-wrap > .classic-mode-host.is-station-modal #panelCyber .cyber-evidence-box {
+    margin: 0;
+  }
+
+  .world-stage-wrap > .classic-mode-host.is-station-modal #panelCyber .cyber-verdict-row {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+  }
+}
+
+@media (max-width: 640px) {
+  .world-arena-stage-opts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .world-arena-stage-q {
+    font-size: 12.5px;
+  }
+
+  .world-space-nav-btn {
+    padding: 6px 7px !important;
+    font-size: 12px !important;
+  }
+
+  .world-space-land-btn {
+    padding: 6px 8px !important;
+    font-size: 11.5px !important;
+  }
+}
+
+/* Bố cục 2 cột siêu gọn cho modal trạm trò chơi & HUD khi xoay ngang điện thoại (<= 480px height) */
+@media (max-height: 480px) and (orientation: landscape) {
+  .world-arena-stage-hud {
+    padding: 6px 9px;
+    gap: 4px;
+    max-height: 48%;
+  }
+
+  .world-arena-stage-q {
+    font-size: 12px;
+    line-height: 1.25;
+  }
+
+  .world-arena-stage-opts {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 5px;
+  }
+
+  .world-stage-opt-chip {
+    padding: 4px 6px;
+    font-size: 11px;
+  }
+
+  .world-space-float-bar {
+    padding: 5px 7px !important;
+    gap: 5px;
+  }
+
+  .world-space-float-bar #worldSpaceInput {
+    padding: 6px 9px;
+    font-size: 12.5px;
+  }
+
+  .world-stage-wrap > .classic-mode-host.is-station-modal {
+    padding: 6px max(10px, env(safe-area-inset-right)) 8px max(10px, env(safe-area-inset-left));
+    gap: 6px;
+  }
+
+  .world-stage-wrap > .classic-mode-host.is-station-modal .world-station-modal-bar {
+    padding: 6px 12px;
+    border-radius: 10px;
+  }
+
+  .world-stage-wrap > .classic-mode-host.is-station-modal .world-station-title {
+    font-size: 14px;
+  }
+
+  .world-stage-wrap > .classic-mode-host.is-station-modal > section.panel {
+    max-height: 94dvh;
+    overflow-y: auto;
+    padding: 10px 12px;
+    border-radius: 12px;
+  }
+
+  .world-stage-wrap > .classic-mode-host.is-station-modal .section-head-row {
+    margin-bottom: 6px;
+  }
+
+  .world-stage-wrap > .classic-mode-host.is-station-modal .section-head-row h2 {
+    font-size: 15px;
+    margin-bottom: 0;
+  }
+
+  .world-stage-wrap > .classic-mode-host.is-station-modal .section-head-row .subtitle {
+    display: none;
+  }
+
+  .world-stage-wrap > .classic-mode-host.is-station-modal .typing-stats-row {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+    margin-bottom: 6px;
+  }
+
+  .world-stage-wrap > .classic-mode-host.is-station-modal .stat-chip {
+    padding: 4px 8px;
+    font-size: 11.5px;
+    white-space: nowrap;
+  }
+
+  /* 2 cột ngang cho Thám Tử An Toàn Mạng (#panelCyber) */
+  .world-stage-wrap > .classic-mode-host.is-station-modal #panelCyber .cyber-case-card {
+    display: grid;
+    grid-template-columns: 1.35fr 0.65fr;
+    gap: 8px 12px;
+    align-items: center;
+    padding: 10px 12px;
+  }
+
+  .world-stage-wrap > .classic-mode-host.is-station-modal #panelCyber .cyber-case-head {
+    grid-column: 1 / -1;
+    margin-bottom: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .world-stage-wrap > .classic-mode-host.is-station-modal #panelCyber .cyber-case-head h3 {
+    font-size: 14px;
+    margin: 0;
+  }
+
+  .world-stage-wrap > .classic-mode-host.is-station-modal #panelCyber .cyber-evidence-box {
+    margin: 0;
+    padding: 8px 10px;
+    font-size: 12.5px;
+  }
+
+  .world-stage-wrap > .classic-mode-host.is-station-modal #panelCyber .cyber-verdict-row {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 0;
+  }
+
+  .world-stage-wrap > .classic-mode-host.is-station-modal #panelCyber .cyber-verdict-row .btn {
+    padding: 8px 10px;
+    font-size: 12.5px;
+  }
+
+  /* Thu gọn cho Giải Mã Nhị Phân (#panelBinary) */
+  .world-stage-wrap > .classic-mode-host.is-station-modal #panelBinary .binary-target-card {
+    padding: 6px 12px;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+  }
+
+  .world-stage-wrap > .classic-mode-host.is-station-modal #panelBinary .binary-target-value {
+    font-size: 24px;
+  }
+
+  .world-stage-wrap > .classic-mode-host.is-station-modal #panelBinary .binary-tiles-row {
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+
+  .world-stage-wrap > .classic-mode-host.is-station-modal #panelBinary .binary-decode-bar {
+    margin-bottom: 6px;
+  }
+
+  .world-stage-wrap > .classic-mode-host.is-station-modal #panelQuizArena .arena-options-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+}
+
 
 
 

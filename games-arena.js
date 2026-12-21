@@ -300,6 +300,7 @@ function chonDapAnArena(dispIdx) {
     }
     luuKyLucArena("speed", arenaState.score);
     capNhatChiSoArena();
+    if (typeof capNhatKhungArenaTrong2D === "function") capNhatKhungArenaTrong2D();
 
     arenaState.autoNextTimer = setTimeout(() => {
       if (!arenaState.playing) return;
@@ -330,6 +331,7 @@ function chonDapAnArena(dispIdx) {
     if (arenaState.index >= arenaState.deck.length - 1) {
       if (feedback) feedback.textContent = `🎉 CHÚC MỪNG TRIỆU PHÚ TIN HỌC! Bạn đã vượt qua toàn bộ ${arenaState.deck.length} câu hỏi với ${arenaState.score} điểm!${explainSuffix}`;
       ketThucVanArena(true);
+      if (typeof capNhatKhungArenaTrong2D === "function") capNhatKhungArenaTrong2D();
       return;
     }
     if (feedback) feedback.textContent = `✅ Chính xác! Đạt mốc ${arenaState.score} điểm.${explainSuffix}`;
