@@ -1507,6 +1507,15 @@ async function nopBai(tuDong = daHetGioBaiLam) {
 
       luuCauLamSaiVaoSoTay(bai, cauHoi, dapAnDaChon);
       luuTienDoOnTap(bai, Number(diem));
+      if (typeof congThuongHocTap === "function") {
+        const diemNum = Number(diem);
+        congThuongHocTap({
+          xp: diemNum >= 8 ? 50 : 30,
+          stars: diemNum >= 9 ? 1 : 0,
+          reason: "Hoàn thành bài ôn tập",
+          fromQuizScore: diemNum
+        });
+      }
       ganNutAiGiaiThichCauSai(cauHoi, dapAnDaChon);
 
       ketQuaChoLuu = null;
@@ -1620,6 +1629,15 @@ async function nopBai(tuDong = daHetGioBaiLam) {
 
     luuCauLamSaiVaoSoTay(bai, cauHoi, dapAnDaChon);
     luuTienDoOnTap(bai, Number(diem));
+    if (typeof congThuongHocTap === "function") {
+      const diemNum = Number(diem);
+      congThuongHocTap({
+        xp: diemNum >= 8 ? 50 : 30,
+        stars: diemNum >= 9 ? 1 : 0,
+        reason: "Hoàn thành bài ôn tập",
+        fromQuizScore: diemNum
+      });
+    }
     ganNutAiGiaiThichCauSai(cauHoi, dapAnDaChon);
     const essayResultByIdx = new Map(ketQuaTuLuan.map((r) => [r.questionIndex, r]));
     const chiTietBaiLam = cauHoi.map((q, qIdx) => {

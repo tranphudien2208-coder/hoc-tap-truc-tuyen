@@ -8,6 +8,9 @@ const KHOA_GIAO_DIEN = "hocTapTheme";
 const KHOA_CAU_LAM_SAI = "hocTapCauLamSai";
 const KHOA_TIEN_DO_ON_TAP = "hocTapTienDoOnTap";
 const KHOA_KHOI_LOP_HS = "hocTapStudentGradeV1";
+const KHOA_HO_SO_HS = "hocTapStudentPassportV1";
+const KHOA_ACADEMY_2D_SHARED = "hocTapAcademy2D";
+const KHOA_LAB3D_VISITED_SHARED = "hocTapLab3dVisitedV1";
 
 function docKhoiLopHocSinh() {
   try {
@@ -1218,10 +1221,527 @@ function damBaoMegaMenuVaDrawerTrongNavbar(navbar) {
   }
 }
 
+const PASSPORT_RANKS = [
+  { minXp: 0, title: "Tân binh Số", icon: "🌱" },
+  { minXp: 150, title: "Học viên Tích cực", icon: "📘" },
+  { minXp: 400, title: "Kỹ sư Tập sự", icon: "🛠️" },
+  { minXp: 800, title: "Chuyên gia Tin học", icon: "💻" },
+  { minXp: 1500, title: "Bậc thầy Công nghệ", icon: "🚀" },
+  { minXp: 2500, title: "Huyền thoại Số", icon: "👑" }
+];
+
+function layNgayCucBoYYYYMMDD(date = new Date()) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+function layNgayHomQuaYYYYMMDD(todayStr) {
+  const parts = String(todayStr || "").split("-").map(Number);
+  if (parts.length !== 3 || parts.some((n) => !Number.isFinite(n))) {
+    const dt = new Date();
+    dt.setDate(dt.getDate() - 1);
+    return layNgayCucBoYYYYMMDD(dt);
+  }
+  const dt = new Date(parts[0], parts[1] - 1, parts[2]);
+  dt.setDate(dt.getDate() - 1);
+  return layNgayCucBoYYYYMMDD(dt);
+}
+
+function taoHoSoHocSinhMacDinh() {
+  return {
+    displayName: "",
+    className: "",
+    streakDays: 0,
+    bestStreak: 0,
+    lastActiveDate: "",
+    quizCount: 0,
+    highScoreCount: 0,
+    wrongReviewCount: 0
+  };
+}
+
+function docHoSoHocSinh() {
+  const base = taoHoSoHocSinhMacDinh();
+  try {
+    const raw = localStorage.getItem(KHOA_HO_SO_HS);
+    if (!raw) return base;
+    const data = JSON.parse(raw);
+    if (!data || typeof data !== "object" || Array.isArray(data)) return base;
+    return {
+      displayName: String(data.displayName || "").trim().slice(0, 60),
+      className: String(data.className || "").trim().slice(0, 24),
+      streakDays: Math.max(0, Math.floor(Number(data.streakDays) || 0)),
+      bestStreak: Math.max(0, Math.floor(Number(data.bestStreak) || 0)),
+      lastActiveDate: /^\d{4}-\d{2}-\d{2}$/.test(String(data.lastActiveDate || "")) ? String(data.lastActiveDate) : "",
+      quizCount: Math.max(0, Math.floor(Number(data.quizCount) || 0)),
+      highScoreCount: Math.max(0, Math.floor(Number(data.highScoreCount) || 0)),
+      wrongReviewCount: Math.max(0, Math.floor(Number(data.wrongReviewCount) || 0))
+    };
+  } catch (_) {
+    return base;
+  }
+}
+
+function luuHoSoHocSinh(passport) {
+  try {
+    localStorage.setItem(KHOA_HO_SO_HS, JSON.stringify(passport));
+  } catch (_) {}
+  return passport;
+}
+
+function docAcademy2DAnToan() {
+  const base = {
+    xp: 0,
+    bestXp: 0,
+    stars: 0,
+    skin: "student",
+    dailyDate: "",
+    questsDone: { arena: false, binary: false, meteor: false, cyber: false },
+    badgeUnlocked: false
+  };
+  try {
+    const raw = localStorage.getItem(KHOA_ACADEMY_2D_SHARED);
+    if (!raw) return base;
+    const data = JSON.parse(raw);
+    if (!data || typeof data !== "object" || Array.isArray(data)) return base;
+    return {
+      ...data,
+      xp: Math.max(0, Math.floor(Number(data.xp) || 0)),
+      bestXp: Math.max(0, Math.floor(Number(data.bestXp) || 0)),
+      stars: Math.max(0, Math.floor(Number(data.stars) || 0)),
+      skin: typeof data.skin === "string" && data.skin ? data.skin : "student",
+      dailyDate: typeof data.dailyDate === "string" ? data.dailyDate : "",
+      questsDone: (data.questsDone && typeof data.questsDone === "object")
+        ? {
+          arena: Boolean(data.questsDone.arena),
+          binary: Boolean(data.questsDone.binary),
+          meteor: Boolean(data.questsDone.meteor),
+          cyber: Boolean(data.questsDone.cyber)
+        }
+        : base.questsDone,
+      badgeUnlocked: Boolean(data.badgeUnlocked)
+    };
+  } catch (_) {
+    return base;
+  }
+}
+
+function docLab3dVisitedAnToan() {
+  try {
+    const raw = localStorage.getItem(KHOA_LAB3D_VISITED_SHARED);
+    if (!raw) return [];
+    const arr = JSON.parse(raw);
+    if (!Array.isArray(arr)) return [];
+    return [...new Set(arr.filter((k) => typeof k === "string" && k.trim()).map((k) => k.trim()))];
+  } catch (_) {
+    return [];
+  }
+}
+
+function ghiNhanHoatDongHocTapNgay() {
+  const passport = docHoSoHocSinh();
+  const today = layNgayCucBoYYYYMMDD();
+  const yesterday = layNgayHomQuaYYYYMMDD(today);
+  if (passport.lastActiveDate !== today) {
+    if (passport.lastActiveDate === yesterday) {
+      passport.streakDays = Math.max(1, passport.streakDays + 1);
+    } else {
+      passport.streakDays = 1;
+    }
+    passport.bestStreak = Math.max(passport.bestStreak, passport.streakDays);
+    passport.lastActiveDate = today;
+    luuHoSoHocSinh(passport);
+  }
+  return passport;
+}
+
+let passportToastTimer = null;
+function hienToastThuongPassport(message, subtext = "") {
+  if (!document.body || !document.body.classList.contains("student-page")) return;
+  let toast = document.getElementById("passportRewardToast");
+  if (!toast) {
+    toast = document.createElement("div");
+    toast.id = "passportRewardToast";
+    toast.className = "passport-reward-toast";
+    toast.setAttribute("role", "status");
+    toast.setAttribute("aria-live", "polite");
+    document.body.appendChild(toast);
+  }
+  toast.innerHTML = `<strong class="passport-toast-main">${maHoaHTML(message)}</strong>${subtext ? `<span class="passport-toast-sub">${maHoaHTML(subtext)}</span>` : ""}`;
+  toast.classList.add("is-visible");
+  if (passportToastTimer) clearTimeout(passportToastTimer);
+  passportToastTimer = setTimeout(() => {
+    toast.classList.remove("is-visible");
+  }, 3800);
+}
+
+function congThuongHocTap({ xp = 0, stars = 0, reason = "", fromQuizScore = null } = {}) {
+  const addXp = Math.max(0, Math.round(Number(xp) || 0));
+  const addStars = Math.max(0, Math.round(Number(stars) || 0));
+
+  const academy = docAcademy2DAnToan();
+  academy.xp += addXp;
+  academy.bestXp = Math.max(academy.bestXp, academy.xp);
+  academy.stars += addStars;
+  try {
+    localStorage.setItem(KHOA_ACADEMY_2D_SHARED, JSON.stringify(academy));
+  } catch (_) {}
+
+  const passport = ghiNhanHoatDongHocTapNgay();
+  if (fromQuizScore !== null && Number.isFinite(Number(fromQuizScore))) {
+    passport.quizCount += 1;
+    if (Number(fromQuizScore) >= 9) {
+      passport.highScoreCount += 1;
+    }
+    luuHoSoHocSinh(passport);
+  }
+
+  capNhatNutPassportTrenNavbar();
+
+  const parts = [];
+  if (addXp > 0) parts.push(`+${addXp} XP`);
+  if (addStars > 0) parts.push(`+${addStars} ⭐`);
+  parts.push(`🔥 Chuỗi ${passport.streakDays} ngày`);
+  hienToastThuongPassport(parts.join(" · "), reason || "");
+
+  return { passport, academy };
+}
+
+function tinhTongQuanHoSoHocSinh() {
+  const passport = docHoSoHocSinh();
+  const academy = docAcademy2DAnToan();
+  const progressMap = docTienDoOnTap();
+  const progressList = Object.values(progressMap || {});
+  const lab3dVisited = docLab3dVisitedAnToan();
+  const defaultGrade = docKhoiLopHocSinh();
+
+  const totalQuizzes = Math.max(passport.quizCount, progressList.length);
+  const hasHighScore9 = passport.highScoreCount >= 1
+    || progressList.some((r) => Number(r && r.bestScore) >= 9);
+  const lab3dCount = Math.min(10, lab3dVisited.length);
+  const questsDoneCount = Object.values(academy.questsDone || {}).filter(Boolean).length;
+  const xp = academy.xp;
+  const stars = academy.stars;
+
+  let rankIdx = 0;
+  for (let i = 0; i < PASSPORT_RANKS.length; i += 1) {
+    if (xp >= PASSPORT_RANKS[i].minXp) rankIdx = i;
+  }
+  const rank = PASSPORT_RANKS[rankIdx];
+  const nextRank = PASSPORT_RANKS[rankIdx + 1] || null;
+  let progressPct = 100;
+  let xpToNext = 0;
+  if (nextRank) {
+    const span = Math.max(1, nextRank.minXp - rank.minXp);
+    progressPct = Math.max(0, Math.min(100, Math.round(((xp - rank.minXp) / span) * 100)));
+    xpToNext = Math.max(0, nextRank.minXp - xp);
+  }
+
+  const badges = [
+    {
+      id: "first_quiz",
+      icon: "🚀",
+      title: "Khởi hành đầu tiên",
+      condition: "Hoàn thành ≥ 1 bài ôn tập",
+      unlocked: totalQuizzes >= 1
+    },
+    {
+      id: "high_score",
+      icon: "🌟",
+      title: "Điểm cao xuất sắc",
+      condition: "Đạt ≥ 9.0 điểm ít nhất 1 bài",
+      unlocked: hasHighScore9
+    },
+    {
+      id: "streak_3",
+      icon: "🔥",
+      title: "Chăm chỉ 3 ngày",
+      condition: "Chuỗi học liên tiếp ≥ 3 ngày",
+      unlocked: passport.bestStreak >= 3
+    },
+    {
+      id: "streak_7",
+      icon: "🔥",
+      title: "Kỷ luật 7 ngày",
+      condition: "Chuỗi học liên tiếp ≥ 7 ngày",
+      unlocked: passport.bestStreak >= 7
+    },
+    {
+      id: "lab3d_5",
+      icon: "🧊",
+      title: "Khám phá Phòng Lab 3D",
+      condition: "Mở ≥ 5/10 thiết bị 3D",
+      unlocked: lab3dCount >= 5
+    },
+    {
+      id: "lab3d_10",
+      icon: "🏆",
+      title: "Bậc thầy Phòng Lab 3D",
+      condition: "Mở đủ 10/10 thiết bị 3D",
+      unlocked: lab3dCount >= 10
+    },
+    {
+      id: "academy_2",
+      icon: "🎮",
+      title: "Chiến binh Quảng trường 2D",
+      condition: "Hoàn thành ≥ 2 khu vực 2D",
+      unlocked: questsDoneCount >= 2
+    },
+    {
+      id: "xp_500",
+      icon: "⚡",
+      title: "Tích lũy 500 XP",
+      condition: "Đạt tổng ≥ 500 XP",
+      unlocked: xp >= 500
+    }
+  ];
+
+  return {
+    passport,
+    academy,
+    defaultGrade,
+    totalQuizzes,
+    lab3dCount,
+    questsDoneCount,
+    xp,
+    stars,
+    rank,
+    nextRank,
+    progressPct,
+    xpToNext,
+    badges,
+    unlockedBadgeCount: badges.filter((b) => b.unlocked).length
+  };
+}
+
+function damBaoNutPassportTrenNavbar(navbar) {
+  if (!navbar || !document.body || !document.body.classList.contains("student-page")) return;
+  const actions = navbar.querySelector(".nav-actions");
+  if (actions && !document.getElementById("navPassportBtn")) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.id = "navPassportBtn";
+    btn.className = "nav-passport-btn";
+    btn.setAttribute("aria-label", "Mở Hồ sơ học sinh");
+    btn.title = "Hồ sơ Học sinh (Student Passport)";
+    btn.onclick = () => moModalStudentPassport();
+    const themeBtn = actions.querySelector(".btn-theme-toggle");
+    if (themeBtn) actions.insertBefore(btn, themeBtn);
+    else actions.appendChild(btn);
+  }
+
+  const drawer = document.getElementById("mobileNavDrawer");
+  if (drawer && !document.getElementById("drawerPassportBtn")) {
+    const dBtn = document.createElement("button");
+    dBtn.type = "button";
+    dBtn.id = "drawerPassportBtn";
+    dBtn.className = "drawer-passport-btn";
+    dBtn.onclick = () => {
+      drawer.hidden = true;
+      const ham = document.getElementById("navHamburgerBtn");
+      if (ham) ham.setAttribute("aria-expanded", "false");
+      moModalStudentPassport();
+    };
+    const firstChild = drawer.firstElementChild;
+    if (firstChild) drawer.insertBefore(dBtn, firstChild);
+    else drawer.appendChild(dBtn);
+  }
+  capNhatNutPassportTrenNavbar();
+}
+
+function capNhatNutPassportTrenNavbar() {
+  if (!document.body || !document.body.classList.contains("student-page")) return;
+  const summary = tinhTongQuanHoSoHocSinh();
+  const navBtn = document.getElementById("navPassportBtn");
+  if (navBtn) {
+    navBtn.innerHTML = `<span class="passport-pill-streak">🔥${summary.passport.streakDays}</span><span class="passport-pill-xp"> · ⚡ ${summary.xp} XP</span>`;
+  }
+  const drawerBtn = document.getElementById("drawerPassportBtn");
+  if (drawerBtn) {
+    drawerBtn.textContent = `🪪 Hồ sơ học sinh (🔥 ${summary.passport.streakDays} · ⚡ ${summary.xp} XP)`;
+  }
+}
+
+function damBaoModalStudentPassport() {
+  let modal = document.getElementById("modalStudentPassport");
+  if (modal) return modal;
+  modal = document.createElement("div");
+  modal.id = "modalStudentPassport";
+  modal.className = "app-modal";
+  modal.hidden = true;
+  modal.setAttribute("role", "dialog");
+  modal.setAttribute("aria-modal", "true");
+  modal.setAttribute("aria-labelledby", "tieuDeStudentPassport");
+  modal.innerHTML = `
+    <div class="app-modal-content card passport-modal-content">
+      <div class="app-modal-header">
+        <h4 id="tieuDeStudentPassport">🪪 Hồ sơ Học sinh (Student Passport)</h4>
+        <button type="button" class="btn-secondary btn-sm" onclick="dongModal('modalStudentPassport')">Đóng</button>
+      </div>
+      <div id="passportModalBody"></div>
+    </div>
+  `;
+  modal.addEventListener("click", (e) => {
+    if (e.target === modal) dongModal("modalStudentPassport");
+  });
+  document.body.appendChild(modal);
+  return modal;
+}
+
+function veNoiDungModalStudentPassport() {
+  const body = document.getElementById("passportModalBody");
+  if (!body) return;
+  const s = tinhTongQuanHoSoHocSinh();
+  const gradeOptions = [`<option value="">-- Chưa cố định --</option>`]
+    .concat(Array.from({ length: 12 }, (_, idx) => {
+      const g = String(idx + 1);
+      return `<option value="${g}"${s.defaultGrade === g ? " selected" : ""}>Lớp ${g}</option>`;
+    }))
+    .join("");
+  const rankFooter = s.nextRank
+    ? `Còn <strong>${s.xpToNext} XP</strong> để lên ${maHoaHTML(s.nextRank.icon)} <strong>${maHoaHTML(s.nextRank.title)}</strong> (${s.nextRank.minXp} XP)`
+    : `🎉 Em đã đạt cấp bậc cao nhất!`;
+
+  const badgesHtml = s.badges.map((b) => `
+    <div class="passport-badge-card${b.unlocked ? " is-unlocked" : " is-locked"}">
+      <div class="passport-badge-icon" aria-hidden="true">${b.icon}</div>
+      <div class="passport-badge-info">
+        <strong>${maHoaHTML(b.title)}</strong>
+        <span>${b.unlocked ? "✅ Đã mở khóa" : maHoaHTML(b.condition)}</span>
+      </div>
+    </div>
+  `).join("");
+
+  body.innerHTML = `
+    <div class="passport-rank-card">
+      <div class="passport-rank-head">
+        <div class="passport-rank-title">
+          <span class="passport-rank-emoji" aria-hidden="true">${s.rank.icon}</span>
+          <div>
+            <small>Cấp bậc hiện tại</small>
+            <strong>${maHoaHTML(s.rank.title)}</strong>
+          </div>
+        </div>
+        <span class="passport-rank-badge">${s.unlockedBadgeCount}/${s.badges.length} huy hiệu</span>
+      </div>
+      <div class="passport-xp-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${s.progressPct}">
+        <div class="passport-xp-fill" style="width:${s.progressPct}%;"></div>
+      </div>
+      <p class="passport-xp-meta">${s.xp} XP · ${rankFooter}</p>
+    </div>
+
+    <div class="passport-stats-grid">
+      <div class="passport-stat-tile">
+        <span>🔥 Chuỗi ngày học</span>
+        <strong>${s.passport.streakDays} ngày</strong>
+        <small>Kỷ lục: ${s.passport.bestStreak} ngày</small>
+      </div>
+      <div class="passport-stat-tile">
+        <span>⚡ Tổng XP</span>
+        <strong>${s.xp} XP</strong>
+        <small>Từ bài học, 2D &amp; 3D</small>
+      </div>
+      <div class="passport-stat-tile">
+        <span>⭐ Sao tri thức</span>
+        <strong>${s.stars} ⭐</strong>
+        <small>Thưởng điểm ≥ 9.0 &amp; nhiệm vụ</small>
+      </div>
+      <div class="passport-stat-tile">
+        <span>📚 Bài / Lab 3D</span>
+        <strong>${s.totalQuizzes} bài</strong>
+        <small>Lab 3D: ${s.lab3dCount}/10 thiết bị</small>
+      </div>
+    </div>
+
+    <form class="passport-profile-form" onsubmit="event.preventDefault(); luuThongTinHoSoHocSinhTuModal();">
+      <div class="passport-form-grid">
+        <div class="input-group">
+          <label for="ppDisplayName">Tên hiển thị (tùy chọn)</label>
+          <input type="text" id="ppDisplayName" maxlength="60" placeholder="VD: Minh Anh" value="${maHoaHTML(s.passport.displayName)}">
+        </div>
+        <div class="input-group">
+          <label for="ppClassName">Lớp của em</label>
+          <input type="text" id="ppClassName" maxlength="24" placeholder="VD: 7A1" value="${maHoaHTML(s.passport.className)}">
+        </div>
+        <div class="input-group">
+          <label for="ppGradeSelect">Khối lớp mặc định</label>
+          <select id="ppGradeSelect">${gradeOptions}</select>
+        </div>
+      </div>
+      <div class="passport-form-actions">
+        <button type="submit" class="btn-primary btn-sm">💾 Lưu hồ sơ</button>
+        <button type="button" class="btn-secondary btn-sm" onclick="moSaoLuuTienDoTuPassport()">💾 Sao lưu / Chuyển mã tiến độ</button>
+        <span id="ppSaveStatus" class="inline-status" role="status" aria-live="polite"></span>
+      </div>
+    </form>
+
+    <div class="passport-badges-section">
+      <h5>🏅 Bộ sưu tập 8 Huy hiệu học tập</h5>
+      <div class="passport-badges-grid">${badgesHtml}</div>
+    </div>
+  `;
+}
+
+function luuThongTinHoSoHocSinhTuModal() {
+  const passport = docHoSoHocSinh();
+  const nameEl = document.getElementById("ppDisplayName");
+  const classEl = document.getElementById("ppClassName");
+  const gradeEl = document.getElementById("ppGradeSelect");
+  if (nameEl) passport.displayName = nameEl.value.trim().slice(0, 60);
+  if (classEl) passport.className = classEl.value.trim().slice(0, 24);
+  luuHoSoHocSinh(passport);
+
+  if (gradeEl && typeof luuKhoiLopHocSinh === "function") {
+    const savedGrade = luuKhoiLopHocSinh(gradeEl.value);
+    if (typeof khoiLopNhanhDangChon !== "undefined" && typeof layGiaTriPillKhoiLopTuGrade === "function") {
+      khoiLopNhanhDangChon = layGiaTriPillKhoiLopTuGrade(savedGrade);
+      const selectLop = document.getElementById("chonLopHoc");
+      if (selectLop) {
+        selectLop.value = savedGrade && Array.from(selectLop.options).some((o) => o.value === savedGrade) ? savedGrade : "";
+      }
+      if (typeof capNhatTrangThaiPillKhoiLop === "function") capNhatTrangThaiPillKhoiLop();
+      if (typeof locBaiHocTheoChuDe === "function") locBaiHocTheoChuDe(true);
+    }
+  }
+
+  capNhatNutPassportTrenNavbar();
+  const statusEl = document.getElementById("ppSaveStatus");
+  if (statusEl) {
+    statusEl.classList.remove("error");
+    statusEl.textContent = "✅ Đã lưu hồ sơ học sinh!";
+  }
+}
+
+function moSaoLuuTienDoTuPassport() {
+  dongModal("modalStudentPassport");
+  if (typeof moModalChuyenTienDo === "function") {
+    moModalChuyenTienDo();
+  } else {
+    window.location.href = "index.html?action=progress";
+  }
+}
+
+function moModalStudentPassport() {
+  const modal = damBaoModalStudentPassport();
+  veNoiDungModalStudentPassport();
+  modal.hidden = false;
+}
+
+window.ghiNhanHoatDongHocTapNgay = ghiNhanHoatDongHocTapNgay;
+window.congThuongHocTap = congThuongHocTap;
+window.tinhTongQuanHoSoHocSinh = tinhTongQuanHoSoHocSinh;
+window.moModalStudentPassport = moModalStudentPassport;
+window.capNhatNutPassportTrenNavbar = capNhatNutPassportTrenNavbar;
+window.luuThongTinHoSoHocSinhTuModal = luuThongTinHoSoHocSinhTuModal;
+window.moSaoLuuTienDoTuPassport = moSaoLuuTienDoTuPassport;
+
 function khoiTaoThanhDieuHuongSaaS() {
   const navbar = document.getElementById("saasNavbar");
   if (!navbar) return;
   damBaoMegaMenuVaDrawerTrongNavbar(navbar);
+  damBaoNutPassportTrenNavbar(navbar);
 
   const mega = document.getElementById("saasMegaMenu");
   const triggers = navbar.querySelectorAll("[data-mega-trigger]");
@@ -1653,4 +2173,9 @@ function khoiTaoPWA() {
 apDungGiaoDienDaLuu();
 capNhatNutCauLamSai();
 khoiTaoPWA();
+window.addEventListener("storage", (e) => {
+  if ([KHOA_HO_SO_HS, KHOA_ACADEMY_2D_SHARED, KHOA_LAB3D_VISITED_SHARED, KHOA_TIEN_DO_ON_TAP, KHOA_KHOI_LOP_HS].includes(e.key)) {
+    capNhatNutPassportTrenNavbar();
+  }
+});
 document.addEventListener("DOMContentLoaded", khoiTaoThanhDieuHuongSaaS);

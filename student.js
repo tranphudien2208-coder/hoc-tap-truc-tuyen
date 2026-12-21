@@ -640,10 +640,16 @@ function giaiMaBase64UTF8(b64) {
 function taoDuLieuXuatTienDo() {
   const label = (document.getElementById("tenGoiNhoTienDo")?.value || "").trim().slice(0, 60);
   const studentGrade = typeof docKhoiLopHocSinh === "function" ? docKhoiLopHocSinh() : "";
+  const passport = typeof docHoSoHocSinh === "function" ? docHoSoHocSinh() : null;
+  const academy2D = typeof docAcademy2DAnToan === "function" ? docAcademy2DAnToan() : null;
+  const lab3dVisited = typeof docLab3dVisitedAnToan === "function" ? docLab3dVisitedAnToan() : [];
   return {
-    v: 1,
+    v: 2,
     studentLabel: label,
     studentGrade,
+    passport,
+    academy2D,
+    lab3dVisited,
     exportedAt: new Date().toISOString(),
     wrong: docDanhSachCauLamSai(),
     progress: docTienDoOnTap()
@@ -753,7 +759,10 @@ function apDungDuLieuTienDoNhap(rawText) {
       };
     });
 
-    if (cleanWrong.length === 0 && Object.keys(cleanProgress).length === 0) {
+    const hasPassportBackup = Boolean(data.passport && typeof data.passport === "object")
+      || Boolean(data.academy2D && typeof data.academy2D === "object")
+      || (Array.isArray(data.lab3dVisited) && data.lab3dVisited.length > 0);
+    if (cleanWrong.length === 0 && Object.keys(cleanProgress).length === 0 && !hasPassportBackup) {
       throw new Error("Mã không chứa dữ liệu tiến độ hay câu làm sai hợp lệ");
     }
 
@@ -789,6 +798,76 @@ function apDungDuLieuTienDoNhap(rawText) {
 
     localStorage.setItem(KHOA_CAU_LAM_SAI, JSON.stringify(finalWrong.slice(-50)));
     localStorage.setItem(KHOA_TIEN_DO_ON_TAP, JSON.stringify(finalProgress));
+    if (data.passport && typeof data.passport === "object" && !Array.isArray(data.passport) && typeof docHoSoHocSinh === "function") {
+      const incP = data.passport;
+      const curP = docHoSoHocSinh();
+      const nextP = mode === "merge"
+        ? {
+          displayName: curP.displayName || String(incP.displayName || "").trim().slice(0, 60),
+          className: curP.className || String(incP.className || "").trim().slice(0, 24),
+          streakDays: Math.max(curP.streakDays, Math.max(0, Math.floor(Number(incP.streakDays) || 0))),
+          bestStreak: Math.max(curP.bestStreak, Math.max(0, Math.floor(Number(incP.bestStreak) || 0))),
+          lastActiveDate: (curP.lastActiveDate >= String(incP.lastActiveDate || "")) ? curP.lastActiveDate : (/^\d{4}-\d{2}-\d{2}$/.test(String(incP.lastActiveDate || "")) ? String(incP.lastActiveDate) : curP.lastActiveDate),
+          quizCount: Math.max(curP.quizCount, Math.max(0, Math.floor(Number(incP.quizCount) || 0))),
+          highScoreCount: Math.max(curP.highScoreCount, Math.max(0, Math.floor(Number(incP.highScoreCount) || 0))),
+          wrongReviewCount: Math.max(curP.wrongReviewCount, Math.max(0, Math.floor(Number(incP.wrongReviewCount) || 0)))
+        }
+        : {
+          displayName: String(incP.displayName || "").trim().slice(0, 60),
+          className: String(incP.className || "").trim().slice(0, 24),
+          streakDays: Math.max(0, Math.floor(Number(incP.streakDays) || 0)),
+          bestStreak: Math.max(0, Math.floor(Number(incP.bestStreak) || 0)),
+          lastActiveDate: /^\d{4}-\d{2}-\d{2}$/.test(String(incP.lastActiveDate || "")) ? String(incP.lastActiveDate) : "",
+          quizCount: Math.max(0, Math.floor(Number(incP.quizCount) || 0)),
+          highScoreCount: Math.max(0, Math.floor(Number(incP.highScoreCount) || 0)),
+          wrongReviewCount: Math.max(0, Math.floor(Number(incP.wrongReviewCount) || 0))
+        };
+      localStorage.setItem(KHOA_HO_SO_HS, JSON.stringify(nextP));
+    }
+    if (data.academy2D && typeof data.academy2D === "object" && !Array.isArray(data.academy2D) && typeof docAcademy2DAnToan === "function") {
+      const incA = data.academy2D;
+      const curA = docAcademy2DAnToan();
+      const incQ = (incA.questsDone && typeof incA.questsDone === "object") ? incA.questsDone : {};
+      const nextA = mode === "merge"
+        ? {
+          ...curA,
+          xp: Math.max(curA.xp, Math.max(0, Math.floor(Number(incA.xp) || 0))),
+          bestXp: Math.max(curA.bestXp, Math.max(0, Math.floor(Number(incA.bestXp) || 0))),
+          stars: Math.max(curA.stars, Math.max(0, Math.floor(Number(incA.stars) || 0))),
+          skin: curA.skin || String(incA.skin || "student"),
+          dailyDate: curA.dailyDate >= String(incA.dailyDate || "") ? curA.dailyDate : String(incA.dailyDate || ""),
+          questsDone: {
+            arena: Boolean(curA.questsDone.arena || incQ.arena),
+            binary: Boolean(curA.questsDone.binary || incQ.binary),
+            meteor: Boolean(curA.questsDone.meteor || incQ.meteor),
+            cyber: Boolean(curA.questsDone.cyber || incQ.cyber)
+          },
+          badgeUnlocked: Boolean(curA.badgeUnlocked || incA.badgeUnlocked)
+        }
+        : {
+          ...curA,
+          xp: Math.max(0, Math.floor(Number(incA.xp) || 0)),
+          bestXp: Math.max(0, Math.floor(Number(incA.bestXp) || 0)),
+          stars: Math.max(0, Math.floor(Number(incA.stars) || 0)),
+          skin: typeof incA.skin === "string" && incA.skin ? incA.skin : "student",
+          dailyDate: typeof incA.dailyDate === "string" ? incA.dailyDate : "",
+          questsDone: {
+            arena: Boolean(incQ.arena),
+            binary: Boolean(incQ.binary),
+            meteor: Boolean(incQ.meteor),
+            cyber: Boolean(incQ.cyber)
+          },
+          badgeUnlocked: Boolean(incA.badgeUnlocked)
+        };
+      localStorage.setItem(KHOA_ACADEMY_2D_SHARED, JSON.stringify(nextA));
+    }
+    if (Array.isArray(data.lab3dVisited) && typeof docLab3dVisitedAnToan === "function") {
+      const incLab = data.lab3dVisited.filter((k) => typeof k === "string" && k.trim()).map((k) => k.trim());
+      const finalLab = mode === "merge"
+        ? [...new Set(docLab3dVisitedAnToan().concat(incLab))]
+        : [...new Set(incLab)];
+      localStorage.setItem(KHOA_LAB3D_VISITED_SHARED, JSON.stringify(finalLab));
+    }
     if (data.studentLabel && document.getElementById("tenGoiNhoTienDo")) {
       document.getElementById("tenGoiNhoTienDo").value = String(data.studentLabel).slice(0, 60);
     }
@@ -801,12 +880,13 @@ function apDungDuLieuTienDoNhap(rawText) {
       }
       capNhatTrangThaiPillKhoiLop();
     }
+    if (typeof capNhatNutPassportTrenNavbar === "function") capNhatNutPassportTrenNavbar();
     capNhatNutCauLamSai();
     locBaiHocTheoChuDe(true);
     taoMaTienDoHocTap();
     if (status) {
       status.classList.remove("error");
-      status.textContent = `Đã khôi phục ${Object.keys(cleanProgress).length} bài ôn tập và ${cleanWrong.length} câu hay sai!`;
+      status.textContent = `Đã khôi phục ${Object.keys(cleanProgress).length} bài ôn tập, ${cleanWrong.length} câu hay sai và Hồ sơ học sinh (XP, Streak, Lab 3D)!`;
     }
   } catch (error) {
     if (status) {
