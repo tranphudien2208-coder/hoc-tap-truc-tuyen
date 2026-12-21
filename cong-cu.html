@@ -20,7 +20,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=20261221">
+  <link rel="stylesheet" href="style.css?v=20261221h">
   <script type="importmap">
     {
       "imports": {
@@ -84,9 +84,26 @@
         <canvas id="lab3DCanvas" aria-label="Mô hình Phòng Lab Tin Học 3D gồm 10 thiết bị thực hành"></canvas>
         <div id="lab3DHintBadge" class="lab3d-hint-badge">Kéo xoay · Bấm thiết bị</div>
         <div id="lab3DFsTopBar" class="lab3d-fs-topbar">
-          <button type="button" id="lab3DFsWalkBtn" class="lab3d-fs-walk-btn" aria-pressed="false" onclick="batTatCheDoDiDaoLab3D()">🚶 Đi dạo</button>
+          <button type="button" id="lab3DFsWalkBtn" class="lab3d-fs-walk-btn" aria-pressed="false" onclick="xoayVongGocNhinLab3D()">🎥 Orbit</button>
         </div>
         <div id="lab3DProgressBadge" class="lab3d-progress-badge" aria-live="polite">🧭 Đã khám phá 0/10 thiết bị</div>
+        <div id="lab3DXpToast" class="lab3d-xp-toast" hidden role="status" aria-live="polite"></div>
+        <div id="lab3DWalkSkinBar" class="lab3d-walk-skin-bar" hidden aria-label="Chọn nhân vật 3D">
+          <label for="lab3DSkinSelect">Nhân vật:</label>
+          <select id="lab3DSkinSelect" aria-label="Chọn giao diện nhân vật 3D">
+            <option value="student">🧑 Học sinh</option>
+            <option value="robot">🤖 Robot AI</option>
+            <option value="astronaut">👨‍🚀 Phi hành gia</option>
+            <option value="detective">🕵️ Thám tử</option>
+          </select>
+        </div>
+        <div id="lab3DTourCard" class="lab3d-tour-card" hidden role="status" aria-live="polite">
+          <div class="lab3d-tour-text">
+            <strong id="lab3DTourTitle">🎬 Tham quan Phòng Lab 3D</strong>
+            <span id="lab3DTourDesc"></span>
+          </div>
+          <button type="button" id="lab3DTourSkipBtn" class="btn btn-secondary btn-sm" onclick="dungThamQuanLab3D()">⏭️ Bỏ qua</button>
+        </div>
         <div id="lab3DHoverLabel" class="lab3d-hover-label" hidden>
           <span id="lab3DHoverZone" class="lab3d-hover-zone">Tiểu học</span>
           <strong id="lab3DHoverTitle">Bàn phím cơ 3D</strong>
@@ -119,10 +136,17 @@
           <button type="button" class="filter-chip" data-cam-zone="primary" onclick="datGocNhinLab3D('primary')">🟢 Tiểu học</button>
           <button type="button" class="filter-chip" data-cam-zone="secondary" onclick="datGocNhinLab3D('secondary')">🔵 THCS</button>
           <button type="button" class="filter-chip" data-cam-zone="high" onclick="datGocNhinLab3D('high')">🟣 THPT</button>
+          <button type="button" id="lab3DTourBtn" class="filter-chip" onclick="batDauThamQuanLab3D()" title="Tự động lướt qua 5 điểm nhấn Phòng Lab">🎬 Tham quan</button>
         </div>
         <div class="lab3d-dock-actions">
-          <button type="button" id="lab3DWalkModeBtn" class="btn btn-secondary btn-sm" aria-pressed="false" onclick="batTatCheDoDiDaoLab3D()">🚶 Đi dạo tự do</button>
-          <button type="button" id="lab3DFullscreenBtn" class="btn btn-secondary btn-sm" title="Toàn màn hình">⛶<span class="lab3d-btn-label"> Toàn màn hình</span></button>
+          <div class="lab3d-view-switch" role="group" aria-label="Chọn 3 chế độ góc nhìn 3D">
+            <button type="button" id="btnViewOrbit" class="btn btn-primary btn-sm" aria-pressed="true" onclick="datCheDoGocNhinLab3D('orbit')" title="Xoay toàn phòng (Orbit)">🎥 Orbit</button>
+            <button type="button" id="btnViewWalk" class="btn btn-secondary btn-sm" aria-pressed="false" onclick="datCheDoGocNhinLab3D('walk')" title="Đi dạo góc nhìn thứ 3">🚶 Thứ 3</button>
+            <button type="button" id="btnViewFps" class="btn btn-secondary btn-sm" aria-pressed="false" onclick="datCheDoGocNhinLab3D('fps')" title="Đi dạo góc nhìn thứ nhất (FPS)">👁️ FPS</button>
+          </div>
+          <button type="button" id="lab3DQualityBtn" class="btn btn-secondary btn-sm" aria-pressed="true" onclick="chuyenChatLuongDoHoaLab3D()" title="Chuyển chất lượng đồ họa 3D">⚙️ Đồ họa: Cao</button>
+          <button type="button" id="lab3DSoundBtn" class="btn btn-secondary btn-sm" aria-pressed="true" onclick="batTatAmThanhLab3D()" title="Bật/tắt âm thanh 3D">🔊</button>
+          <button type="button" id="lab3DFullscreenBtn" class="btn btn-secondary btn-sm" title="Toàn màn hình">⛶<span class="lab3d-btn-label"> Toàn màn</span></button>
         </div>
       </div>
     </section>
@@ -747,6 +771,7 @@
   <script defer src="tools-sql.js?v=20261217"></script>
   <script defer src="tools-pixel.js?v=20261217"></script>
   <script defer src="tools-sheet.js?v=20261217"></script>
-  <script type="module" src="tools-lab3d.js?v=20261221"></script>
+  <script defer src="tools-lab3d-addons.js?v=20261221c"></script>
+  <script type="module" src="tools-lab3d.js?v=20261221e"></script>
 </body>
 </html>

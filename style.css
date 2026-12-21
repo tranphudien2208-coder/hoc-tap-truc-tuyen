@@ -6900,6 +6900,30 @@ body.dark-mode .lab3d-loading-badge {
   align-items: center;
   justify-content: center;
   padding: 16px;
+  overflow-y: auto;
+}
+
+/* Khi #toolsPanelsHost nằm trực tiếp bên trong #lab3DStageWrap (giữ Native Fullscreen & Landscape Lock) */
+.lab3d-stage-wrap > .tools-panels-host.is-workstation-overlay {
+  position: absolute !important;
+  inset: 0 !important;
+  z-index: 40 !important;
+  padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.lab3d-stage-wrap.is-tool-portrait-mode .immersive-rotate-hint,
+.lab3d-stage-wrap:has(.tools-panels-host.is-workstation-overlay) .immersive-rotate-hint,
+.lab3d-stage-wrap:has(.tools-panels-host.is-workstation-overlay) .lab3d-fs-topbar,
+.lab3d-stage-wrap:has(.tools-panels-host.is-workstation-overlay) .lab3d-hint-badge,
+.lab3d-stage-wrap:has(.tools-panels-host.is-workstation-overlay) .lab3d-progress-badge {
+  display: none !important;
+}
+
+.lab3d-stage-wrap > .tools-panels-host.is-workstation-overlay .workstation-modal-frame {
+  max-height: 100%;
+  height: auto;
 }
 
 .tools-panels-host.is-workstation-overlay .workstation-modal-frame {
@@ -6994,12 +7018,18 @@ body.dark-mode .lab3d-loading-badge {
 
   .lab3d-dock-actions {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
-    gap: 8px;
+    gap: 6px;
+    width: 100%;
   }
 
   .lab3d-dock-actions #lab3DWalkModeBtn {
     flex: 1 1 auto;
+  }
+
+  #lab3DQualityBtn {
+    white-space: nowrap;
   }
 
   .lab3d-joystick-zone {
@@ -8182,6 +8212,554 @@ body.dark-mode #cyberCaseCategory.badge {
   .world-stage-wrap > .classic-mode-host.is-station-modal #panelQuizArena .arena-options-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 6px;
+  }
+}
+
+/* ==========================================================================
+   3 MÔ HÌNH TƯƠNG TÁC 3D CHUYÊN SÂU (PC KÍNH, ROUTER LAN, BẢNG THÔNG MINH)
+   ========================================================================== */
+
+.lab3d-addon-bar[hidden],
+.lab3d-addon-card[hidden],
+.lab3d-quiz-fb[hidden] {
+  display: none !important;
+}
+
+.lab3d-addon-bar {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: max(10px, env(safe-area-inset-bottom));
+  z-index: 28;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  max-width: calc(100% - 16px);
+  padding: 6px 8px;
+  border-radius: 14px;
+  background: rgba(15, 23, 42, 0.9);
+  border: 1.5px solid rgba(250, 204, 21, 0.65);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 10px 26px rgba(2, 6, 23, 0.5);
+}
+
+.lab3d-addon-bar .btn-sm {
+  white-space: nowrap;
+  padding: 6px 10px;
+  font-size: 12px;
+}
+
+.lab3d-addon-card {
+  position: absolute;
+  z-index: 32;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.96);
+  color: #0f172a;
+  border: 1.5px solid var(--border-strong);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 16px 38px rgba(15, 23, 42, 0.28);
+  max-width: calc(100% - 24px);
+  max-height: calc(100% - 76px);
+  overflow-y: auto;
+}
+
+body.dark-mode .lab3d-addon-card {
+  background: rgba(19, 28, 49, 0.95);
+  color: #f8fafc;
+  border-color: rgba(148, 163, 184, 0.35);
+}
+
+.lab3d-stage-wrap.is-pc-inspect-mode .lab3d-hint-badge,
+.lab3d-stage-wrap.is-pc-inspect-mode .lab3d-progress-badge {
+  display: none !important;
+}
+
+.lab3d-pc-part-card {
+  top: max(12px, env(safe-area-inset-top));
+  left: max(12px, env(safe-area-inset-left));
+  width: min(310px, calc(100% - 24px));
+}
+
+.lab3d-pc-part-card p {
+  margin: 6px 0 4px;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.lab3d-pc-part-card small {
+  display: block;
+  font-size: 11.5px;
+  color: var(--text-secondary);
+  line-height: 1.35;
+}
+
+.lab3d-pc-quiz-card {
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(440px, calc(100% - 24px));
+  z-index: 36;
+}
+
+.lab3d-router-card,
+.lab3d-board-card {
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(450px, calc(100% - 24px));
+}
+
+.lab3d-addon-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.lab3d-addon-card-head strong {
+  font-size: 14px;
+}
+
+.lab3d-addon-x {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid var(--border-color);
+  background: var(--bg-surface-subtle);
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.lab3d-addon-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.lab3d-net-list {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  display: grid;
+  gap: 4px;
+}
+
+.lab3d-net-list code {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11.5px;
+  padding: 1px 5px;
+  border-radius: 6px;
+  background: var(--bg-surface-subtle);
+}
+
+.net-dot-req {
+  color: #0284c7;
+  font-weight: 700;
+}
+
+body.dark-mode .net-dot-req {
+  color: #38bdf8;
+}
+
+.net-dot-res {
+  color: #16a34a;
+  font-weight: 700;
+}
+
+body.dark-mode .net-dot-res {
+  color: #4ade80;
+}
+
+.lab3d-net-status {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--brand-purple-text);
+}
+
+.lab3d-board-lesson {
+  margin: 4px 0 0;
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.45;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--bg-surface-subtle);
+}
+
+.lab3d-board-btns .button-link {
+  flex: 1 1 auto;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.lab3d-quiz-q {
+  margin: 4px 0 8px;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.lab3d-quiz-opts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.lab3d-quiz-opt {
+  text-align: left;
+  justify-content: flex-start;
+  font-size: 12px;
+  padding: 7px 9px;
+}
+
+.lab3d-quiz-opt.is-quiz-ok {
+  background: #16a34a !important;
+  border-color: #22c55e !important;
+  color: #ffffff !important;
+}
+
+.lab3d-quiz-opt.is-quiz-wrong {
+  background: #dc2626 !important;
+  border-color: #ef4444 !important;
+  color: #ffffff !important;
+}
+
+.lab3d-quiz-fb {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.lab3d-quiz-fb.is-ok {
+  background: #dcfce7;
+  color: #166534;
+}
+
+body.dark-mode .lab3d-quiz-fb.is-ok {
+  background: rgba(22, 163, 74, 0.25);
+  color: #86efac;
+}
+
+.lab3d-quiz-fb.is-wrong {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+body.dark-mode .lab3d-quiz-fb.is-wrong {
+  background: rgba(220, 38, 38, 0.25);
+  color: #fecaca;
+}
+
+.lab3d-quiz-next {
+  align-self: flex-end;
+}
+
+.lab3d-quiz-score {
+  font-size: 14px;
+  margin: 6px 0;
+}
+
+@media (max-width: 640px) {
+  .lab3d-pc-quiz-extra {
+    display: none;
+  }
+
+  .lab3d-pc-part-card {
+    top: max(8px, env(safe-area-inset-top));
+    bottom: auto;
+    left: 8px;
+    right: 8px;
+    width: auto;
+    max-height: 31%;
+    padding: 7px 10px;
+    border-radius: 12px;
+  }
+
+  .lab3d-pc-part-card .lab3d-addon-card-head {
+    margin-bottom: 3px;
+  }
+
+  .lab3d-pc-part-card .lab3d-addon-card-head strong {
+    font-size: 12.5px;
+  }
+
+  .lab3d-pc-part-card p {
+    margin: 2px 0;
+    font-size: 11.5px;
+    line-height: 1.32;
+  }
+
+  .lab3d-pc-part-card small {
+    font-size: 10.5px;
+    line-height: 1.28;
+  }
+
+  .lab3d-addon-bar {
+    left: 6px;
+    right: 6px;
+    transform: none;
+    max-width: none;
+    gap: 4px;
+    padding: 5px 6px;
+    flex-wrap: nowrap;
+    justify-content: space-between;
+    overflow: hidden;
+  }
+
+  .lab3d-addon-bar .btn-sm {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 6px 7px;
+    font-size: 11px;
+    text-align: center;
+  }
+
+  .lab3d-addon-bar #lab3DPcCloseBtn {
+    flex: 0 0 auto;
+  }
+
+  .lab3d-quiz-opts {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-height: 480px) and (orientation: landscape) {
+  .lab3d-pc-part-card {
+    top: 8px;
+    left: 8px;
+    width: min(260px, 40%);
+    max-height: calc(100% - 68px);
+    padding: 8px 10px;
+  }
+
+  .lab3d-addon-card {
+    padding: 9px 12px;
+  }
+}
+
+/* ==========================================================================
+   TRẢI NGHIỆM NHẬP VAI: 3 GÓC NHÌN, SKIN, THAM QUAN TỰ ĐỘNG & TOAST XP
+   ========================================================================== */
+
+.lab3d-xp-toast[hidden],
+.lab3d-walk-skin-bar[hidden],
+.lab3d-tour-card[hidden] {
+  display: none !important;
+}
+
+.lab3d-view-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px;
+  border-radius: 10px;
+  background: var(--bg-surface-subtle);
+  border: 1px solid var(--border-color);
+  flex-shrink: 0;
+}
+
+.lab3d-view-switch .btn-sm {
+  padding: 5px 8px;
+  font-size: 11.5px;
+  min-height: 30px;
+  border-radius: 8px;
+  white-space: nowrap;
+}
+
+.lab3d-dock-actions {
+  flex-wrap: wrap;
+}
+
+.lab3d-dock-actions #lab3DSoundBtn {
+  padding: 5px 9px;
+  min-height: 34px;
+}
+
+.lab3d-walk-skin-bar {
+  position: absolute;
+  top: max(46px, calc(env(safe-area-inset-top) + 44px));
+  left: max(12px, env(safe-area-inset-left));
+  z-index: 22;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px 4px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  color: #0f172a;
+  border: 1px solid var(--border-strong);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  font-size: 11.5px;
+  font-weight: 700;
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.16);
+}
+
+body.dark-mode .lab3d-walk-skin-bar {
+  background: rgba(15, 23, 42, 0.88);
+  color: #f8fafc;
+  border-color: rgba(148, 163, 184, 0.4);
+}
+
+.lab3d-walk-skin-bar select {
+  width: auto;
+  margin: 0 !important;
+  padding: 3px 6px;
+  font-size: 11.5px;
+  font-weight: 700;
+  border-radius: 999px;
+  min-height: 26px;
+  background: var(--bg-surface-subtle);
+  color: var(--text-primary);
+  border-color: var(--border-color);
+}
+
+.lab3d-xp-toast {
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 38;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #2563eb 0%, #7c3aed 100%);
+  color: #ffffff;
+  border: 1.5px solid rgba(254, 240, 138, 0.85);
+  font-size: 12.5px;
+  font-weight: 800;
+  white-space: nowrap;
+  max-width: calc(100% - 24px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  box-shadow: 0 10px 24px rgba(37, 99, 235, 0.35);
+  pointer-events: none;
+  animation: fadeSlideUp 0.22s ease-out both;
+}
+
+.lab3d-tour-card {
+  position: absolute;
+  left: 50%;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 28;
+  width: min(560px, calc(100% - 20px));
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: rgba(15, 23, 42, 0.9);
+  color: #f8fafc;
+  border: 1.5px solid rgba(56, 189, 248, 0.65);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  box-shadow: 0 12px 28px rgba(2, 6, 23, 0.45);
+}
+
+.lab3d-tour-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.lab3d-tour-text strong {
+  font-size: 13px;
+  color: #fde047;
+}
+
+.lab3d-tour-text span {
+  font-size: 12px;
+  line-height: 1.35;
+  color: #e2e8f0;
+}
+
+.lab3d-tour-card .btn-sm {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.lab3d-stage-wrap:has(.tools-panels-host.is-workstation-overlay) .lab3d-walk-skin-bar,
+.lab3d-stage-wrap.is-pc-inspect-mode .lab3d-walk-skin-bar,
+.lab3d-stage-wrap:has(.lab3d-tour-card:not([hidden])) .lab3d-walk-skin-bar {
+  display: none !important;
+}
+
+@media (max-width: 640px) {
+  .lab3d-dock-actions {
+    width: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    justify-content: space-between;
+  }
+
+  .lab3d-view-switch {
+    flex: 1 1 100%;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .lab3d-view-switch .btn-sm {
+    padding: 6px 4px;
+    font-size: 11px;
+    text-align: center;
+  }
+
+  .lab3d-walk-skin-bar {
+    top: max(42px, calc(env(safe-area-inset-top) + 40px));
+    left: 8px;
+    font-size: 11px;
+    padding: 3px 6px 3px 8px;
+  }
+
+  .lab3d-tour-card {
+    padding: 8px 10px;
+    gap: 8px;
+  }
+
+  .lab3d-tour-text strong {
+    font-size: 12px;
+  }
+
+  .lab3d-tour-text span {
+    font-size: 11px;
+  }
+
+  .lab3d-xp-toast {
+    font-size: 11.5px;
+    padding: 6px 11px;
+  }
+}
+
+@media (max-height: 480px) and (orientation: landscape) {
+  .lab3d-walk-skin-bar {
+    top: max(40px, calc(env(safe-area-inset-top) + 38px));
+    left: max(8px, env(safe-area-inset-left));
+  }
+
+  .lab3d-tour-card {
+    bottom: max(8px, env(safe-area-inset-bottom));
+    padding: 7px 10px;
   }
 }
 
