@@ -1,6 +1,67 @@
+let khoiLopNhanhDangChon = "";
+let daKhoiTaoKhoiLopMacDinh = false;
+
+function layGiaTriPillKhoiLopTuGrade(grade) {
+  const g = String(grade || "").trim();
+  if (!g) return "";
+  if (layCapHocTuLop(g) === "primary") return "primary";
+  return /^(?:[6-9]|1[0-2])$/.test(g) ? g : "";
+}
+
+function capNhatTrangThaiPillKhoiLop() {
+  const activeKey = khoiLopNhanhDangChon || "";
+  document.querySelectorAll("#nutChonKhoiLopNhanh .grade-chip").forEach((btn) => {
+    const isMatch = (btn.dataset.grade || "") === activeKey;
+    btn.classList.toggle("is-active", isMatch);
+    btn.setAttribute("aria-pressed", String(isMatch));
+  });
+}
+
+function dongBoKhoiLopMacDinhVaoBoLoc() {
+  if (daKhoiTaoKhoiLopMacDinh) return;
+  daKhoiTaoKhoiLopMacDinh = true;
+  const savedGrade = typeof docKhoiLopHocSinh === "function" ? docKhoiLopHocSinh() : "";
+  khoiLopNhanhDangChon = layGiaTriPillKhoiLopTuGrade(savedGrade);
+  const selectLop = document.getElementById("chonLopHoc");
+  if (selectLop) {
+    if (savedGrade && Array.from(selectLop.options).some((o) => o.value === savedGrade)) {
+      selectLop.value = savedGrade;
+    } else if (!savedGrade) {
+      selectLop.value = "";
+    }
+  }
+  capNhatTrangThaiPillKhoiLop();
+}
+
+function chonKhoiLopNhanh(giaTri) {
+  const selectLop = document.getElementById("chonLopHoc");
+  if (!giaTri) {
+    khoiLopNhanhDangChon = "";
+    if (typeof luuKhoiLopHocSinh === "function") luuKhoiLopHocSinh("");
+    if (selectLop) selectLop.value = "";
+  } else if (giaTri === "primary") {
+    khoiLopNhanhDangChon = "primary";
+    if (typeof luuKhoiLopHocSinh === "function") luuKhoiLopHocSinh("3");
+    if (selectLop) selectLop.value = "";
+  } else {
+    khoiLopNhanhDangChon = String(giaTri);
+    if (typeof luuKhoiLopHocSinh === "function") luuKhoiLopHocSinh(khoiLopNhanhDangChon);
+    if (selectLop) {
+      if (Array.from(selectLop.options).some((o) => o.value === khoiLopNhanhDangChon)) {
+        selectLop.value = khoiLopNhanhDangChon;
+      } else {
+        selectLop.value = "";
+      }
+    }
+  }
+  capNhatTrangThaiPillKhoiLop();
+  locBaiHocTheoChuDe(true);
+}
+
 function khoiTaoSauKhiTaiBaiHoc({ baiHocDiaPhuong, loiKhoDiaPhuong, fromCatch }) {
   capNhatBoLocBaiHoc();
-  locBaiHocTheoChuDe();
+  dongBoKhoiLopMacDinhVaoBoLoc();
+  locBaiHocTheoChuDe(true);
   chonBaiHocTuUrl();
   capNhatWidgetHeroTrangChu();
   xuLyHanhDongTuUrlTrangChu();
@@ -224,11 +285,22 @@ function datLaiBoLocHocSinh() {
     const el = document.getElementById(id);
     if (el) el.value = "";
   });
-  locBaiHocTheoChuDe();
+  khoiLopNhanhDangChon = "";
+  if (typeof luuKhoiLopHocSinh === "function") luuKhoiLopHocSinh("");
+  capNhatTrangThaiPillKhoiLop();
+  locBaiHocTheoChuDe(true);
 }
 
-function locBaiHocTheoChuDe() {
-  const lopDangChon = document.getElementById("chonLopHoc")?.value || "";
+function locBaiHocTheoChuDe(tuPill = false) {
+  const selectLop = document.getElementById("chonLopHoc");
+  const lopTuSelect = selectLop?.value || "";
+  if (!tuPill && document.activeElement === selectLop) {
+    khoiLopNhanhDangChon = layGiaTriPillKhoiLopTuGrade(lopTuSelect);
+    if (typeof luuKhoiLopHocSinh === "function") luuKhoiLopHocSinh(lopTuSelect);
+    capNhatTrangThaiPillKhoiLop();
+  }
+  const lopDangChon = lopTuSelect || (khoiLopNhanhDangChon === "primary" ? "primary" : khoiLopNhanhDangChon);
+  capNhatTrangThaiPillKhoiLop();
   const monDangChon = document.getElementById("chonMonHoc")?.value || "";
   const chuDeDangChon = document.getElementById("chonChuDe")?.value || "";
   const hocKyDangChon = document.getElementById("chonHocKy")?.value || "";
@@ -252,8 +324,10 @@ function locBaiHocTheoChuDe() {
       || (trangThaiOnTap === "unattempted" && !rec)
       || (trangThaiOnTap === "completed" && Boolean(rec))
       || (trangThaiOnTap === "review" && Boolean(rec) && Number(rec.bestScore || 0) < 7);
+    const khopLop = !lopDangChon
+      || (lopDangChon === "primary" ? layCapHocTuLop(lopCuaBai) === "primary" : lopCuaBai === lopDangChon);
     if (
-      (!lopDangChon || lopCuaBai === lopDangChon)
+      khopLop
       && (!monDangChon || monHocCuaBai === monDangChon)
       && (!chuDeDangChon || chuDeCuaBai === chuDeDangChon)
       && (!hocKyDangChon || hocKyCuaBai === hocKyDangChon)
@@ -309,6 +383,28 @@ function renderDanhSachTheBaiHoc(baiPhuHop, activeIndex) {
   grid.classList.toggle("is-two", baiPhuHop.length === 2);
 
   if (baiPhuHop.length === 0) {
+    const activeLop = document.getElementById("chonLopHoc")?.value || khoiLopNhanhDangChon || "";
+    const zoneKey = activeLop === "primary"
+      ? "primary"
+      : (typeof layCapHocTuLop === "function" ? layCapHocTuLop(activeLop) : "");
+    if (zoneKey) {
+      const tenLop = activeLop === "primary" ? "Tiểu học (Lớp 3–5)" : `Lớp ${activeLop}`;
+      const tenGoc = zoneKey === "primary" ? "Góc Tiểu học" : zoneKey === "secondary" ? "Góc THCS" : "Góc THPT";
+      const iconGoc = zoneKey === "primary" ? "🟢" : zoneKey === "secondary" ? "🔵" : "🟣";
+      grid.innerHTML = `
+        <div class="student-empty-grade-card">
+          <div class="student-empty-grade-icon" aria-hidden="true">🎓</div>
+          <h4>Bài ôn tập ${maHoaHTML(tenLop)} đang được Thầy Điền cập nhật</h4>
+          <p>Trong lúc chờ, em có thể thực hành ngay các công cụ &amp; trò chơi dành riêng cho <strong>${maHoaHTML(tenLop)}</strong>!</p>
+          <div class="student-empty-grade-actions">
+            <a class="hero-cta-primary" href="cong-cu.html?zone=${encodeURIComponent(zoneKey)}">🧊 Vào Phòng Lab 3D (${iconGoc} ${tenGoc})</a>
+            <a class="hero-cta-soft" href="tro-choi.html">🎮 Chơi game ôn tập 2D</a>
+          </div>
+          <button type="button" class="btn-link-subtle" onclick="chonKhoiLopNhanh('')">Xem tất cả các lớp</button>
+        </div>
+      `;
+      return;
+    }
     grid.innerHTML = `<div class="student-empty-state">🔍 Không có bài học nào khớp với điều kiện tìm kiếm. Hãy thử xóa bộ lọc hoặc đổi từ khóa khác.</div>`;
     return;
   }
@@ -543,9 +639,11 @@ function giaiMaBase64UTF8(b64) {
 
 function taoDuLieuXuatTienDo() {
   const label = (document.getElementById("tenGoiNhoTienDo")?.value || "").trim().slice(0, 60);
+  const studentGrade = typeof docKhoiLopHocSinh === "function" ? docKhoiLopHocSinh() : "";
   return {
     v: 1,
     studentLabel: label,
+    studentGrade,
     exportedAt: new Date().toISOString(),
     wrong: docDanhSachCauLamSai(),
     progress: docTienDoOnTap()
@@ -694,8 +792,17 @@ function apDungDuLieuTienDoNhap(rawText) {
     if (data.studentLabel && document.getElementById("tenGoiNhoTienDo")) {
       document.getElementById("tenGoiNhoTienDo").value = String(data.studentLabel).slice(0, 60);
     }
+    if (data.studentGrade !== undefined && data.studentGrade !== null && typeof luuKhoiLopHocSinh === "function") {
+      const savedGrade = luuKhoiLopHocSinh(String(data.studentGrade));
+      khoiLopNhanhDangChon = layGiaTriPillKhoiLopTuGrade(savedGrade);
+      const selectLop = document.getElementById("chonLopHoc");
+      if (selectLop && savedGrade && Array.from(selectLop.options).some((o) => o.value === savedGrade)) {
+        selectLop.value = savedGrade;
+      }
+      capNhatTrangThaiPillKhoiLop();
+    }
     capNhatNutCauLamSai();
-    locBaiHocTheoChuDe();
+    locBaiHocTheoChuDe(true);
     taoMaTienDoHocTap();
     if (status) {
       status.classList.remove("error");

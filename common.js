@@ -7,6 +7,38 @@ const KHOA_PHIEN_GIAO_VIEN = "schoolTeacherSession";
 const KHOA_GIAO_DIEN = "hocTapTheme";
 const KHOA_CAU_LAM_SAI = "hocTapCauLamSai";
 const KHOA_TIEN_DO_ON_TAP = "hocTapTienDoOnTap";
+const KHOA_KHOI_LOP_HS = "hocTapStudentGradeV1";
+
+function docKhoiLopHocSinh() {
+  try {
+    const raw = String(localStorage.getItem(KHOA_KHOI_LOP_HS) || "").trim();
+    if (/^(?:[1-9]|1[0-2])$/.test(raw)) return raw;
+  } catch (_) {}
+  return "";
+}
+
+function luuKhoiLopHocSinh(lop) {
+  const cleaned = String(lop || "").trim();
+  try {
+    if (!cleaned) {
+      localStorage.removeItem(KHOA_KHOI_LOP_HS);
+      return "";
+    }
+    if (/^(?:[1-9]|1[0-2])$/.test(cleaned)) {
+      localStorage.setItem(KHOA_KHOI_LOP_HS, cleaned);
+      return cleaned;
+    }
+  } catch (_) {}
+  return docKhoiLopHocSinh();
+}
+
+function layCapHocTuLop(lop) {
+  const n = Number(String(lop || "").trim());
+  if (!Number.isInteger(n) || n < 1 || n > 12) return "";
+  if (n <= 5) return "primary";
+  if (n <= 9) return "secondary";
+  return "high";
+}
 
 const TIEN_TO_KHO_BAI = "schoolTeacherLessons:";
 const TIEN_TO_BAN_NHAP = "teacherLessonDraft:";

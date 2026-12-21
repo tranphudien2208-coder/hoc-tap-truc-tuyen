@@ -3787,10 +3787,21 @@ async function khoiTaoPhongLab3D() {
 
     batDauVongLapLab3D();
 
-    const tabParam = new URLSearchParams(window.location.search).get("tab");
+    const urlParams = new URLSearchParams(window.location.search);
+    const tabParam = urlParams.get("tab");
+    const zoneParam = urlParams.get("zone");
+    const validZones = ["primary", "secondary", "high"];
     if (tabParam) {
       const matched = LAB_DEVICE_SPECS.find((d) => d.tabKey === tabParam);
       if (matched) moThietBiLab3D(matched.key, true);
+    } else if (zoneParam && validZones.includes(zoneParam)) {
+      chonCapHocDanHuongLab3D(zoneParam);
+    } else {
+      const savedGrade = typeof window.docKhoiLopHocSinh === "function" ? window.docKhoiLopHocSinh() : "";
+      const savedZone = typeof window.layCapHocTuLop === "function" ? window.layCapHocTuLop(savedGrade) : "";
+      if (savedZone && validZones.includes(savedZone)) {
+        chonCapHocDanHuongLab3D(savedZone);
+      }
     }
   } catch (err) {
     lab3dState.webglSupported = false;

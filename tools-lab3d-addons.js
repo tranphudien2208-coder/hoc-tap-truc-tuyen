@@ -197,8 +197,11 @@
       title: "Chào mừng đến Phòng Lab Tin học 3D — Thầy Điền",
       subtitle: "Chọn thiết bị 3D hoặc bấm vào bảng để ôn tập & làm bài",
       id: "",
+      grade: "",
+      isGradeMatch: false,
       isFallback: true
     };
+    const preferredGrade = typeof window.docKhoiLopHocSinh === "function" ? window.docKhoiLopHocSinh() : "";
 
     const extractFromRows = (rows) => {
       if (!Array.isArray(rows) || !rows.length) return null;
@@ -208,11 +211,23 @@
         return status !== "hidden" && String(r[1] || "").trim().length > 0;
       });
       if (!published.length) return null;
-      const latest = published[published.length - 1];
+      let chosen = null;
+      let isGradeMatch = false;
+      if (preferredGrade) {
+        const gradeMatches = published.filter((r) => String(r[10] || "").trim() === preferredGrade);
+        if (gradeMatches.length) {
+          chosen = gradeMatches[gradeMatches.length - 1];
+          isGradeMatch = true;
+        }
+      }
+      if (!chosen) chosen = published[published.length - 1];
+      const gradeVal = String(chosen[10] || "").trim();
       return {
-        title: String(latest[1] || "").trim(),
-        subtitle: String(latest[10] || latest[11] || "Bài ôn tập mới nhất").trim(),
-        id: String(latest[0] || "").trim(),
+        title: String(chosen[1] || "").trim(),
+        subtitle: gradeVal ? `Lớp ${gradeVal} · ${String(chosen[5] || "Tin học").trim()}` : String(chosen[5] || "Bài ôn tập mới nhất").trim(),
+        id: String(chosen[0] || "").trim(),
+        grade: gradeVal,
+        isGradeMatch,
         isFallback: false
       };
     };
@@ -222,15 +237,21 @@
       if (found) return found;
     }
 
-    const stores = [window.sessionStorage, window.localStorage];
-    for (let i = 0; i < stores.length; i += 1) {
+    const cacheSources = [
+      { store: window.localStorage, key: "hocTapStudentLessonsSWR_v1" },
+      { store: window.sessionStorage, key: "hocTapStudentLessonsCacheV28" },
+      { store: window.localStorage, key: "hocTapStudentLessonsCacheV28" }
+    ];
+    for (let i = 0; i < cacheSources.length; i += 1) {
       try {
-        const raw = stores[i]?.getItem("hocTapStudentLessonsCacheV28");
+        const raw = cacheSources[i].store?.getItem(cacheSources[i].key);
         if (!raw) continue;
         const parsed = JSON.parse(raw);
         const rows = Array.isArray(parsed)
           ? parsed
-          : (Array.isArray(parsed?.data) ? parsed.data : (Array.isArray(parsed?.rows) ? parsed.rows : []));
+          : (Array.isArray(parsed?.lessons)
+            ? parsed.lessons
+            : (Array.isArray(parsed?.data) ? parsed.data : (Array.isArray(parsed?.rows) ? parsed.rows : [])));
         const found = extractFromRows(rows);
         if (found) return found;
       } catch (_) {}
@@ -752,7 +773,9 @@
     ctx.fillText("🖥️ BẢNG THÔNG MINH · THẦY ĐIỀN", 32, 30);
 
     // Nhãn ngày & trạng thái
-    const badgeText = info.isFallback ? "CHÀO MỪNG" : "BÀI MỚI NHẤT";
+    const badgeText = info.isFallback
+      ? "CHÀO MỪNG"
+      : (info.isGradeMatch && info.grade ? `BÀI LỚP ${info.grade}` : "BÀI MỚI NHẤT");
     ctx.fillStyle = "rgba(255, 255, 255, 0.22)";
     ctx.fillRect(w - 166, 15, 134, 28);
     ctx.fillStyle = "#fef08a";
@@ -1169,7 +1192,13 @@
     if (podium) podium.hidden = true;
     const info = readLatestLessonInfo();
     const textEl = document.getElementById("lab3DBoardLessonText");
-    if (textEl) textEl.textContent = info.isFallback ? info.title : `📌 Bài mới nhất: ${info.title}`;
+    if (textEl) {
+      textEl.textContent = info.isFallback
+        ? info.title
+        : (info.isGradeMatch && info.grade
+          ? `🎓 Bài ưu tiên Lớp ${info.grade}: ${info.title}`
+          : `📌 Bài mới nhất: ${info.title}`);
+    }
     const linkEl = document.getElementById("lab3DBoardQuizLink");
     if (linkEl) linkEl.href = info.id ? `lam-bai.html?bai=${encodeURIComponent(info.id)}` : "lam-bai.html";
     const bc = document.getElementById("lab3DBoardCard");

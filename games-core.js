@@ -112,7 +112,9 @@ const gameCoreState = {
   fetchingLessonId: "",
   activeLessonLabel: "Bộ câu hỏi Tin học tổng hợp",
   lastLessonError: "",
-  currentTab: "arena"
+  currentTab: "arena",
+  userSelectedSource: false,
+  prioritizedGrade: ""
 };
 
 function lamSachHtmlAnToanGame(raw) {
@@ -306,7 +308,10 @@ function capNhatTrangThaiNguonCauHoi() {
       ? "Chưa có câu hỏi nhanh nào. Bấm '➕ Thêm câu hỏi nhanh' để tạo câu hỏi ngay!"
       : "Bài học này chưa có câu trắc nghiệm mở (hoặc chỉ có câu tự luận). Hãy chọn bài khác hoặc thêm câu hỏi nhanh!";
   } else {
-    statusEl.textContent = `✅ Đã sẵn sàng ${mcCount} câu trắc nghiệm 4 lựa chọn (${allCount} câu tổng cộng cho Đấu Trường Tốc Độ).`;
+    const tagUuTien = gameCoreState.prioritizedGrade
+      ? ` · Ưu tiên Lớp ${gameCoreState.prioritizedGrade}`
+      : "";
+    statusEl.textContent = `✅ Đã sẵn sàng ${mcCount} câu trắc nghiệm 4 lựa chọn (${allCount} câu tổng cộng cho Đấu Trường Tốc Độ)${tagUuTien}.`;
   }
 }
 
@@ -502,7 +507,7 @@ function napDanhSachBaiHocVaoDropdownGame() {
   group.innerHTML = "";
 
   const lessons = Array.isArray(duLieuBaiHoc) ? duLieuBaiHoc : [];
-  let unlockedCount = 0;
+  const unlockedLessons = [];
   lessons.forEach((bai) => {
     const id = String(bai[0] || "").trim();
     const title = String(bai[1] || "Bài học không tên").trim();
@@ -512,7 +517,7 @@ function napDanhSachBaiHocVaoDropdownGame() {
     if (typeof laDeKiemTraKhoaCheDo === "function" && laDeKiemTraKhoaCheDo(bai)) {
       return;
     }
-    unlockedCount += 1;
+    unlockedLessons.push({ id, title, mon, lop });
     const opt = document.createElement("option");
     opt.value = `lesson:${id}`;
     const prefix = [lop ? `Lớp ${lop}` : "", mon].filter(Boolean).join(" • ");
@@ -520,7 +525,7 @@ function napDanhSachBaiHocVaoDropdownGame() {
     group.appendChild(opt);
   });
 
-  if (unlockedCount === 0) {
+  if (unlockedLessons.length === 0) {
     const emptyOpt = document.createElement("option");
     emptyOpt.disabled = true;
     emptyOpt.textContent = "(Chưa có bài ôn tập mở — dùng bộ câu hỏi sẵn có hoặc thêm câu hỏi nhanh)";
@@ -529,9 +534,25 @@ function napDanhSachBaiHocVaoDropdownGame() {
 
   const urlParams = new URLSearchParams(window.location.search);
   const targetBai = urlParams.get("bai");
+  const preferredGrade = typeof docKhoiLopHocSinh === "function" ? docKhoiLopHocSinh() : "";
+  const gradeMatches = preferredGrade
+    ? unlockedLessons.filter((item) => item.lop === preferredGrade)
+    : [];
+  const preferredMatch = gradeMatches.length ? gradeMatches[gradeMatches.length - 1] : null;
+  gameCoreState.prioritizedGrade = "";
+
   if (targetBai && Array.from(sel.options).some((o) => o.value === `lesson:${targetBai}`)) {
     sel.value = `lesson:${targetBai}`;
     napChiTietBaiHocChoGame(targetBai);
+  } else if (gameCoreState.userSelectedSource && Array.from(sel.options).some((o) => o.value === prevVal)) {
+    sel.value = prevVal;
+    if (preferredMatch && prevVal === `lesson:${preferredMatch.id}`) {
+      gameCoreState.prioritizedGrade = preferredGrade;
+    }
+  } else if (preferredMatch) {
+    sel.value = `lesson:${preferredMatch.id}`;
+    gameCoreState.prioritizedGrade = preferredGrade;
+    napChiTietBaiHocChoGame(preferredMatch.id);
   } else if (Array.from(sel.options).some((o) => o.value === prevVal)) {
     sel.value = prevVal;
   }
@@ -612,8 +633,16 @@ function khoiTaoGameCoreUI() {
   }
   if (sourceSel) {
     sourceSel.addEventListener("change", () => {
+      gameCoreState.userSelectedSource = true;
       gameCoreState.lastLessonError = "";
       const val = sourceSel.value;
+      const preferredGrade = typeof docKhoiLopHocSinh === "function" ? docKhoiLopHocSinh() : "";
+      const selectedMatch = preferredGrade && val.startsWith("lesson:")
+        ? (Array.isArray(duLieuBaiHoc) ? duLieuBaiHoc.find((r) => String(r[0] || "").trim() === val.slice(7)) : null)
+        : null;
+      gameCoreState.prioritizedGrade = selectedMatch && String(selectedMatch[10] || "").trim() === preferredGrade
+        ? preferredGrade
+        : "";
       if (val.startsWith("lesson:")) {
         napChiTietBaiHocChoGame(val.slice(7));
       } else {
