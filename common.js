@@ -1350,6 +1350,10 @@ function taoBoDieuKhienFullscreen(options) {
   const updateTouchAndHint = () => {
     const touchNow = laThietBiCamUngChuan();
     stageEl.classList.toggle("is-touch-device", touchNow);
+    if (stageEl.classList.contains("is-space-mode")) {
+      rotateHint.hidden = true;
+      return;
+    }
     const isPortrait = window.innerHeight > window.innerWidth;
     if (!isPortrait) {
       rotateHint.hidden = true;

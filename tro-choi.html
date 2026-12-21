@@ -20,7 +20,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=20261221b">
+  <link rel="stylesheet" href="style.css?v=20261221d">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.21/dist/katex.min.css">
 </head>
 <body class="student-page" data-page="games" onload="taiDanhSachBaiHoc()">
@@ -223,6 +223,10 @@
           <div id="worldArenaStageFeedback" class="world-arena-stage-fb" hidden></div>
         </div>
 
+        <div id="worldSpaceRotateAlert" class="world-space-rotate-alert" hidden role="status" aria-live="polite">
+          📱 Hãy xoay dọc điện thoại để thấy rõ thiên thạch khi gõ phím!
+        </div>
+
         <div id="worldSpacePlayBar" class="meteor-input-bar world-space-float-bar" hidden>
           <button type="button" class="btn btn-secondary btn-sm world-space-nav-btn" onclick="diChuyenPhiThuyenNgang(-1)" title="Né sang trái" aria-label="Né sang trái">⬅️</button>
           <button type="button" class="btn btn-secondary btn-sm world-space-nav-btn" onclick="diChuyenPhiThuyenNgang(1)" title="Né sang phải" aria-label="Né sang phải">➡️</button>
@@ -232,7 +236,7 @@
             <option value="vni">VNI</option>
             <option value="off">Tắt</option>
           </select>
-          <button type="button" id="worldSpaceLandBtn" class="btn btn-secondary btn-sm world-space-land-btn" onclick="batTatCheDoPhiThuyen2D(false)" title="Hạ cánh về bãi phóng">🛬 Hạ cánh</button>
+          <button type="button" id="worldSpaceLandBtn" class="btn btn-secondary btn-sm world-space-land-btn" onclick="batTatCheDoPhiThuyen2D(false)" title="Hạ cánh về bãi phóng"><span class="world-space-land-icon" aria-hidden="true">🛬</span><span class="world-space-land-label">Hạ cánh</span></button>
         </div>
 
         <button type="button" class="world-interact-btn" id="worldInteractBtn" disabled>⚡ Tương tác</button>
@@ -576,13 +580,13 @@
   <script defer src="https://cdn.jsdelivr.net/npm/dompurify@3.2.4/dist/purify.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.21/dist/katex.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.21/dist/contrib/auto-render.min.js"></script>
-  <script defer src="common.js?v=20261221"></script>
+  <script defer src="common.js?v=20261221b"></script>
   <script defer src="tools-typing.js?v=20261217"></script>
   <script defer src="games-core.js?v=20261217c"></script>
   <script defer src="games-arena.js?v=20261221b"></script>
   <script defer src="games-binary.js?v=20261217"></script>
   <script defer src="games-meteor.js?v=20261217"></script>
   <script defer src="games-cyber.js?v=20261217"></script>
-  <script defer src="games-world.js?v=20261221c"></script>
+  <script defer src="games-world.js?v=20261221e"></script>
 </body>
 </html>

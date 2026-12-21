@@ -138,6 +138,7 @@ const worldState = {
     spawnTimer: 0,
     shake: 0,
     prevInput: "",
+    pausedForRotate: false,
     bottomInset: 78,
     nextId: 1
   }
@@ -571,18 +572,55 @@ function diChuyenPhiThuyenNgang(dir) {
   worldState.space.shipX = Math.max(42, Math.min(vw - 42, worldState.space.shipX + dir * 48));
 }
 
+function khoaHuongManHinh2D(mode) {
+  if (typeof screen === "undefined" || !screen.orientation || typeof screen.orientation.lock !== "function") return;
+  try {
+    const p = screen.orientation.lock(mode);
+    if (p && typeof p.catch === "function") p.catch(() => {});
+  } catch (_) {}
+}
+
 function capNhatKhungBanPhimPhiThuyen2D() {
+  const wrap = document.getElementById("worldStageWrap");
   const playBar = document.getElementById("worldSpacePlayBar");
+  const rotateAlert = document.getElementById("worldSpaceRotateAlert");
   const vv = window.visualViewport;
+  const barH = playBar && !playBar.hidden ? (playBar.offsetHeight || 44) : 44;
   let kbOffset = 0;
+
   if (vv && worldState.spaceMode) {
-    kbOffset = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
+    const isFs = Boolean(worldFsCtrl && worldFsCtrl.isActive());
+    const wrapBottom = (!isFs && wrap) ? wrap.getBoundingClientRect().bottom : window.innerHeight;
+    const vvBottom = vv.offsetTop + vv.height;
+    kbOffset = Math.max(0, Math.round(wrapBottom - vvBottom));
+    const maxOffset = Math.max(0, (wrap?.clientHeight || window.innerHeight) - barH - 60);
+    kbOffset = Math.min(kbOffset, maxOffset);
   }
+
   if (playBar) {
-    playBar.style.bottom = kbOffset > 30 ? `${kbOffset + 8}px` : "";
+    playBar.style.bottom = (worldState.spaceMode && kbOffset > 20) ? `${kbOffset + 6}px` : "";
   }
-  const barH = playBar && !playBar.hidden ? (playBar.offsetHeight || 52) : 0;
-  worldState.space.bottomInset = (worldState.spaceMode ? (kbOffset + barH + 20) : 78);
+
+  const needRotatePause = Boolean(worldState.spaceMode && vv && vv.height < 230);
+  worldState.space.pausedForRotate = needRotatePause;
+  if (rotateAlert) {
+    rotateAlert.hidden = !needRotatePause;
+    if (needRotatePause) {
+      rotateAlert.style.bottom = `${(kbOffset > 20 ? kbOffset + 6 : 6) + barH + 8}px`;
+    } else {
+      rotateAlert.style.bottom = "";
+    }
+  }
+
+  const vw = worldState.width || 800;
+  const pad = Math.min(72, Math.max(44, vw * 0.14));
+  worldState.space.shipX = Math.max(42, Math.min(Math.max(42, vw - 42), worldState.space.shipX));
+  worldState.space.meteors.forEach((m) => {
+    m.x = Math.max(pad, Math.min(Math.max(pad, vw - pad), m.x));
+  });
+
+  const barVisibleH = playBar && !playBar.hidden ? barH : 0;
+  worldState.space.bottomInset = worldState.spaceMode ? (kbOffset + barVisibleH + 14) : 78;
 }
 
 function capNhatBannerPhiThuyen2D() {
@@ -605,18 +643,21 @@ function sinhThienThachPhiThuyen() {
   }
   const word = bank[Math.floor(Math.random() * bank.length)];
   const vw = worldState.width || 800;
+  const pad = Math.min(72, Math.max(48, vw * 0.16));
   worldState.space.meteors.push({
     id: worldState.space.nextId++,
     text: word,
-    x: Math.max(70, Math.min(vw - 70, 70 + Math.random() * (vw - 140))),
-    y: 74,
+    x: pad + Math.random() * Math.max(20, vw - pad * 2),
+    y: 66,
     speed: 44 + Math.random() * 24 + Math.min(30, worldState.space.destroyed * 2)
   });
 }
 
 function batTatCheDoPhiThuyen2D(active) {
   worldState.spaceMode = Boolean(active);
+  const stageWrap = document.getElementById("worldStageWrap");
   const playBar = document.getElementById("worldSpacePlayBar");
+  const rotateAlert = document.getElementById("worldSpaceRotateAlert");
   const launchBtn = document.getElementById("worldSpaceLaunchBtn");
   const exitBtn = document.getElementById("worldSpaceExitBtn");
   const hud = document.getElementById("worldSpaceHud");
@@ -626,19 +667,33 @@ function batTatCheDoPhiThuyen2D(active) {
   const joyZone = document.getElementById("worldJoystickZone");
   const interactBtn = document.getElementById("worldInteractBtn");
   const inp = document.getElementById("worldSpaceInput");
+  const fsExitBtn = stageWrap?.querySelector(".immersive-exit-btn");
+  const isTouch = typeof laThietBiCamUngChuan === "function" && laThietBiCamUngChuan();
+  const isFs = Boolean(worldFsCtrl && worldFsCtrl.isActive());
 
-  if (playBar) playBar.hidden = !active;
-  if (launchBtn) launchBtn.hidden = active;
-  if (exitBtn) exitBtn.hidden = !active;
-  if (miniWrap) miniWrap.hidden = active;
-  if (arenaStageHud && active) arenaStageHud.hidden = true;
-  if (joyZone) joyZone.style.display = active ? "none" : "";
+  if (stageWrap) stageWrap.classList.toggle("is-space-mode", worldState.spaceMode);
+  if (fsExitBtn) fsExitBtn.hidden = worldState.spaceMode || !isFs;
+  if (playBar) playBar.hidden = !worldState.spaceMode;
+  if (rotateAlert && !worldState.spaceMode) {
+    rotateAlert.hidden = true;
+    rotateAlert.style.bottom = "";
+  }
+  if (launchBtn) launchBtn.hidden = worldState.spaceMode;
+  if (exitBtn) exitBtn.hidden = !worldState.spaceMode;
+  if (miniWrap) miniWrap.hidden = worldState.spaceMode;
+  if (arenaStageHud && worldState.spaceMode) arenaStageHud.hidden = true;
+  if (joyZone) joyZone.style.display = worldState.spaceMode ? "none" : "";
   if (interactBtn) {
-    interactBtn.hidden = active;
-    if (active) interactBtn.disabled = true;
+    interactBtn.hidden = worldState.spaceMode;
+    if (worldState.spaceMode) interactBtn.disabled = true;
   }
 
-  if (active) {
+  if (isTouch && isFs) {
+    khoaHuongManHinh2D(worldState.spaceMode ? "portrait" : "landscape");
+  }
+
+  if (worldState.spaceMode) {
+    worldState.space.pausedForRotate = false;
     worldState.space.shipX = (worldState.width || 800) / 2;
     worldState.space.meteors = [];
     worldState.space.lasers = [];
@@ -648,21 +703,30 @@ function batTatCheDoPhiThuyen2D(active) {
     worldState.space.spawnTimer = 1.4;
     worldState.space.prevInput = "";
     if (!worldState.space.parallax.length) khoiTaoSaoParallax();
+    chinhKichThuocCanvas2D();
     capNhatKhungBanPhimPhiThuyen2D();
     sinhThienThachPhiThuyen();
     capNhatBannerPhiThuyen2D();
+    if (worldFsCtrl && typeof worldFsCtrl.refresh === "function") worldFsCtrl.refresh();
     if (hud) hud.textContent = "Điểm vũ trụ: 0 | Đã bắn: 0 | Lá chắn: ❤️❤️❤️❤️❤️";
     if (inp) {
       inp.value = "";
       inp.focus();
     }
     requestAnimationFrame(capNhatKhungBanPhimPhiThuyen2D);
+    setTimeout(() => { chinhKichThuocCanvas2D(); capNhatKhungBanPhimPhiThuyen2D(); }, 180);
+    setTimeout(() => { chinhKichThuocCanvas2D(); capNhatKhungBanPhimPhiThuyen2D(); }, 400);
   } else {
+    worldState.space.pausedForRotate = false;
+    if (inp) inp.blur();
+    chinhKichThuocCanvas2D();
     capNhatKhungBanPhimPhiThuyen2D();
+    if (worldFsCtrl && typeof worldFsCtrl.refresh === "function") worldFsCtrl.refresh();
     if (zoneBanner) zoneBanner.hidden = false;
     if (hud) hud.innerHTML = "Bấm <strong>🚀 Lên phi thuyền bắn thiên thạch</strong> hoặc đi tới bệ phóng ngoài trời để bay lên chiến đấu!";
     worldState._forceCtxSync = true;
     capNhatHienThiPanelKhuVuc();
+    setTimeout(() => { chinhKichThuocCanvas2D(); }, 220);
     if (worldState.pendingCelebrate) {
       taoHieuUngHat2D(worldState.player.x, worldState.player.y - 10, worldState.pendingCelebrate.color, 24);
       themChuNoi2D(worldState.player.x, worldState.player.y - 42, worldState.pendingCelebrate.text, worldState.pendingCelebrate.color);
@@ -675,46 +739,49 @@ function capNhatPhiThuyen2D(dt) {
   const sp = worldState.space;
   const vw = worldState.width || 800;
   const vh = worldState.height || 490;
-  const shipY = Math.max(125, vh - (sp.bottomInset || 78) - 22);
+  const shipMinY = vh < 260 ? 102 : 125;
+  const shipY = Math.max(shipMinY, vh - (sp.bottomInset || 78) - 22);
 
   if (sp.shake > 0) sp.shake = Math.max(0, sp.shake - dt * 1.4);
 
   sp.parallax.forEach((st) => {
-    st.y += st.speed * dt;
+    st.y += (sp.pausedForRotate ? st.speed * 0.2 : st.speed) * dt;
     if (st.y > vh + 4) {
       st.y = -4;
       st.x = Math.random() * vw;
     }
   });
 
-  sp.spawnTimer += dt;
-  if (sp.spawnTimer >= 2.2 && sp.meteors.length < 4) {
-    sp.spawnTimer = 0;
-    sinhThienThachPhiThuyen();
-  }
-
-  const remain = [];
-  sp.meteors.forEach((m) => {
-    m.y += m.speed * dt;
-    if (m.y >= shipY - 12) {
-      sp.lives = Math.max(0, sp.lives - 1);
-      sp.shake = 0.28;
-      taoHieuUngHat2D(m.x, shipY - 16, "#ef4444", 16);
-      capNhatBannerPhiThuyen2D();
-      if (sp.lives <= 0) {
-        sp.meteors = [];
-        const hud = document.getElementById("worldSpaceHud");
-        if (hud) hud.textContent = `💥 Hết lá chắn! Đạt ${sp.score} điểm (${sp.destroyed} thiên thạch). Bấm Cất cánh để chơi lại!`;
-        batTatCheDoPhiThuyen2D(false);
-        return;
-      }
-      const hud = document.getElementById("worldSpaceHud");
-      if (hud) hud.textContent = `Điểm vũ trụ: ${sp.score} | Đã bắn: ${sp.destroyed} | Lá chắn: ${"❤️".repeat(sp.lives)}`;
-    } else {
-      remain.push(m);
+  if (!sp.pausedForRotate) {
+    sp.spawnTimer += dt;
+    if (sp.spawnTimer >= 2.2 && sp.meteors.length < 4) {
+      sp.spawnTimer = 0;
+      sinhThienThachPhiThuyen();
     }
-  });
-  if (worldState.spaceMode) sp.meteors = remain;
+
+    const remain = [];
+    sp.meteors.forEach((m) => {
+      m.y += m.speed * dt;
+      if (m.y >= shipY - 12) {
+        sp.lives = Math.max(0, sp.lives - 1);
+        sp.shake = 0.28;
+        taoHieuUngHat2D(m.x, shipY - 16, "#ef4444", 16);
+        capNhatBannerPhiThuyen2D();
+        if (sp.lives <= 0) {
+          sp.meteors = [];
+          const hud = document.getElementById("worldSpaceHud");
+          if (hud) hud.textContent = `💥 Hết lá chắn! Đạt ${sp.score} điểm (${sp.destroyed} thiên thạch). Bấm Cất cánh để chơi lại!`;
+          batTatCheDoPhiThuyen2D(false);
+          return;
+        }
+        const hud = document.getElementById("worldSpaceHud");
+        if (hud) hud.textContent = `Điểm vũ trụ: ${sp.score} | Đã bắn: ${sp.destroyed} | Lá chắn: ${"❤️".repeat(sp.lives)}`;
+      } else {
+        remain.push(m);
+      }
+    });
+    if (worldState.spaceMode) sp.meteors = remain;
+  }
 
   sp.lasers = sp.lasers.filter((ls) => {
     ls.life -= dt;
@@ -775,14 +842,16 @@ function vePhiThuyen2D(ctx, vw, vh) {
 
   // Thiên thạch & tiền tố khớp chữ đã gõ
   const typed = (sp.prevInput || "").trim().toLowerCase();
+  const mFontSize = vw < 430 ? 13 : 15;
   sp.meteors.forEach((m) => {
     const match = typed.length > 0 && m.text.toLowerCase().startsWith(typed);
-    ctx.font = "800 15px 'Be Vietnam Pro', sans-serif";
-    const tw = ctx.measureText(m.text).width + 28;
+    ctx.font = `800 ${mFontSize}px 'Be Vietnam Pro', sans-serif`;
+    const tw = Math.min(vw - 16, ctx.measureText(m.text).width + 24);
+    const mx = Math.max(tw / 2 + 8, Math.min(vw - tw / 2 - 8, m.x));
     ctx.fillStyle = match ? "#1e1b4b" : "#1e293b";
     ctx.strokeStyle = match ? "#fde047" : "#64748b";
     ctx.lineWidth = match ? 2.5 : 2;
-    veHinhChuNhatBoGoc(ctx, m.x - tw / 2, m.y - 18, tw, 36, 18);
+    veHinhChuNhatBoGoc(ctx, mx - tw / 2, m.y - 17, tw, 34, 17);
     ctx.fill();
     ctx.stroke();
 
@@ -795,18 +864,19 @@ function vePhiThuyen2D(ctx, vw, vh) {
       const doneW = ctx.measureText(done).width;
       ctx.textAlign = "left";
       ctx.fillStyle = "#4ade80";
-      ctx.fillText(done, m.x - fullW / 2, m.y);
+      ctx.fillText(done, mx - fullW / 2, m.y);
       ctx.fillStyle = "#f8fafc";
-      ctx.fillText(rest, m.x - fullW / 2 + doneW, m.y);
+      ctx.fillText(rest, mx - fullW / 2 + doneW, m.y);
     } else {
       ctx.fillStyle = "#f8fafc";
-      ctx.fillText(m.text, m.x, m.y);
+      ctx.fillText(m.text, mx, m.y);
     }
   });
 
   // Phi thuyền chiến đấu nằm gọn phía trên thanh gõ phím & bàn phím ảo
-  const sx = sp.shipX;
-  const sy = Math.max(125, vh - (sp.bottomInset || 78) - 22);
+  const sx = Math.max(32, Math.min(Math.max(32, vw - 32), sp.shipX));
+  const shipMinY = vh < 260 ? 102 : 125;
+  const sy = Math.max(shipMinY, vh - (sp.bottomInset || 78) - 22);
   ctx.save();
   ctx.translate(sx, sy);
   // Lửa động cơ
@@ -2422,6 +2492,10 @@ function ganSuKienDieuKhien2D() {
     }
   });
 
+  const spaceImeSel = document.getElementById("worldSpaceIme");
+  if (spaceImeSel && typeof laThietBiCamUngChuan === "function" && laThietBiCamUngChuan()) {
+    spaceImeSel.value = "off";
+  }
   document.getElementById("worldSpaceInput")?.addEventListener("input", xuLyNhapPhiThuyen2D);
 
   if (skinSel) {
@@ -2494,6 +2568,12 @@ function ganSuKienDieuKhien2D() {
   window.addEventListener("resize", () => {
     chinhKichThuocCanvas2D();
     capNhatKhungBanPhimPhiThuyen2D();
+  });
+  window.addEventListener("orientationchange", () => {
+    setTimeout(() => {
+      chinhKichThuocCanvas2D();
+      capNhatKhungBanPhimPhiThuyen2D();
+    }, 150);
   });
   if (window.visualViewport) {
     window.visualViewport.addEventListener("resize", capNhatKhungBanPhimPhiThuyen2D);

@@ -7529,8 +7529,43 @@ body[data-page="tools"] .subpage-hero .subtitle {
 #worldZoneBanner[hidden],
 .world-arena-stage-hud[hidden],
 .world-space-float-bar[hidden],
+.world-space-rotate-alert[hidden],
 .world-arena-stage-fb[hidden] {
   display: none !important;
+}
+
+/* Chế độ Phi thuyền: tạm ẩn nút "✕ Thoát" và gợi ý xoay ngang để không đè HUD/nút Hạ cánh */
+.world-stage-wrap.is-space-mode .immersive-exit-btn,
+.world-stage-wrap.is-space-mode .immersive-rotate-hint {
+  display: none !important;
+}
+
+.world-stage-wrap.is-space-mode .world-zone-banner {
+  max-width: calc(100% - 20px) !important;
+  white-space: nowrap;
+}
+
+/* Cảnh báo dự phòng khi bàn phím ngang che kín màn hình (vv.height < 230) */
+.world-space-rotate-alert {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 58px;
+  z-index: 26;
+  max-width: calc(100% - 16px);
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.94);
+  color: #fde047;
+  border: 1.5px solid rgba(250, 204, 21, 0.72);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+  box-shadow: 0 8px 20px rgba(2, 6, 23, 0.55);
+  pointer-events: none;
 }
 
 .world-arena-stage-hud {
@@ -7696,31 +7731,52 @@ body[data-page="tools"] .subpage-hero .subtitle {
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   display: flex;
-  align-items: center;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
   gap: 6px;
   box-shadow: 0 10px 26px rgba(2, 6, 23, 0.5);
+  box-sizing: border-box;
+}
+
+.world-space-float-bar > * {
+  margin: 0 !important;
+  box-sizing: border-box;
 }
 
 .world-space-float-bar #worldSpaceInput {
   flex: 1 1 auto;
-  min-width: 100px;
-  padding: 8px 11px;
+  width: auto;
+  min-width: 0;
+  height: 36px;
+  margin: 0 !important;
+  padding: 0 11px;
   font-size: 13.5px;
+  line-height: 36px;
   border-radius: 10px;
   background: rgba(255, 255, 255, 0.96);
   color: #0f172a;
 }
 
 .world-space-nav-btn {
-  padding: 7px 9px !important;
+  width: 36px;
+  height: 36px;
+  min-height: 36px;
+  padding: 0 !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex-shrink: 0;
 }
 
 .world-space-ime-select {
   width: auto !important;
-  min-width: 66px;
-  padding: 7px 6px !important;
+  min-width: 64px;
+  height: 36px;
+  margin: 0 !important;
+  padding: 0 8px !important;
   font-size: 12px !important;
+  line-height: 36px;
   border-radius: 9px;
   flex-shrink: 0;
   background: #1e293b;
@@ -7729,10 +7785,23 @@ body[data-page="tools"] .subpage-hero .subtitle {
 }
 
 .world-space-land-btn {
+  height: 36px;
+  min-height: 36px;
   white-space: nowrap;
   flex-shrink: 0;
-  padding: 7px 10px !important;
+  margin: 0 !important;
+  padding: 0 10px !important;
   font-size: 12px !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+.world-space-land-icon,
+.world-space-land-label {
+  display: inline-block;
+  line-height: 1;
 }
 
 /* #classicModeHost khi nằm bên trong #worldStageWrap (giữ Native Fullscreen & Landscape Lock) */
@@ -7828,15 +7897,114 @@ body.dark-mode #cyberCaseCategory.badge {
     font-size: 12.5px;
   }
 
+  .world-space-float-bar {
+    height: 44px;
+    left: max(6px, env(safe-area-inset-left));
+    right: max(6px, env(safe-area-inset-right));
+    bottom: max(6px, env(safe-area-inset-bottom));
+    padding: 4px 5px !important;
+    gap: 4px;
+    border-radius: 12px;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+  }
+
+  .world-space-float-bar #worldSpaceInput {
+    min-width: 0;
+    height: 34px;
+    line-height: 34px;
+    padding: 0 8px;
+    font-size: 13px;
+    border-radius: 8px;
+  }
+
   .world-space-nav-btn {
-    padding: 6px 7px !important;
-    font-size: 12px !important;
+    width: 34px;
+    height: 34px;
+    min-height: 34px;
+    padding: 0 !important;
+    font-size: 13px !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+  }
+
+  .world-space-ime-select {
+    height: 34px;
+    line-height: 34px;
+    min-width: 52px;
+    padding: 0 4px !important;
+    font-size: 11px !important;
+    border-radius: 8px;
   }
 
   .world-space-land-btn {
-    padding: 6px 8px !important;
-    font-size: 11.5px !important;
+    height: 34px;
+    min-height: 34px;
+    padding: 0 8px !important;
+    font-size: 11px !important;
+    border-radius: 8px;
+    gap: 3px;
   }
+
+  .world-space-rotate-alert {
+    font-size: 11.5px;
+    padding: 5px 10px;
+  }
+}
+
+.world-stage-wrap.is-touch-device .world-space-float-bar {
+  height: 44px;
+  left: max(6px, env(safe-area-inset-left));
+  right: max(6px, env(safe-area-inset-right));
+  bottom: max(6px, env(safe-area-inset-bottom));
+  padding: 4px 5px !important;
+  gap: 4px;
+  border-radius: 12px;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+}
+
+.world-stage-wrap.is-touch-device .world-space-float-bar #worldSpaceInput {
+  min-width: 0;
+  height: 34px;
+  line-height: 34px;
+  padding: 0 8px;
+  font-size: 13px;
+  border-radius: 8px;
+}
+
+.world-stage-wrap.is-touch-device .world-space-nav-btn {
+  width: 34px;
+  height: 34px;
+  min-height: 34px;
+  padding: 0 !important;
+  font-size: 13px !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+}
+
+.world-stage-wrap.is-touch-device .world-space-ime-select {
+  height: 34px;
+  line-height: 34px;
+  min-width: 52px;
+  padding: 0 4px !important;
+  font-size: 11px !important;
+  border-radius: 8px;
+}
+
+.world-stage-wrap.is-touch-device .world-space-land-btn {
+  height: 34px;
+  min-height: 34px;
+  padding: 0 8px !important;
+  font-size: 11px !important;
+  border-radius: 8px;
+  gap: 3px;
 }
 
 /* Bố cục 2 cột siêu gọn cho modal trạm trò chơi & HUD khi xoay ngang điện thoại (<= 480px height) */
@@ -7863,13 +8031,42 @@ body.dark-mode #cyberCaseCategory.badge {
   }
 
   .world-space-float-bar {
-    padding: 5px 7px !important;
-    gap: 5px;
+    height: 44px;
+    padding: 4px 6px !important;
+    gap: 4px;
+    bottom: max(6px, env(safe-area-inset-bottom));
   }
 
   .world-space-float-bar #worldSpaceInput {
-    padding: 6px 9px;
-    font-size: 12.5px;
+    height: 34px;
+    min-width: 0;
+    padding: 4px 8px;
+    font-size: 13px;
+  }
+
+  .world-space-nav-btn {
+    width: 34px;
+    height: 34px;
+    min-height: 34px;
+    padding: 0 !important;
+    font-size: 13px !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .world-space-ime-select {
+    height: 34px;
+    min-width: 52px;
+    padding: 0 5px !important;
+    font-size: 11px !important;
+  }
+
+  .world-space-land-btn {
+    height: 34px;
+    min-height: 34px;
+    padding: 0 8px !important;
+    font-size: 11.5px !important;
   }
 
   .world-stage-wrap > .classic-mode-host.is-station-modal {
