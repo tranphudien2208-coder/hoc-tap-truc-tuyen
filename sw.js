@@ -1,6 +1,6 @@
 "use strict";
 
-const CACHE_NAME = "tdth-pwa-v1";
+const CACHE_NAME = "tdth-pwa-v2";
 const PRECACHE_ASSETS = [
   "./",
   "index.html",
@@ -103,24 +103,53 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Stale-While-Revalidate cho CSS, JS, JSON manifest và ảnh cục bộ
-  event.respondWith(
-    caches.open(CACHE_NAME).then(async (cache) => {
-      const cached = await cache.match(req, { ignoreSearch: true });
-      const fetchPromise = fetch(req)
+  // Network-First cho file JS/CSS cùng origin để luôn nhận code mới nhất khi online
+  const isCodeAsset = /\.(?:js|mjs|css)$/i.test(url.pathname);
+  if (isCodeAsset) {
+    event.respondWith(
+      fetch(req)
         .then((res) => {
           if (res && res.ok) {
-            cache.put(req, res.clone()).catch(() => {});
+            const copy = res.clone();
+            caches.open(CACHE_NAME)
+              .then((cache) => cache.put(url.pathname, copy))
+              .catch(() => {});
           }
           return res;
         })
-        .catch(() => null);
-      if (cached) {
-        event.waitUntil(fetchPromise);
-        return cached;
-      }
-      const networkRes = await fetchPromise;
-      return networkRes || Response.error();
-    })
-  );
+        .catch(async () => {
+          const cache = await caches.open(CACHE_NAME);
+          const byCleanPath = await cache.match(url.pathname);
+          if (byCleanPath) return byCleanPath;
+          const fallback = await cache.match(req, { ignoreSearch: true });
+          return fallback || Response.error();
+        })
+    );
+    return;
+  }
+
+  // Stale-While-Revalidate chỉ cho ảnh, icon và manifest.json
+  const isMediaOrManifest = /\.(?:png|jpe?g|webp|gif|svg|ico|woff2?|ttf)$/i.test(url.pathname)
+    || /(?:^|\/)manifest\.json$/i.test(url.pathname);
+  if (isMediaOrManifest) {
+    event.respondWith(
+      caches.open(CACHE_NAME).then(async (cache) => {
+        const cached = await cache.match(req, { ignoreSearch: true });
+        const fetchPromise = fetch(req)
+          .then((res) => {
+            if (res && res.ok) {
+              cache.put(url.pathname, res.clone()).catch(() => {});
+            }
+            return res;
+          })
+          .catch(() => null);
+        if (cached) {
+          event.waitUntil(fetchPromise);
+          return cached;
+        }
+        const networkRes = await fetchPromise;
+        return networkRes || Response.error();
+      })
+    );
+  }
 });

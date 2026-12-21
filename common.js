@@ -1627,7 +1627,13 @@ function khoiTaoPWA() {
       || location.hostname === "127.0.0.1";
     if (okHost) {
       window.addEventListener("load", () => {
-        navigator.serviceWorker.register("sw.js").catch(() => {});
+        navigator.serviceWorker.register("sw.js")
+          .then((reg) => {
+            if (reg && typeof reg.update === "function") {
+              reg.update().catch(() => {});
+            }
+          })
+          .catch(() => {});
       });
     }
   }
