@@ -1,6 +1,6 @@
 "use strict";
 
-const CACHE_NAME = "tdth-pwa-v2";
+const CACHE_NAME = "tdth-pwa-v3";
 const PRECACHE_ASSETS = [
   "./",
   "index.html",
@@ -34,6 +34,7 @@ const PRECACHE_ASSETS = [
   "games-meteor.js",
   "games-cyber.js",
   "games-world.js",
+  "games-classroom.js",
   "logo.png"
 ];
 

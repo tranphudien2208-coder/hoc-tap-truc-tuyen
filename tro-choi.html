@@ -23,7 +23,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css?v=20261221v">
-  <link rel="stylesheet" href="world2d.css?v=20261221">
+  <link rel="stylesheet" href="world2d.css?v=20261222b">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.21/dist/katex.min.css">
 </head>
 <body class="student-page" data-page="games" onload="taiDanhSachBaiHoc()">
@@ -160,6 +160,7 @@
       <div class="btn-group">
         <button type="button" id="btnSwitchWorld2D" class="btn btn-primary btn-sm" onclick="chuyenCheDoTrangTroChoi('world')">🗺️ Chế độ Thế giới 2D</button>
         <button type="button" id="btnSwitchClassic" class="btn btn-secondary btn-sm" onclick="chuyenCheDoTrangTroChoi('classic')">📋 Chế độ Cổ điển</button>
+        <button type="button" id="btnSwitchClassroom" class="btn btn-secondary btn-sm" onclick="chuyenCheDoTrangTroChoi('classroom')">📺 Chiếu lớp (Chia đội)</button>
       </div>
       <span class="game-view-hint">Thế giới mở 2D chạy ở 60 FPS sắc nét; có thể đổi sang Cổ điển bất kỳ lúc nào.</span>
       <span class="landscape-fs-tip">💡 Bấm <strong>⛶ Toàn màn hình</strong> để chơi tràn viền</span>
@@ -320,6 +321,101 @@
           <button type="button" class="btn btn-secondary btn-sm" onclick="dichChuyenNhanh2D('binary', false)">⚡ Đông · Nhị Phân</button>
           <button type="button" class="btn btn-secondary btn-sm" onclick="dichChuyenNhanh2D('meteor', false)">🚀 Tây · Bãi Phóng</button>
           <button type="button" class="btn btn-secondary btn-sm" onclick="dichChuyenNhanh2D('cyber', false)">🕵️ Nam · An Ninh Mạng</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- CHẾ ĐỘ CHIẾU LỚP CHIA ĐỘI (2–4 ĐỘI) -->
+    <section id="classroomModeSection" class="panel classroom-panel" aria-label="Chế độ Chiếu lớp chia đội" hidden>
+      <div class="cr-controls-bar">
+        <div class="cr-controls-group">
+          <label class="cr-ctrl-item">
+            <span>👥 Số đội</span>
+            <select id="classroomTeamCount" onchange="taoVanMoiClassroom()">
+              <option value="2" selected>2 đội</option>
+              <option value="3">3 đội</option>
+              <option value="4">4 đội</option>
+            </select>
+          </label>
+          <label class="cr-ctrl-item">
+            <span>🔢 Số ô</span>
+            <select id="classroomTileCount" onchange="taoVanMoiClassroom()">
+              <option value="12" selected>12 ô</option>
+              <option value="16">16 ô</option>
+              <option value="20">20 ô</option>
+            </select>
+          </label>
+          <label class="cr-ctrl-item">
+            <span>⏱️ Thời gian</span>
+            <select id="classroomTimePerQ" onchange="taoVanMoiClassroom()">
+              <option value="15">15 giây</option>
+              <option value="20" selected>20 giây</option>
+              <option value="30">30 giây</option>
+              <option value="0">Không giới hạn</option>
+            </select>
+          </label>
+        </div>
+        <div class="btn-group cr-controls-actions">
+          <button type="button" class="btn btn-primary btn-sm" onclick="taoVanMoiClassroom()">🎲 Tạo ván mới</button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="doiLuotNhanhClassroom()">➡️ Đổi lượt</button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="hienThiTongKetClassroom()">🏁 Tổng kết</button>
+          <button type="button" id="classroomSoundBtn" class="btn btn-secondary btn-sm" onclick="batTatAmThanhClassroom()" aria-pressed="true">🔊 Âm thanh</button>
+          <button type="button" id="classroomFsBtn" class="btn btn-primary btn-sm">⛶ Chiếu Toàn màn hình</button>
+        </div>
+      </div>
+
+      <div id="classroomStageWrap" class="classroom-stage-wrap">
+        <div id="classroomScoreboard" class="cr-scoreboard" aria-label="Bảng điểm các đội"></div>
+        <p id="classroomStatusText" class="cr-status-text" role="status" aria-live="polite"></p>
+        <div id="classroomTileGrid" class="cr-tile-grid" aria-label="Bảng ô số bí mật"></div>
+
+        <!-- Overlay Câu hỏi lớn cho máy chiếu -->
+        <div id="classroomQuestionOverlay" class="cr-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="crQText">
+          <div class="cr-question-card">
+            <div class="cr-q-head">
+              <div class="cr-q-badges">
+                <span id="crQBadge" class="cr-q-badge">Ô SỐ 1 · +10Đ</span>
+                <span id="crQTeamPill" class="cr-q-team-pill">Lượt: Tổ 1</span>
+              </div>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="dongKhungCauHoiClassroom()">⬅️ Về bảng ô số</button>
+            </div>
+            <div id="crTimerWrap" class="cr-timer-wrap">
+              <div class="cr-timer-track"><div id="crTimerFill" class="cr-timer-fill"></div></div>
+              <span id="crTimerText" class="cr-timer-text">20s</span>
+            </div>
+            <div id="crQText" class="cr-q-text"></div>
+            <div id="crQOptions" class="cr-q-options"></div>
+            <p id="crQFeedback" class="cr-q-feedback" hidden role="status" aria-live="polite"></p>
+            <div id="crQExplanation" class="cr-q-explanation" hidden></div>
+            <div class="cr-q-footer">
+              <button type="button" id="crBtnPassTeam" class="btn btn-primary" onclick="nhuongDoiKhacClassroom()" hidden>🔄 Nhường đội khác trả lời</button>
+              <button type="button" class="btn btn-secondary" onclick="dongKhungCauHoiClassroom()">⬅️ Về bảng ô số</button>
+              <span class="cr-hotkey-tip">Phím tắt: 1–4 hoặc A–D</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Overlay Ô May Mắn -->
+        <div id="classroomLuckyOverlay" class="cr-overlay" hidden role="dialog" aria-modal="true">
+          <div class="cr-lucky-card">
+            <div id="crLuckyIcon" class="cr-lucky-icon" aria-hidden="true">🎁</div>
+            <h3 id="crLuckyTitle">QUÀ BÍ MẬT!</h3>
+            <p id="crLuckyDesc"></p>
+            <button type="button" class="btn btn-primary" onclick="dongOMayManClassroom()">⬅️ Tiếp tục chọn ô</button>
+          </div>
+        </div>
+
+        <!-- Overlay Bục Vinh Danh Tổng Kết -->
+        <div id="classroomPodiumOverlay" class="cr-overlay" hidden role="dialog" aria-modal="true">
+          <canvas id="crPodiumConfetti" class="cr-confetti-canvas" aria-hidden="true"></canvas>
+          <div class="cr-podium-card">
+            <h3>🏆 BỤC VINH DANH CHUNG CUỘC</h3>
+            <div id="crPodiumList" class="cr-podium-list"></div>
+            <div class="btn-group" style="justify-content:center; margin-top:16px;">
+              <button type="button" class="btn btn-primary" onclick="taoVanMoiClassroom()">🎲 Chơi ván mới</button>
+              <button type="button" class="btn btn-secondary" onclick="dongTongKetClassroom()">⬅️ Xem lại bảng ô số</button>
+            </div>
+          </div>
         </div>
       </div>
     </section>
@@ -590,6 +686,7 @@
   <script defer src="games-binary.js?v=20261217"></script>
   <script defer src="games-meteor.js?v=20261217"></script>
   <script defer src="games-cyber.js?v=20261217"></script>
-  <script defer src="games-world.js?v=20261221p"></script>
+  <script defer src="games-world.js?v=20261222"></script>
+  <script defer src="games-classroom.js?v=20261222"></script>
 </body>
 </html>

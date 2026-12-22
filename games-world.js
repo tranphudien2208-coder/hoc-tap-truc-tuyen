@@ -1149,18 +1149,29 @@ function dongTramTroChoi2D() {
 }
 
 function chuyenCheDoTrangTroChoi(mode) {
-  const isWorld = mode !== "classic";
-  worldState.viewMode = isWorld ? "world" : "classic";
+  const normalized = mode === "classic" ? "classic" : (mode === "classroom" ? "classroom" : "world");
+  const isWorld = normalized === "world";
+  const isClassic = normalized === "classic";
+  const isClassroom = normalized === "classroom";
+  worldState.viewMode = normalized;
 
   const worldSec = document.getElementById("world2DSection");
+  const classroomSec = document.getElementById("classroomModeSection");
   const host = document.getElementById("classicModeHost");
   const tabsBar = document.getElementById("classicTabsBar");
   const modalBar = document.getElementById("worldStationModalBar");
   const btnW = document.getElementById("btnSwitchWorld2D");
   const btnC = document.getElementById("btnSwitchClassic");
+  const btnCR = document.getElementById("btnSwitchClassroom");
 
   if (btnW) btnW.className = isWorld ? "btn btn-primary btn-sm" : "btn btn-secondary btn-sm";
-  if (btnC) btnC.className = !isWorld ? "btn btn-primary btn-sm" : "btn btn-secondary btn-sm";
+  if (btnC) btnC.className = isClassic ? "btn btn-primary btn-sm" : "btn btn-secondary btn-sm";
+  if (btnCR) btnCR.className = isClassroom ? "btn btn-primary btn-sm" : "btn btn-secondary btn-sm";
+
+  if (!isClassroom && typeof window.dungClassroomKhiRoiCheDo === "function") {
+    window.dungClassroomKhiRoiCheDo();
+  }
+  if (classroomSec) classroomSec.hidden = !isClassroom;
 
   if (isWorld) {
     if (worldSec) worldSec.hidden = false;
@@ -1174,7 +1185,7 @@ function chuyenCheDoTrangTroChoi(mode) {
     worldState._forceCtxSync = true;
     capNhatHienThiPanelKhuVuc();
     batDauVongLap2D();
-  } else {
+  } else if (isClassic) {
     if (worldFsCtrl && worldFsCtrl.isActive()) worldFsCtrl.exit();
     if (host && classicHostAnchor && classicHostAnchor.parentNode && host.parentElement !== classicHostAnchor.parentNode) {
       classicHostAnchor.parentNode.insertBefore(host, classicHostAnchor.nextSibling);
@@ -1187,6 +1198,23 @@ function chuyenCheDoTrangTroChoi(mode) {
     if (host) host.classList.remove("is-station-modal", "is-world-hidden");
     if (typeof chuyenTabTroChoi === "function") {
       chuyenTabTroChoi(gameCoreState && gameCoreState.currentTab ? gameCoreState.currentTab : "arena");
+    }
+  } else {
+    if (worldFsCtrl && worldFsCtrl.isActive()) worldFsCtrl.exit();
+    if (host && classicHostAnchor && classicHostAnchor.parentNode && host.parentElement !== classicHostAnchor.parentNode) {
+      classicHostAnchor.parentNode.insertBefore(host, classicHostAnchor.nextSibling);
+    }
+    batTatCheDoPhiThuyen2D(false);
+    dungVongLap2D();
+    if (worldSec) worldSec.hidden = true;
+    if (modalBar) modalBar.hidden = true;
+    if (tabsBar) tabsBar.hidden = true;
+    if (host) {
+      host.classList.remove("is-station-modal");
+      host.classList.add("is-world-hidden");
+    }
+    if (typeof window.khoiTaoClassroomMode === "function") {
+      window.khoiTaoClassroomMode();
     }
   }
 }
