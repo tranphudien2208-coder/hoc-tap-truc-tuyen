@@ -2284,27 +2284,56 @@ function tachDuLieuKetQua(data) {
   };
 }
 
-async function taiDanhSachLopKetQua() {
-  const select = document.getElementById("locLopKetQua");
-  const status = document.getElementById("trangThaiLopKetQua");
-  if (!select) return;
+function layBaiHocTuDongKetQua(row) {
+  if (!row) return "";
+  return String(Array.isArray(row) ? (row[3] || "") : (row.BaiHoc || row.baiHoc || "")).trim();
+}
 
-  select.disabled = true;
+function capNhatDropdownBoLocKetQua(rows, lopIndex) {
+  const selectLop = document.getElementById("locLopKetQua");
+  const selectBai = document.getElementById("locBaiHocKetQua");
+  let danhSachLop = [];
+  let danhSachBai = [];
+
+  if (selectLop) {
+    const lopHienTai = selectLop.value;
+    danhSachLop = [...new Set(
+      rows.map((row) => layLopTuDongKetQua(row, lopIndex)).filter(Boolean)
+    )].sort((a, b) => a.localeCompare(b, "vi", { numeric: true, sensitivity: "base" }));
+    selectLop.replaceChildren(new Option("-- Tất cả lớp --", ""));
+    danhSachLop.forEach((lop) => selectLop.add(new Option(lop, lop)));
+    if (danhSachLop.includes(lopHienTai)) selectLop.value = lopHienTai;
+  }
+
+  if (selectBai) {
+    const baiHienTai = selectBai.value;
+    danhSachBai = [...new Set(
+      rows.map((row) => layBaiHocTuDongKetQua(row)).filter(Boolean)
+    )].sort((a, b) => a.localeCompare(b, "vi", { numeric: true, sensitivity: "base" }));
+    selectBai.replaceChildren(new Option("-- Tất cả bài học --", ""));
+    danhSachBai.forEach((bai) => selectBai.add(new Option(bai, bai)));
+    if (danhSachBai.includes(baiHienTai)) selectBai.value = baiHienTai;
+  }
+
+  return { danhSachLop, danhSachBai };
+}
+
+async function taiDanhSachLopKetQua() {
+  const selectLop = document.getElementById("locLopKetQua");
+  const selectBai = document.getElementById("locBaiHocKetQua");
+  const status = document.getElementById("trangThaiLopKetQua");
+  if (!selectLop) return;
+
+  selectLop.disabled = true;
+  if (selectBai) selectBai.disabled = true;
   try {
     const result = await postAuthenticatedApi("getResults");
     const { rows, lopIndex } = tachDuLieuKetQua(result.data);
-    const lopHienTai = select.value;
-    const danhSachLop = [...new Set(
-      rows.map((row) => layLopTuDongKetQua(row, lopIndex)).filter(Boolean)
-    )].sort((a, b) => a.localeCompare(b, "vi", { numeric: true, sensitivity: "base" }));
-
-    select.replaceChildren(new Option("-- Tất cả lớp --", ""));
-    danhSachLop.forEach((lop) => select.add(new Option(lop, lop)));
-    if (danhSachLop.includes(lopHienTai)) select.value = lopHienTai;
+    const { danhSachLop, danhSachBai } = capNhatDropdownBoLocKetQua(rows, lopIndex);
     if (status) {
       status.classList.remove("error");
-      status.textContent = danhSachLop.length
-        ? `Đã tải danh sách ${danhSachLop.length} lớp có kết quả.`
+      status.textContent = (danhSachLop.length || danhSachBai.length)
+        ? `Đã tải ${danhSachLop.length} lớp và ${danhSachBai.length} bài học có kết quả.`
         : "Chưa có kết quả học tập để tải.";
     }
   } catch (error) {
@@ -2314,7 +2343,8 @@ async function taiDanhSachLopKetQua() {
       status.classList.add("error");
     }
   } finally {
-    select.disabled = false;
+    selectLop.disabled = false;
+    if (selectBai) selectBai.disabled = false;
   }
 }
 
@@ -2324,14 +2354,22 @@ async function xuatExcel() {
     const data = result.data;
     if (typeof XLSX === "undefined") throw new Error("Thư viện xuất Excel chưa tải");
     const { rows, lopIndex } = tachDuLieuKetQua(data);
-    const selectLop = document.getElementById("locLopKetQua");
-    const lopDangChon = selectLop ? selectLop.value.trim() : "";
-    const ketQua = lopDangChon
-      ? rows.filter((row) => layLopTuDongKetQua(row, lopIndex).toLocaleLowerCase() === lopDangChon.toLocaleLowerCase())
-      : rows;
+    const lopDangChon = document.getElementById("locLopKetQua")?.value.trim() || "";
+    const baiDangChon = document.getElementById("locBaiHocKetQua")?.value.trim() || "";
+    const ketQua = rows.filter((row) => {
+      const matchLop = !lopDangChon
+        || layLopTuDongKetQua(row, lopIndex).toLocaleLowerCase() === lopDangChon.toLocaleLowerCase();
+      const matchBai = !baiDangChon
+        || layBaiHocTuDongKetQua(row).toLocaleLowerCase() === baiDangChon.toLocaleLowerCase();
+      return matchLop && matchBai;
+    });
     if (ketQua.length === 0) {
-      alert(lopDangChon
-        ? `Không có kết quả học tập của lớp ${lopDangChon} để xuất.`
+      const filterDesc = [
+        lopDangChon ? `lớp ${lopDangChon}` : "",
+        baiDangChon ? `bài "${baiDangChon}"` : ""
+      ].filter(Boolean).join(" - ");
+      alert(filterDesc
+        ? `Không có kết quả học tập của ${filterDesc} để xuất.`
         : "Chưa có kết quả học tập để xuất.");
       return;
     }
@@ -2344,10 +2382,10 @@ async function xuatExcel() {
     if (!ws) throw new Error("Định dạng dữ liệu kết quả không hợp lệ");
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, "KetQuaHocSinh");
-    const tenFileLop = lopDangChon
-      ? `_Lop_${lopDangChon.replace(/[^a-zA-Z0-9_-]+/g, "_")}`
-      : "";
-    XLSX.writeFile(wb, `KetQua_TracNghiem${tenFileLop}.xlsx`);
+    const slug = (s) => chuanHoaTimKiem(s).replace(/[^a-z0-9_-]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 32);
+    const tenFileLop = lopDangChon ? `_Lop_${slug(lopDangChon)}` : "";
+    const tenFileBai = baiDangChon ? `_Bai_${slug(baiDangChon)}` : "";
+    XLSX.writeFile(wb, `KetQua_TracNghiem${tenFileLop}${tenFileBai}.xlsx`);
   } catch (error) {
     console.error("Không thể xuất kết quả:", error);
     alert(`Không thể tải kết quả: ${error.message}`);
@@ -2557,6 +2595,158 @@ function xemTruocBaiHoc() {
 
 let hienThiTatCaKetQuaThongKe = false;
 
+function phanTichDuLieuThongKe(parsed) {
+  const byStudent = new Map();
+  const wrongStats = new Map();
+
+  parsed.forEach((r) => {
+    const key = `${String(r.hoTen || "").trim().toLocaleLowerCase()}__${String(r.lop || "").trim().toLocaleLowerCase()}`;
+    const prev = byStudent.get(key) || { hoTen: r.hoTen, lop: r.lop, count: 0, total: 0, max: 0 };
+    prev.count += 1;
+    prev.total += r.diem;
+    prev.max = Math.max(prev.max, r.diem);
+    byStudent.set(key, prev);
+
+    if (r.chiTietJSON) {
+      try {
+        const list = JSON.parse(r.chiTietJSON);
+        if (Array.isArray(list)) {
+          list.forEach((c) => {
+            if (c && (c.type === "multiple" || !c.type) && c.q) {
+              const qKey = String(c.q).replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, 120);
+              const qStat = wrongStats.get(qKey) || { q: qKey, total: 0, wrong: 0 };
+              qStat.total += 1;
+              if (Number(c.answer) !== Number(c.correct)) qStat.wrong += 1;
+              wrongStats.set(qKey, qStat);
+            }
+          });
+        }
+      } catch (_) {}
+    }
+  });
+
+  const topStudents = [...byStudent.values()]
+    .sort((a, b) => b.max - a.max || (b.total / b.count) - (a.total / a.count));
+  const topWrong = [...wrongStats.values()]
+    .filter((w) => w.wrong > 0)
+    .sort((a, b) => (b.wrong / b.total) - (a.wrong / a.total));
+
+  const bands = [
+    { key: "xuat_sac", icon: "🟢", label: "Xuất sắc (9.0 – 10)", cls: "is-excellent", count: 0 },
+    { key: "gioi", icon: "🔵", label: "Giỏi (8.0 – 8.9)", cls: "is-good", count: 0 },
+    { key: "kha", icon: "🟣", label: "Khá (6.5 – 7.9)", cls: "is-fair", count: 0 },
+    { key: "dat", icon: "🟡", label: "Đạt (5.0 – 6.4)", cls: "is-pass", count: 0 },
+    { key: "chua_dat", icon: "🔴", label: "Cần cố gắng (< 5.0)", cls: "is-low", count: 0 }
+  ];
+  parsed.forEach((r) => {
+    const s = Number(r.diem) || 0;
+    if (s >= 9) bands[0].count += 1;
+    else if (s >= 8) bands[1].count += 1;
+    else if (s >= 6.5) bands[2].count += 1;
+    else if (s >= 5) bands[3].count += 1;
+    else bands[4].count += 1;
+  });
+
+  return { uniqueStudents: byStudent.size, topStudents, topWrong, bands };
+}
+
+function taoHtmlPhoDiem5Muc(bands, tong) {
+  const safeTotal = Math.max(1, Number(tong) || 0);
+  const rowsHtml = bands.map((b) => {
+    const pct = ((b.count / safeTotal) * 100).toFixed(1);
+    const barWidth = b.count > 0 ? Math.max(2, Number(pct)) : 0;
+    return `
+      <div class="score-dist-row">
+        <div class="score-dist-label">${b.icon} <span>${maHoaHTML(b.label)}</span></div>
+        <div class="score-dist-track">
+          <div class="score-dist-fill ${b.cls}" style="width:${barWidth}%;"></div>
+        </div>
+        <div class="score-dist-meta"><strong>${b.count}</strong> lượt (${pct}%)</div>
+      </div>
+    `;
+  }).join("");
+
+  return `
+    <div class="score-dist-card">
+      <h5>📊 Biểu đồ Phổ điểm 5 mức</h5>
+      <div class="score-dist-list">${rowsHtml}</div>
+    </div>
+  `;
+}
+
+function taoVanBanBaoCaoNhanXetLop({ parsed, stats, lopDangChon, baiDangChon, tb, tyLeDat, maxScore, minScore }) {
+  const tong = parsed.length;
+  const khaGioiCount = stats.bands[0].count + stats.bands[1].count + stats.bands[2].count;
+  const tyLeKhaGioi = ((khaGioiCount / Math.max(1, tong)) * 100).toFixed(1);
+  const lopText = lopDangChon ? `Lớp ${lopDangChon}` : "Các lớp";
+  const baiText = baiDangChon ? `"${baiDangChon}"` : "các bài ôn tập";
+  const top3 = stats.topStudents.slice(0, 3);
+  const wrongTop = stats.topWrong.slice(0, 3);
+
+  const lines = [
+    `📢 BÁO CÁO KẾT QUẢ ÔN TẬP — ${lopText.toUpperCase()}`,
+    `📚 Nội dung: ${baiText}`,
+    `👥 Thống kê: ${stats.uniqueStudents} học sinh tham gia (${tong} lượt nộp).`,
+    `📊 Điểm TB: ${tb}/10 | Cao nhất: ${maxScore} | Thấp nhất: ${minScore}`,
+    `✅ Tỷ lệ đạt (≥ 5.0): ${tyLeDat}% | Tỷ lệ Khá – Giỏi (≥ 6.5): ${tyLeKhaGioi}% (${khaGioiCount}/${tong} lượt).`
+  ];
+
+  if (top3.length > 0) {
+    lines.push("");
+    lines.push("🌟 Tuyên dương Top học sinh đạt điểm cao:");
+    top3.forEach((s, i) => {
+      const medal = ["🥇", "🥈", "🥉"][i] || "•";
+      lines.push(`${medal} ${s.hoTen}${s.lop ? ` (${s.lop})` : ""}: ${s.max.toFixed(2)} điểm`);
+    });
+  }
+
+  if (wrongTop.length > 0) {
+    lines.push("");
+    lines.push("⚠️ Một số nội dung cả lớp cần ôn kỹ lại:");
+    wrongTop.forEach((w, i) => {
+      const rate = Math.round((w.wrong / w.total) * 100);
+      lines.push(`${i + 1}. ${w.q} (sai ${rate}%)`);
+    });
+  }
+
+  lines.push("");
+  lines.push("Thầy/Cô khen ngợi tinh thần tự học của các em. Chúc cả lớp ôn tập thật tốt! 💪");
+  return lines.join("\n");
+}
+
+function saoChepBaoCaoNhanXetLop() {
+  const ta = document.getElementById("oBaoCaoNhanXetLop");
+  const status = document.getElementById("trangThaiSaoChepBaoCao");
+  if (!ta) return;
+  ta.select();
+  const done = () => {
+    if (status) {
+      status.classList.remove("error");
+      status.textContent = "✅ Đã sao chép! Thầy có thể dán ngay vào Zalo lớp.";
+      setTimeout(() => {
+        if (status.textContent.includes("Đã sao chép")) status.textContent = "";
+      }, 3500);
+    }
+  };
+  navigator.clipboard?.writeText(ta.value).then(done).catch(() => {
+    document.execCommand("copy");
+    done();
+  });
+}
+
+function inBaoCaoThongKeKetQua() {
+  document.body.classList.add("printing-results-report");
+  const cleanup = () => {
+    document.body.classList.remove("printing-results-report");
+    window.removeEventListener("afterprint", cleanup);
+  };
+  window.addEventListener("afterprint", cleanup);
+  setTimeout(() => {
+    window.print();
+    setTimeout(cleanup, 1200);
+  }, 60);
+}
+
 async function taiThongKeKetQua() {
   const panel = document.getElementById("bangThongKeKetQua");
   const status = document.getElementById("trangThaiLopKetQua");
@@ -2568,14 +2758,25 @@ async function taiThongKeKetQua() {
   try {
     const result = await postAuthenticatedApi("getResults");
     const { rows, lopIndex } = tachDuLieuKetQua(result.data);
+    capNhatDropdownBoLocKetQua(rows, lopIndex);
+
     const lopDangChon = document.getElementById("locLopKetQua")?.value.trim() || "";
-    const ketQua = lopDangChon
-      ? rows.filter((row) => layLopTuDongKetQua(row, lopIndex).toLocaleLowerCase() === lopDangChon.toLocaleLowerCase())
-      : rows;
+    const baiDangChon = document.getElementById("locBaiHocKetQua")?.value.trim() || "";
+    const ketQua = rows.filter((row) => {
+      const matchLop = !lopDangChon
+        || layLopTuDongKetQua(row, lopIndex).toLocaleLowerCase() === lopDangChon.toLocaleLowerCase();
+      const matchBai = !baiDangChon
+        || layBaiHocTuDongKetQua(row).toLocaleLowerCase() === baiDangChon.toLocaleLowerCase();
+      return matchLop && matchBai;
+    });
     if (ketQua.length === 0) {
       window._ketQuaThongKeCache = [];
       panel.hidden = true;
-      if (status) status.textContent = lopDangChon ? `Chưa có dữ liệu cho lớp ${lopDangChon}.` : "Chưa có kết quả học tập.";
+      const filterDesc = [
+        lopDangChon ? `lớp ${lopDangChon}` : "",
+        baiDangChon ? `bài "${baiDangChon}"` : ""
+      ].filter(Boolean).join(" - ");
+      if (status) status.textContent = filterDesc ? `Chưa có dữ liệu cho ${filterDesc}.` : "Chưa có kết quả học tập.";
       return;
     }
 
@@ -2584,20 +2785,35 @@ async function taiThongKeKetQua() {
       const ngay = Array.isArray(row) ? row[0] : (row.Ngay || row.ngay || "");
       const hoTen = Array.isArray(row) ? row[1] : (row.HoTen || row.hoTen || "");
       const lop = layLopTuDongKetQua(row, lopIndex);
-      const baiHoc = Array.isArray(row) ? row[3] : (row.BaiHoc || row.baiHoc || "");
+      const baiHoc = layBaiHocTuDongKetQua(row);
       const diem = Number(Array.isArray(row) ? row[4] : (row.Diem ?? row.diem ?? 0));
       const chiTietJSON = Array.isArray(row) ? (row[6] || "") : (row.ChiTietJSON || "");
       return { idx, sheetRowNumber, ngay, hoTen, lop, baiHoc, diem: Number.isFinite(diem) ? diem : 0, chiTietJSON };
     });
-    const parsed = lopDangChon
-      ? window._ketQuaThongKeCache.filter((r) => r.lop.toLocaleLowerCase() === lopDangChon.toLocaleLowerCase())
-      : window._ketQuaThongKeCache;
+    const parsed = window._ketQuaThongKeCache.filter((r) => {
+      const matchLop = !lopDangChon || r.lop.toLocaleLowerCase() === lopDangChon.toLocaleLowerCase();
+      const matchBai = !baiDangChon || r.baiHoc.toLocaleLowerCase() === baiDangChon.toLocaleLowerCase();
+      return matchLop && matchBai;
+    });
 
     const tong = parsed.length;
+    const stats = phanTichDuLieuThongKe(parsed);
     const tb = (parsed.reduce((s, r) => s + r.diem, 0) / tong).toFixed(2);
-    const maxScore = Math.max(...parsed.map((r) => r.diem)).toFixed(2);
+    const scores = parsed.map((r) => r.diem);
+    const maxScore = Math.max(...scores).toFixed(2);
+    const minScore = Math.min(...scores).toFixed(2);
     const dat = parsed.filter((r) => r.diem >= 5).length;
     const tyLeDat = ((dat / tong) * 100).toFixed(1);
+    const baoCaoText = taoVanBanBaoCaoNhanXetLop({
+      parsed,
+      stats,
+      lopDangChon,
+      baiDangChon,
+      tb,
+      tyLeDat,
+      maxScore,
+      minScore
+    });
 
     const hienThiList = (hienThiTatCaKetQuaThongKe ? parsed : parsed.slice(-30)).slice().reverse();
     const recentRows = hienThiList.map((r) => `
@@ -2608,7 +2824,7 @@ async function taiThongKeKetQua() {
         <td>${maHoaHTML(String(r.lop || ""))}</td>
         <td>${maHoaHTML(String(r.baiHoc || ""))}</td>
         <td><strong>${r.diem.toFixed(2)}</strong></td>
-        <td>
+        <td class="results-actions-col">
           <div class="results-row-actions">
             <button type="button" class="btn-secondary btn-sm" onclick="moChiTietKetQua(${r.idx})">Chi tiết / Sửa</button>
             <button type="button" class="btn-delete btn-sm" onclick="xoaMotKetQua(${r.idx})">Xóa</button>
@@ -2617,12 +2833,34 @@ async function taiThongKeKetQua() {
       </tr>
     `).join("");
 
+    const filterHeading = [
+      lopDangChon ? `Lớp ${lopDangChon}` : "Tất cả lớp",
+      baiDangChon ? baiDangChon : "Tất cả bài học"
+    ].join(" · ");
+
     panel.innerHTML = `
-      <div class="stats-summary-grid">
+      <div class="print-report-header">
+        <h4>Báo cáo thống kê kết quả học tập — ${maHoaHTML(filterHeading)}</h4>
+        <p>Xuất lúc: ${new Date().toLocaleString("vi-VN")}</p>
+      </div>
+      <div class="stats-kpi-grid">
         <div class="stat-card"><span>Tổng lượt nộp</span><strong>${tong}</strong></div>
+        <div class="stat-card"><span>Số HS tham gia</span><strong>${stats.uniqueStudents}</strong></div>
         <div class="stat-card"><span>Điểm trung bình</span><strong>${tb}</strong></div>
-        <div class="stat-card"><span>Điểm cao nhất</span><strong>${maxScore}</strong></div>
-        <div class="stat-card"><span>Tỷ lệ đạt (≥ 5.0)</span><strong>${tyLeDat}%</strong></div>
+        <div class="stat-card"><span>Cao nhất / Thấp nhất</span><strong>${maxScore} / ${minScore}</strong></div>
+        <div class="stat-card"><span>Tỷ lệ đạt (≥ 5.0)</span><strong>${tyLeDat}%</strong><small>${dat}/${tong} lượt</small></div>
+      </div>
+      ${taoHtmlPhoDiem5Muc(stats.bands, tong)}
+      <div class="zalo-report-card">
+        <div class="zalo-report-head">
+          <h5>📋 Mẫu nhận xét nhanh gửi lớp / phụ huynh</h5>
+          <div class="btn-group">
+            <button type="button" class="btn-primary btn-sm" onclick="saoChepBaoCaoNhanXetLop()">📋 Sao chép gửi Zalo</button>
+            <button type="button" class="btn-secondary btn-sm" onclick="inBaoCaoThongKeKetQua()">🖨️ In báo cáo thống kê</button>
+          </div>
+        </div>
+        <textarea id="oBaoCaoNhanXetLop" rows="7" aria-label="Mẫu nhận xét gửi Zalo lớp">${maHoaHTML(baoCaoText)}</textarea>
+        <p id="trangThaiSaoChepBaoCao" class="inline-status" role="status" aria-live="polite"></p>
       </div>
       <div class="results-toolbar">
         <div class="btn-group">
@@ -2641,17 +2879,23 @@ async function taiThongKeKetQua() {
               <th>Lớp</th>
               <th>Bài học</th>
               <th>Điểm</th>
-              <th>Thao tác</th>
+              <th class="results-actions-col">Thao tác</th>
             </tr>
           </thead>
           <tbody>${recentRows}</tbody>
         </table>
       </div>
-      ${taoHtmlThongKeNangCao(parsed)}
+      ${taoHtmlThongKeNangCao(parsed, stats)}
     `;
     panel.hidden = false;
     capNhatNutXoaKetQua();
-    if (status) status.textContent = `Đang hiển thị thống kê của ${tong} lượt nộp${lopDangChon ? ` (Lớp ${lopDangChon})` : ""}.`;
+    if (status) {
+      const tag = [
+        lopDangChon ? `Lớp ${lopDangChon}` : "",
+        baiDangChon ? `Bài "${baiDangChon}"` : ""
+      ].filter(Boolean).join(" · ");
+      status.textContent = `Đang hiển thị thống kê của ${tong} lượt nộp (${stats.uniqueStudents} HS)${tag ? ` — ${tag}` : ""}.`;
+    }
   } catch (error) {
     console.error("Không thể tải thống kê:", error);
     if (status) {
@@ -3024,45 +3268,11 @@ function taoDeTheoMaTran() {
   thongBaoBanNhap(`Đã tạo đề theo ma trận và thêm ${selected.length} câu hỏi vào bài.`);
 }
 
-function taoHtmlThongKeNangCao(parsed) {
+function taoHtmlThongKeNangCao(parsed, precomputedStats = null) {
   if (!Array.isArray(parsed) || parsed.length === 0) return "";
-  // 1. Top học sinh (theo điểm cao nhất / trung bình)
-  const byStudent = new Map();
-  const wrongStats = new Map();
-
-  parsed.forEach((r) => {
-    const key = `${r.hoTen}__${r.lop}`;
-    const prev = byStudent.get(key) || { hoTen: r.hoTen, lop: r.lop, count: 0, total: 0, max: 0 };
-    prev.count += 1;
-    prev.total += r.diem;
-    prev.max = Math.max(prev.max, r.diem);
-    byStudent.set(key, prev);
-
-    if (r.chiTietJSON) {
-      try {
-        const list = JSON.parse(r.chiTietJSON);
-        if (Array.isArray(list)) {
-          list.forEach((c) => {
-            if (c && (c.type === "multiple" || !c.type) && c.q) {
-              const qKey = String(c.q).replace(/<[^>]*>/g, " ").trim().slice(0, 120);
-              const qStat = wrongStats.get(qKey) || { q: qKey, total: 0, wrong: 0 };
-              qStat.total += 1;
-              if (Number(c.answer) !== Number(c.correct)) qStat.wrong += 1;
-              wrongStats.set(qKey, qStat);
-            }
-          });
-        }
-      } catch (_) {}
-    }
-  });
-
-  const topStudents = [...byStudent.values()]
-    .sort((a, b) => b.max - a.max || (b.total / b.count) - (a.total / a.count))
-    .slice(0, 10);
-  const topWrong = [...wrongStats.values()]
-    .filter((w) => w.wrong > 0)
-    .sort((a, b) => (b.wrong / b.total) - (a.wrong / a.total))
-    .slice(0, 5);
+  const stats = precomputedStats || phanTichDuLieuThongKe(parsed);
+  const topStudents = stats.topStudents.slice(0, 10);
+  const topWrong = stats.topWrong.slice(0, 5);
 
   return `
     <div class="grid-2" style="margin-top:16px;">
