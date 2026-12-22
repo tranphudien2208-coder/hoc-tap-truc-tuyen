@@ -650,6 +650,7 @@
 .world-stage-wrap {
   position: relative;
   width: 100%;
+  max-width: 100%;
   border-radius: 18px;
   overflow: hidden;
   border: 2px solid var(--border-strong);
@@ -1735,6 +1736,79 @@ body.dark-mode #cyberCaseCategory.badge {
   font-size: 11px !important;
   border-radius: 8px;
   gap: 3px;
+}
+
+/* Chống tràn ngang thanh gõ phím Phi thuyền trên Mobile dọc (<= 520px) */
+@media (max-width: 520px) {
+  #worldStageWrap,
+  .world-stage-wrap {
+    overflow: hidden;
+    max-width: 100%;
+  }
+
+  #worldSpacePlayBar,
+  .world-stage-wrap .world-space-float-bar,
+  .world-stage-wrap.is-touch-device .world-space-float-bar {
+    width: calc(100% - 16px) !important;
+    max-width: calc(100% - 16px) !important;
+    left: 8px !important;
+    right: 8px !important;
+    transform: none !important;
+    height: auto !important;
+    box-sizing: border-box !important;
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+    padding: 6px !important;
+  }
+
+  #worldSpaceInput,
+  .world-stage-wrap .world-space-float-bar #worldSpaceInput,
+  .world-stage-wrap.is-touch-device .world-space-float-bar #worldSpaceInput {
+    flex: 1 1 160px !important;
+    min-width: 0 !important;
+    width: auto !important;
+    max-width: 100% !important;
+  }
+}
+
+@media (max-width: 480px) {
+  #worldSpacePlayBar #worldSpaceInput {
+    order: 1;
+    flex: 1 1 calc(100% - 96px) !important;
+  }
+
+  #worldSpacePlayBar #worldSpaceLandBtn {
+    order: 2;
+    flex: 0 0 auto;
+    height: 34px;
+    padding: 0 9px !important;
+    font-size: 11.5px !important;
+  }
+
+  #worldSpacePlayBar .world-space-nav-btn:first-of-type {
+    order: 3;
+    flex: 0 0 40px;
+    width: 40px;
+    height: 32px;
+    min-height: 32px;
+  }
+
+  #worldSpacePlayBar .world-space-nav-btn:nth-of-type(2) {
+    order: 4;
+    flex: 0 0 40px;
+    width: 40px;
+    height: 32px;
+    min-height: 32px;
+  }
+
+  #worldSpacePlayBar #worldSpaceIme {
+    order: 5;
+    flex: 1 1 auto;
+    max-width: 120px;
+    height: 32px;
+    line-height: 32px;
+    margin-left: auto !important;
+  }
 }
 
 /* Bố cục 2 cột siêu gọn cho modal trạm trò chơi & HUD khi xoay ngang điện thoại (<= 480px height) */
