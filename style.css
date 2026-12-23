@@ -2190,6 +2190,149 @@ body.dark-mode .passport-badge-card.is-unlocked {
   }
 }
 
+/* ==========================================================================
+   PWA INSTALL BUTTONS & iOS / ANDROID / PC GUIDE MODAL
+   ========================================================================== */
+.pwa-install-trigger[hidden] {
+  display: none !important;
+}
+
+.pwa-install-btn {
+  border-color: var(--brand-soft-border);
+  background: var(--brand-soft);
+  color: var(--brand-primary);
+  font-weight: 700;
+}
+
+.pwa-install-btn:hover {
+  border-color: var(--brand-primary);
+}
+
+.mega-quick-row.is-mega {
+  font-weight: 700;
+  color: var(--brand-primary);
+}
+
+.mobile-drawer-link.is-drawer {
+  font-weight: 700;
+  color: var(--brand-primary);
+}
+
+.pwa-guide-modal-content {
+  width: min(520px, 100%);
+  max-height: 90dvh;
+  overflow-y: auto;
+}
+
+.pwa-guide-hero {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px;
+  border-radius: 14px;
+  border: 1px solid var(--brand-soft-border);
+  background: linear-gradient(135deg, #eff6ff 0%, #f5f3ff 100%);
+  margin-bottom: 14px;
+}
+
+body.dark-mode .pwa-guide-hero {
+  background: linear-gradient(135deg, rgba(37, 99, 235, 0.2) 0%, rgba(124, 58, 237, 0.2) 100%);
+}
+
+.pwa-guide-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
+  flex-shrink: 0;
+  box-shadow: 0 6px 14px rgba(37, 99, 235, 0.2);
+}
+
+.pwa-guide-hero strong {
+  display: block;
+  font-size: 16px;
+  color: var(--text-primary);
+}
+
+.pwa-guide-hero span {
+  display: block;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.pwa-guide-badge {
+  display: inline-block;
+  margin: 0 0 10px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--bg-surface-muted);
+  color: var(--text-primary);
+  font-size: 12.5px;
+  font-weight: 800;
+}
+
+.pwa-guide-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pwa-guide-steps li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-surface-subtle);
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--text-primary);
+}
+
+.pwa-guide-steps.is-compact {
+  margin-top: 10px;
+  gap: 8px;
+}
+
+.pwa-step-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--brand-soft);
+  color: var(--brand-primary);
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.pwa-ios-fallback {
+  margin-top: 14px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px dashed var(--border-strong);
+  background: var(--bg-surface);
+}
+
+.pwa-ios-fallback summary {
+  cursor: pointer;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.pwa-guide-footer {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 16px;
+}
+
 .lesson-quick-meta {
   display: flex;
   flex-wrap: wrap;

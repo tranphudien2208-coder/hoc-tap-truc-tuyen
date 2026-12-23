@@ -1742,6 +1742,7 @@ function khoiTaoThanhDieuHuongSaaS() {
   if (!navbar) return;
   damBaoMegaMenuVaDrawerTrongNavbar(navbar);
   damBaoNutPassportTrenNavbar(navbar);
+  damBaoCacNutCaiAppPWA();
 
   const mega = document.getElementById("saasMegaMenu");
   const triggers = navbar.querySelectorAll("[data-mega-trigger]");
@@ -2113,31 +2114,192 @@ function taoBoDieuKhienFullscreen(options) {
 window.laThietBiCamUngChuan = laThietBiCamUngChuan;
 window.taoBoDieuKhienFullscreen = taoBoDieuKhienFullscreen;
 
-/* --- PWA: Đăng ký Service Worker & Nút "📲 Cài App" --- */
+/* --- PWA: Đăng ký Service Worker, Nút "📲 Cài App" (3 vị trí) & Hướng dẫn iOS --- */
 let pwaInstallPromptEvent = null;
 
-function hienNutCaiAppPWA(visible) {
-  let btn = document.getElementById("pwaInstallBtn");
-  const footerLinks = document.querySelector(".site-footer-links");
-  if (!btn && footerLinks && visible) {
-    btn = document.createElement("button");
-    btn.type = "button";
-    btn.id = "pwaInstallBtn";
-    btn.className = "btn-secondary btn-sm pwa-install-btn";
-    btn.textContent = "📲 Cài App";
-    btn.title = "Cài Thầy Điền Tin Học về màn hình chính để mở nhanh & dùng offline";
-    btn.addEventListener("click", async () => {
-      if (!pwaInstallPromptEvent) return;
-      try {
-        pwaInstallPromptEvent.prompt();
-        await pwaInstallPromptEvent.userChoice;
-      } catch (_) {}
-      pwaInstallPromptEvent = null;
-      btn.hidden = true;
-    });
-    footerLinks.appendChild(btn);
+function laCheDoStandalonePWA() {
+  try {
+    return Boolean(
+      (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches)
+      || window.navigator.standalone === true
+    );
+  } catch (_) {
+    return false;
   }
-  if (btn) btn.hidden = !visible;
+}
+
+function laThietBiIOS() {
+  const ua = navigator.userAgent || "";
+  const isIosUA = /iPad|iPhone|iPod/i.test(ua);
+  const isIpadOS = navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1;
+  return isIosUA || isIpadOS;
+}
+
+function hienToastCaiAppPWA(message) {
+  let toast = document.getElementById("pwaInstallToast");
+  if (!toast) {
+    toast = document.createElement("div");
+    toast.id = "pwaInstallToast";
+    toast.className = "passport-reward-toast pwa-install-toast";
+    toast.setAttribute("role", "status");
+    toast.setAttribute("aria-live", "polite");
+    document.body.appendChild(toast);
+  }
+  toast.innerHTML = `<strong class="passport-toast-main">${maHoaHTML(message)}</strong>`;
+  toast.classList.add("is-visible");
+  setTimeout(() => toast.classList.remove("is-visible"), 4500);
+}
+
+function damBaoModalHuongDanCaiApp() {
+  let modal = document.getElementById("modalInstallAppGuide");
+  if (modal) return modal;
+  modal = document.createElement("div");
+  modal.id = "modalInstallAppGuide";
+  modal.className = "app-modal";
+  modal.hidden = true;
+  modal.setAttribute("role", "dialog");
+  modal.setAttribute("aria-modal", "true");
+  modal.setAttribute("aria-labelledby", "tieuDeInstallAppGuide");
+  modal.innerHTML = `
+    <div class="app-modal-content card pwa-guide-modal-content">
+      <div class="app-modal-header">
+        <h4 id="tieuDeInstallAppGuide">📲 Cài ứng dụng Thầy Điền Tin Học</h4>
+        <button type="button" class="btn-secondary btn-sm" onclick="dongModal('modalInstallAppGuide')">Đóng</button>
+      </div>
+      <div id="pwaGuideModalBody"></div>
+    </div>
+  `;
+  modal.addEventListener("click", (e) => {
+    if (e.target === modal) dongModal("modalInstallAppGuide");
+  });
+  document.body.appendChild(modal);
+  return modal;
+}
+
+function moModalHuongDanCaiApp() {
+  const modal = damBaoModalHuongDanCaiApp();
+  const body = document.getElementById("pwaGuideModalBody");
+  if (body) {
+    const isIOS = laThietBiIOS();
+    body.innerHTML = `
+      <div class="pwa-guide-hero">
+        <img src="icons/icon-180.png" alt="Biểu tượng ứng dụng Thầy Điền Tin Học" width="60" height="60" class="pwa-guide-icon">
+        <div>
+          <strong>Thầy Điền TH</strong>
+          <span>Mở nhanh từ màn hình chính &amp; dùng được cả khi mất mạng ở phòng máy!</span>
+        </div>
+      </div>
+      ${isIOS ? `
+        <div class="pwa-guide-section">
+          <p class="pwa-guide-badge">Hướng dẫn cho iPhone / iPad (Safari)</p>
+          <ol class="pwa-guide-steps">
+            <li><span class="pwa-step-icon" aria-hidden="true">⎋</span><div><strong>Bước 1:</strong> Bấm nút <strong>Chia sẻ (⎋)</strong> ở thanh dưới cùng (trên iPad ở góc trên phải).</div></li>
+            <li><span class="pwa-step-icon" aria-hidden="true">⊞</span><div><strong>Bước 2:</strong> Cuộn xuống chọn <strong>“Thêm vào MH chính”</strong> (<em>Add to Home Screen</em>).</div></li>
+            <li><span class="pwa-step-icon" aria-hidden="true">✅</span><div><strong>Bước 3:</strong> Bấm <strong>“Thêm”</strong> ở góc trên phải để hoàn tất.</div></li>
+          </ol>
+        </div>
+      ` : `
+        <div class="pwa-guide-section">
+          <p class="pwa-guide-badge">Hướng dẫn cho Android / Máy tính (Chrome, Edge, Cốc Cốc)</p>
+          <ol class="pwa-guide-steps">
+            <li><span class="pwa-step-icon" aria-hidden="true">💻</span><div><strong>Trên máy tính:</strong> Bấm biểu tượng <strong>Cài đặt (⊕ / 🖥️)</strong> ở góc phải thanh địa chỉ trình duyệt.</div></li>
+            <li><span class="pwa-step-icon" aria-hidden="true">⋮</span><div><strong>Trên điện thoại Android:</strong> Bấm <strong>Menu (⋮)</strong> → chọn <strong>“Cài đặt ứng dụng”</strong> hoặc <strong>“Thêm vào màn hình chính”</strong>.</div></li>
+          </ol>
+          <details class="pwa-ios-fallback">
+            <summary>🍎 Nếu em dùng iPhone / iPad (Safari)</summary>
+            <ol class="pwa-guide-steps is-compact">
+              <li><span class="pwa-step-icon" aria-hidden="true">⎋</span><div>Bấm nút <strong>Chia sẻ (⎋)</strong> ở thanh dưới cùng.</div></li>
+              <li><span class="pwa-step-icon" aria-hidden="true">⊞</span><div>Cuộn chọn <strong>“Thêm vào MH chính”</strong>.</div></li>
+              <li><span class="pwa-step-icon" aria-hidden="true">✅</span><div>Bấm <strong>“Thêm”</strong> ở góc trên phải.</div></li>
+            </ol>
+          </details>
+        </div>
+      `}
+      <div class="pwa-guide-footer">
+        <button type="button" class="btn-primary btn-sm" onclick="dongModal('modalInstallAppGuide')">Đã hiểu</button>
+      </div>
+    `;
+  }
+  modal.hidden = false;
+}
+
+async function xuLyBamCaiAppPWA() {
+  // Đóng mega-menu / mobile drawer nếu đang mở
+  const mega = document.getElementById("saasMegaMenu");
+  if (mega) mega.hidden = true;
+  const drawer = document.getElementById("mobileNavDrawer");
+  if (drawer) drawer.hidden = true;
+  const ham = document.getElementById("navHamburgerBtn");
+  if (ham) ham.setAttribute("aria-expanded", "false");
+
+  if (pwaInstallPromptEvent) {
+    try {
+      pwaInstallPromptEvent.prompt();
+      const choice = await pwaInstallPromptEvent.userChoice;
+      if (choice && choice.outcome === "accepted") {
+        pwaInstallPromptEvent = null;
+        hienNutCaiAppPWA(false);
+        return;
+      }
+      pwaInstallPromptEvent = null;
+      return;
+    } catch (_) {
+      pwaInstallPromptEvent = null;
+    }
+  }
+  moModalHuongDanCaiApp();
+}
+
+function damBaoCacNutCaiAppPWA() {
+  const isStandalone = laCheDoStandalonePWA();
+
+  // 1. Trong mục Tác vụ nhanh của #saasMegaMenu (Desktop)
+  const quickBox = document.querySelector("#saasMegaMenu .mega-quick-box");
+  if (quickBox && !document.getElementById("megaInstallAppBtn")) {
+    const mBtn = document.createElement("button");
+    mBtn.type = "button";
+    mBtn.id = "megaInstallAppBtn";
+    mBtn.className = "mega-quick-row pwa-install-trigger is-mega";
+    mBtn.innerHTML = "<span>📲 Cài App về máy / điện thoại</span><span>→</span>";
+    mBtn.addEventListener("click", xuLyBamCaiAppPWA);
+    quickBox.appendChild(mBtn);
+  }
+
+  // 2. Trong #mobileNavDrawer (Menu Mobile)
+  const drawerLists = document.querySelectorAll("#mobileNavDrawer .mobile-drawer-links");
+  const targetDrawerList = drawerLists.length ? drawerLists[drawerLists.length - 1] : null;
+  if (targetDrawerList && !document.getElementById("drawerInstallAppBtn")) {
+    const dBtn = document.createElement("button");
+    dBtn.type = "button";
+    dBtn.id = "drawerInstallAppBtn";
+    dBtn.className = "mobile-drawer-link pwa-install-trigger is-drawer";
+    dBtn.innerHTML = "<span>📲 Cài App về màn hình chính</span><span>→</span>";
+    dBtn.addEventListener("click", xuLyBamCaiAppPWA);
+    targetDrawerList.appendChild(dBtn);
+  }
+
+  // 3. Trong .site-footer-links (Footer)
+  const footerLinks = document.querySelector(".site-footer-links");
+  if (footerLinks && !document.getElementById("pwaInstallBtn")) {
+    const fBtn = document.createElement("button");
+    fBtn.type = "button";
+    fBtn.id = "pwaInstallBtn";
+    fBtn.className = "btn-secondary btn-sm pwa-install-btn pwa-install-trigger";
+    fBtn.textContent = "📲 Cài App";
+    fBtn.title = "Cài Thầy Điền Tin Học về màn hình chính để mở nhanh & dùng offline";
+    fBtn.addEventListener("click", xuLyBamCaiAppPWA);
+    footerLinks.appendChild(fBtn);
+  }
+
+  hienNutCaiAppPWA(!isStandalone);
+}
+
+function hienNutCaiAppPWA(visible) {
+  const show = Boolean(visible) && !laCheDoStandalonePWA();
+  ["pwaInstallBtn", "megaInstallAppBtn", "drawerInstallAppBtn"].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.hidden = !show;
+  });
 }
 
 function khoiTaoPWA() {
@@ -2167,8 +2329,18 @@ function khoiTaoPWA() {
   window.addEventListener("appinstalled", () => {
     pwaInstallPromptEvent = null;
     hienNutCaiAppPWA(false);
+    hienToastCaiAppPWA("🎉 Đã cài đặt ứng dụng Thầy Điền Tin Học thành công!");
   });
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", damBaoCacNutCaiAppPWA);
+  } else {
+    damBaoCacNutCaiAppPWA();
+  }
 }
+
+window.moModalHuongDanCaiApp = moModalHuongDanCaiApp;
+window.xuLyBamCaiAppPWA = xuLyBamCaiAppPWA;
 
 apDungGiaoDienDaLuu();
 capNhatNutCauLamSai();

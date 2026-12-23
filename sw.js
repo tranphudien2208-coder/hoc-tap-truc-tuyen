@@ -1,6 +1,6 @@
 "use strict";
 
-const CACHE_NAME = "tdth-pwa-v3";
+const CACHE_NAME = "tdth-pwa-v4";
 const PRECACHE_ASSETS = [
   "./",
   "index.html",
@@ -35,7 +35,11 @@ const PRECACHE_ASSETS = [
   "games-cyber.js",
   "games-world.js",
   "games-classroom.js",
-  "logo.png"
+  "logo.png",
+  "icons/icon-180.png",
+  "icons/icon-192.png",
+  "icons/icon-512.png",
+  "icons/icon-maskable-512.png"
 ];
 
 self.addEventListener("install", (event) => {
@@ -61,7 +65,8 @@ self.addEventListener("activate", (event) => {
 function isBypassHost(url) {
   return url.hostname === "script.google.com"
     || url.hostname === "script.googleusercontent.com"
-    || url.hostname === "generativelanguage.googleapis.com";
+    || url.hostname === "generativelanguage.googleapis.com"
+    || /(?:^|\.)supabase\.co$/i.test(url.hostname);
 }
 
 self.addEventListener("fetch", (event) => {
