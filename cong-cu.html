@@ -28,7 +28,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css?v=20261223">
-  <link rel="stylesheet" href="lab3d.css?v=20261221">
+  <link rel="stylesheet" href="lab3d.css?v=20261223">
   <script type="importmap">
     {
       "imports": {
@@ -287,6 +287,23 @@
 
         <!-- PYTHON SANDBOX -->
         <div id="pythonPlayground">
+          <div class="tool-challenge-box" id="pythonChallengeBox">
+            <div class="tool-challenge-head">
+              <div class="input-group" style="margin:0; flex:1 1 260px;">
+                <label for="pythonChallengeSelect">🎯 Bài tập thực hành tự chấm (Tin học 10–11):</label>
+                <select id="pythonChallengeSelect" onchange="chonBaiTapPython(this.value)">
+                  <option value="">-- Chế độ tự do (không chấm) --</option>
+                </select>
+              </div>
+              <div class="btn-group">
+                <button type="button" id="btnGradePython" class="btn-success btn-sm" onclick="chamTestCasePython()" hidden>✅ Chấm Test Case</button>
+                <button type="button" id="btnCopyPythonLink" class="btn-secondary btn-sm" onclick="copyLinkBaiTapPython()" hidden>🔗 Copy link giao bài</button>
+              </div>
+            </div>
+            <div id="pythonChallengeDesc" class="tool-challenge-desc" hidden></div>
+            <div id="pythonTestResultWrap" class="tool-test-result-wrap" hidden></div>
+          </div>
+
           <div class="playground-toolbar">
             <div class="input-group" style="margin:0; flex:1 1 240px;">
               <label for="pythonPresetSelect">Bài mẫu nhanh:</label>
@@ -300,7 +317,7 @@
             <div class="btn-group">
               <button type="button" id="btnRunPython" class="btn-primary" onclick="chayCodePython()">▶ Chạy Python</button>
               <button type="button" class="btn-secondary btn-sm" onclick="xoaOutputPython()">🧹 Xóa kết quả</button>
-              <button type="button" class="btn-outline btn-sm" onclick="taiFileCode('python')">⬇️ Tải .py</button>
+              <button type="button" class="btn-outline btn-sm" onclick="taiFileCode('python')">💾 Tải file .py</button>
             </div>
           </div>
 
@@ -322,6 +339,23 @@
 
         <!-- HTML/CSS SANDBOX -->
         <div id="htmlPlayground" hidden>
+          <div class="tool-challenge-box" id="htmlChallengeBox">
+            <div class="tool-challenge-head">
+              <div class="input-group" style="margin:0; flex:1 1 260px;">
+                <label for="htmlChallengeSelect">🎯 Thử thách HTML/CSS tự chấm (Tin học 12):</label>
+                <select id="htmlChallengeSelect" onchange="chonThuThachHtml(this.value)">
+                  <option value="">-- Chế độ tự do (không chấm) --</option>
+                </select>
+              </div>
+              <div class="btn-group">
+                <button type="button" id="btnCheckHtml" class="btn-success btn-sm" onclick="kiemTraMaHtmlCss()" hidden>✅ Kiểm tra mã HTML/CSS</button>
+                <button type="button" id="btnCopyHtmlLink" class="btn-secondary btn-sm" onclick="copyLinkThuThachHtml()" hidden>🔗 Copy link giao bài</button>
+              </div>
+            </div>
+            <div id="htmlChallengeDesc" class="tool-challenge-desc" hidden></div>
+            <div id="htmlCheckResultWrap" class="tool-test-result-wrap" hidden></div>
+          </div>
+
           <div class="playground-toolbar">
             <div class="input-group" style="margin:0; flex:1 1 240px;">
               <label for="htmlPresetSelect">Mẫu trang web:</label>
@@ -344,8 +378,16 @@
               <textarea id="htmlCodeInput" class="code-editor-textarea" rows="16" spellcheck="false" autocapitalize="none" autocorrect="off" oninput="if(document.getElementById('htmlAutoRun')?.checked) chayCodeHtml()"></textarea>
             </div>
             <div class="playground-output-col">
-              <label class="field-label">Kết quả hiển thị trang web:</label>
-              <iframe id="htmlPreviewFrame" class="html-preview-frame" title="Kết quả HTML/CSS" sandbox="allow-scripts"></iframe>
+              <div class="html-preview-head">
+                <label class="field-label" style="margin:0;">Kết quả hiển thị trang web:</label>
+                <div class="btn-group">
+                  <button type="button" id="htmlPreviewDesktopBtn" class="btn-secondary btn-sm is-active" onclick="datKichThuocPreviewHtml('desktop')">💻 Desktop</button>
+                  <button type="button" id="htmlPreviewMobileBtn" class="btn-secondary btn-sm" onclick="datKichThuocPreviewHtml('mobile')">📱 Mobile (375px)</button>
+                </div>
+              </div>
+              <div id="htmlPreviewFrameWrap" class="html-preview-frame-wrap">
+                <iframe id="htmlPreviewFrame" class="html-preview-frame" title="Kết quả HTML/CSS" sandbox="allow-scripts"></iframe>
+              </div>
             </div>
           </div>
         </div>
@@ -612,7 +654,11 @@
           <h2>🗄️ Phòng thí nghiệm SQL trực tuyến (SQLite)</h2>
           <p class="subtitle">Thực hành truy vấn SELECT, WHERE, JOIN, GROUP BY trên CSDL quan hệ thực sự (Tin học 11).</p>
         </div>
-        <div class="btn-group">
+        <div class="btn-group sql-top-controls">
+          <select id="sqlDbSelect" aria-label="Chọn CSDL mẫu">
+            <option value="school" selected>📚 CSDL 1: Quản lý Học sinh &amp; Điểm</option>
+            <option value="music">🎵 CSDL 2: Quản lý Âm nhạc (SGK Tin 11)</option>
+          </select>
           <select id="sqlSampleSelect" aria-label="Chọn câu truy vấn mẫu">
             <option value="0">Mẫu 1: Học sinh lớp 11A1 (SELECT &amp; WHERE)</option>
             <option value="1">Mẫu 2: Top điểm cao nhất (ORDER BY)</option>
@@ -627,7 +673,37 @@
         </div>
       </div>
 
+      <div class="tool-challenge-box" id="sqlChallengeBox">
+        <div class="tool-challenge-head">
+          <div class="input-group" style="margin:0; flex:1 1 260px;">
+            <label for="sqlChallengeSelect">🎯 Thử thách SQL tự chấm (8 bài — 2 CSDL SGK):</label>
+            <select id="sqlChallengeSelect">
+              <option value="">-- Chế độ tự do (không chấm) --</option>
+            </select>
+          </div>
+          <div class="btn-group">
+            <button type="button" id="sqlBtnGrade" class="btn btn-success btn-sm" hidden>✅ Chấm truy vấn</button>
+            <button type="button" id="sqlBtnHint" class="btn btn-secondary btn-sm" hidden>💡 Gợi ý cú pháp</button>
+            <button type="button" id="sqlBtnCopyLink" class="btn btn-secondary btn-sm" hidden>🔗 Copy link giao bài</button>
+          </div>
+        </div>
+        <div id="sqlChallengeDesc" class="tool-challenge-desc" hidden></div>
+        <div id="sqlChallengeHint" class="tool-challenge-hint" hidden></div>
+        <div id="sqlChallengeResultWrap" class="tool-test-result-wrap" hidden></div>
+      </div>
+
       <div id="sqlSchemaGrid" class="sql-schema-grid"></div>
+
+      <div class="sql-keyword-bar" aria-label="Chèn nhanh từ khóa SQL">
+        <span class="sql-kw-label">Chèn nhanh:</span>
+        <button type="button" class="sql-kw-chip" data-kw="SELECT ">SELECT</button>
+        <button type="button" class="sql-kw-chip" data-kw="FROM ">FROM</button>
+        <button type="button" class="sql-kw-chip" data-kw="WHERE ">WHERE</button>
+        <button type="button" class="sql-kw-chip" data-kw="ORDER BY ">ORDER BY</button>
+        <button type="button" class="sql-kw-chip" data-kw="GROUP BY ">GROUP BY</button>
+        <button type="button" class="sql-kw-chip" data-kw="INNER JOIN ">INNER JOIN</button>
+        <button type="button" class="sql-kw-chip" data-kw="COUNT(*)">COUNT(*)</button>
+      </div>
 
       <div class="input-group">
         <label for="sqlEditor">Câu lệnh SQL (hỗ trợ nhiều câu cách nhau bởi dấu <code>;</code>)</label>
@@ -785,12 +861,12 @@
 
   <script defer src="https://cdn.jsdelivr.net/npm/dompurify@3.2.4/dist/purify.min.js"></script>
   <script defer src="common.js?v=20261223"></script>
-  <script defer src="tools.js?v=20261217"></script>
+  <script defer src="tools.js?v=20261223"></script>
   <script defer src="tools-typing.js?v=20261217"></script>
   <script defer src="tools-mouse-explorer.js?v=20261217"></script>
   <script defer src="tools-maze.js?v=20261217"></script>
   <script defer src="tools-algo.js?v=20261217"></script>
-  <script defer src="tools-sql.js?v=20261217"></script>
+  <script defer src="tools-sql.js?v=20261223"></script>
   <script defer src="tools-pixel.js?v=20261217"></script>
   <script defer src="tools-sheet.js?v=20261217"></script>
   <script defer src="tools-lab3d-addons.js?v=20261221u"></script>

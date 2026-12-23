@@ -612,9 +612,561 @@ capNhatDonViLuuTru();
 napMauPython("hello");
 napMauHtml("profile");
 
+// ==========================================================================
+// TIỆN ÍCH CHUNG CHO BÀI TẬP THỰC HÀNH (THƯỞNG XP, LINK GIAO BÀI, TỰ CHẤM)
+// ==========================================================================
+const KHOA_THU_THACH_CONG_CU = "hocTapToolChallengesDoneV1";
+
+function docThuThachCongCuDaXong() {
+  try {
+    const raw = localStorage.getItem(KHOA_THU_THACH_CONG_CU);
+    if (!raw) return new Set();
+    const arr = JSON.parse(raw);
+    return Array.isArray(arr) ? new Set(arr.filter((k) => typeof k === "string" && k.trim())) : new Set();
+  } catch (_) {
+    return new Set();
+  }
+}
+
+function daHoanThanhThuThachCongCu(challengeKey) {
+  return docThuThachCongCuDaXong().has(String(challengeKey || ""));
+}
+
+function hienThongBaoCongCu(message) {
+  let toast = document.getElementById("toolChallengeToast");
+  if (!toast) {
+    toast = document.createElement("div");
+    toast.id = "toolChallengeToast";
+    toast.className = "passport-reward-toast";
+    toast.setAttribute("role", "status");
+    toast.setAttribute("aria-live", "polite");
+    document.body.appendChild(toast);
+  }
+  toast.innerHTML = `<strong class="passport-toast-main">${maHoaHTML(String(message || ""))}</strong>`;
+  toast.classList.add("is-visible");
+  clearTimeout(window.__toolToastTimer);
+  window.__toolToastTimer = setTimeout(() => toast.classList.remove("is-visible"), 3400);
+}
+
+function congThuongBaiThucHanh(challengeKey, xp = 25, reason = "Hoàn thành bài thực hành") {
+  const key = String(challengeKey || "").trim();
+  if (!key) return { awarded: false, alreadyDone: false };
+  const doneSet = docThuThachCongCuDaXong();
+  if (doneSet.has(key)) {
+    return { awarded: false, alreadyDone: true };
+  }
+  doneSet.add(key);
+  try {
+    localStorage.setItem(KHOA_THU_THACH_CONG_CU, JSON.stringify(Array.from(doneSet)));
+  } catch (_) {}
+  if (typeof window.congThuongHocTap === "function") {
+    window.congThuongHocTap({ xp, reason });
+  } else {
+    hienThongBaoCongCu(`+${xp} XP · ${reason}`);
+  }
+  capNhatNhanHoanThanhDropdownPython();
+  capNhatNhanHoanThanhDropdownHtml();
+  if (typeof window.capNhatNhanHoanThanhDropdownSql === "function") {
+    window.capNhatNhanHoanThanhDropdownSql();
+  }
+  return { awarded: true, alreadyDone: false };
+}
+
+function saoChepLinkGiaoBaiCongCu(tabKey, challengeId) {
+  const url = `${location.origin}/cong-cu.html?tab=${encodeURIComponent(String(tabKey || ""))}&challenge=${encodeURIComponent(String(challengeId || ""))}`;
+  const notify = () => hienThongBaoCongCu("Đã sao chép link giao bài!");
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+    navigator.clipboard.writeText(url).then(notify).catch(() => {
+      window.prompt("Sao chép link giao bài bên dưới:", url);
+    });
+  } else {
+    const tmp = document.createElement("input");
+    tmp.value = url;
+    document.body.appendChild(tmp);
+    tmp.select();
+    try {
+      document.execCommand("copy");
+      notify();
+    } catch (_) {
+      window.prompt("Sao chép link giao bài bên dưới:", url);
+    }
+    tmp.remove();
+  }
+  return url;
+}
+
+window.congThuongBaiThucHanh = congThuongBaiThucHanh;
+window.saoChepLinkGiaoBaiCongCu = saoChepLinkGiaoBaiCongCu;
+window.daHoanThanhThuThachCongCu = daHoanThanhThuThachCongCu;
+
+/* --- 6 BÀI TẬP PYTHON TỰ CHẤM (TIN HỌC 10–11) --- */
+const PYTHON_CHALLENGES = [
+  {
+    id: "1",
+    title: "1. Kiểm tra chẵn / lẻ",
+    desc: "Đọc một số nguyên n từ input(). In ra CHAN nếu n chia hết cho 2, ngược lại in ra LE.",
+    exampleIn: "4",
+    exampleOut: "CHAN",
+    starter: `n = int(input())\nif n % 2 == 0:\n    print("CHAN")\nelse:\n    print("LE")`,
+    tests: [
+      { input: "4", expected: "CHAN" },
+      { input: "7", expected: "LE" },
+      { input: "0", expected: "CHAN" },
+      { input: "-3", expected: "LE" }
+    ]
+  },
+  {
+    id: "2",
+    title: "2. Tìm số lớn nhất trong 3 số",
+    desc: "Đọc 3 số nguyên a, b, c trên 3 dòng riêng biệt bằng input(). In ra số lớn nhất.",
+    exampleIn: "5\n12\n9",
+    exampleOut: "12",
+    starter: `a = int(input())\nb = int(input())\nc = int(input())\n# Viết tiếp lệnh tìm và in số lớn nhất\nprint(max(a, b, c))`,
+    tests: [
+      { input: "5\n12\n9", expected: "12" },
+      { input: "100\n45\n80", expected: "100" },
+      { input: "-5\n-2\n-10", expected: "-2" },
+      { input: "7\n7\n7", expected: "7" }
+    ]
+  },
+  {
+    id: "3",
+    title: "3. Tính tổng 1..N",
+    desc: "Đọc số nguyên dương N từ input(). Tính và in ra tổng S = 1 + 2 + ... + N.",
+    exampleIn: "5",
+    exampleOut: "15",
+    starter: `n = int(input())\ntong = 0\nfor i in range(1, n + 1):\n    tong += i\nprint(tong)`,
+    tests: [
+      { input: "5", expected: "15" },
+      { input: "10", expected: "55" },
+      { input: "1", expected: "1" },
+      { input: "100", expected: "5050" }
+    ]
+  },
+  {
+    id: "4",
+    title: "4. Kiểm tra số nguyên tố",
+    desc: "Đọc số nguyên n từ input(). In ra YES nếu n là số nguyên tố, ngược lại in ra NO.",
+    exampleIn: "7",
+    exampleOut: "YES",
+    starter: `n = int(input())\ndef la_snt(x):\n    if x < 2:\n        return False\n    for i in range(2, int(x ** 0.5) + 1):\n        if x % i == 0:\n            return False\n    return True\n\nprint("YES" if la_snt(n) else "NO")`,
+    tests: [
+      { input: "7", expected: "YES" },
+      { input: "1", expected: "NO" },
+      { input: "9", expected: "NO" },
+      { input: "2", expected: "YES" }
+    ]
+  },
+  {
+    id: "5",
+    title: "5. Đếm số nguyên âm trong chuỗi",
+    desc: "Đọc 1 chuỗi ký tự s từ input(). Đếm và in ra số lượng nguyên âm (a, e, i, o, u — không phân biệt hoa thường).",
+    exampleIn: "Hello World",
+    exampleOut: "3",
+    starter: `s = input().lower()\ndem = sum(1 for ch in s if ch in "aeiou")\nprint(dem)`,
+    tests: [
+      { input: "Hello World", expected: "3" },
+      { input: "Python", expected: "1" },
+      { input: "AEIOU", expected: "5" }
+    ]
+  },
+  {
+    id: "6",
+    title: "6. Sắp xếp dãy số tăng dần",
+    desc: "Đọc 1 dòng gồm các số nguyên cách nhau bởi dấu cách. In ra dãy số đã sắp xếp tăng dần, cách nhau 1 dấu cách.",
+    exampleIn: "5 2 8 1",
+    exampleOut: "1 2 5 8",
+    starter: `arr = list(map(int, input().split()))\narr.sort()\nprint(" ".join(map(str, arr)))`,
+    tests: [
+      { input: "5 2 8 1", expected: "1 2 5 8" },
+      { input: "-3 10 0 4", expected: "-3 0 4 10" },
+      { input: "7", expected: "7" }
+    ]
+  }
+];
+
+function capNhatNhanHoanThanhDropdownPython() {
+  const sel = document.getElementById("pythonChallengeSelect");
+  if (!sel) return;
+  const cur = sel.value;
+  sel.innerHTML = `<option value="">-- Chế độ tự do (không chấm) --</option>` + PYTHON_CHALLENGES.map((ch) => {
+    const done = daHoanThanhThuThachCongCu(`py-${ch.id}`);
+    return `<option value="${ch.id}">${done ? "✅ " : ""}${maHoaHTML(ch.title)}</option>`;
+  }).join("");
+  if (cur) sel.value = cur;
+}
+
+function chonBaiTapPython(id) {
+  const ch = PYTHON_CHALLENGES.find((c) => c.id === String(id || ""));
+  const descEl = document.getElementById("pythonChallengeDesc");
+  const gradeBtn = document.getElementById("btnGradePython");
+  const copyBtn = document.getElementById("btnCopyPythonLink");
+  const resultWrap = document.getElementById("pythonTestResultWrap");
+
+  if (!ch) {
+    if (descEl) descEl.hidden = true;
+    if (gradeBtn) gradeBtn.hidden = true;
+    if (copyBtn) copyBtn.hidden = true;
+    if (resultWrap) resultWrap.hidden = true;
+    return;
+  }
+
+  if (descEl) {
+    descEl.hidden = false;
+    descEl.innerHTML = `
+      <p><strong>Đề bài:</strong> ${maHoaHTML(ch.desc)}</p>
+      <div class="tool-example-pair">
+        <div><span>Ví dụ Input:</span><pre>${maHoaHTML(ch.exampleIn)}</pre></div>
+        <div><span>Ví dụ Output:</span><pre>${maHoaHTML(ch.exampleOut)}</pre></div>
+      </div>
+    `;
+  }
+  if (gradeBtn) gradeBtn.hidden = false;
+  if (copyBtn) copyBtn.hidden = false;
+  if (resultWrap) {
+    resultWrap.hidden = true;
+    resultWrap.innerHTML = "";
+  }
+  const codeEl = document.getElementById("pythonCodeInput");
+  const stdinEl = document.getElementById("pythonStdinInput");
+  if (codeEl && (!codeEl.value.trim() || codeEl.dataset.lastPreset !== ch.id)) {
+    codeEl.value = ch.starter;
+    codeEl.dataset.lastPreset = ch.id;
+  }
+  if (stdinEl) stdinEl.value = ch.exampleIn;
+}
+
+function copyLinkBaiTapPython() {
+  const id = document.getElementById("pythonChallengeSelect")?.value || "";
+  if (!id) return;
+  saoChepLinkGiaoBaiCongCu("playground", `py-${id}`);
+}
+
+async function chamTestCasePython() {
+  const id = document.getElementById("pythonChallengeSelect")?.value || "";
+  const ch = PYTHON_CHALLENGES.find((c) => c.id === id);
+  const code = document.getElementById("pythonCodeInput")?.value || "";
+  const resultWrap = document.getElementById("pythonTestResultWrap");
+  const statusEl = document.getElementById("pythonStatus");
+  const btn = document.getElementById("btnGradePython");
+  if (!ch || !resultWrap) return;
+  if (!code.trim()) {
+    resultWrap.hidden = false;
+    resultWrap.innerHTML = `<p class="tool-grade-banner is-fail">⚠️ Chưa có mã Python để chấm.</p>`;
+    return;
+  }
+
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = "⏳ Đang chấm...";
+  }
+  resultWrap.hidden = false;
+  resultWrap.innerHTML = `<p class="hint-text">⏳ Đang chạy ${ch.tests.length} Test Case trên Pyodide...</p>`;
+
+  try {
+    const pyodide = await layPyodide();
+    let passed = 0;
+    const rows = [];
+
+    for (let i = 0; i < ch.tests.length; i += 1) {
+      const tc = ch.tests[i];
+      const inLines = tc.input ? tc.input.replace(/\r\n/g, "\n").split("\n") : [];
+      let lineIdx = 0;
+      const outChunks = [];
+      pyodide.setStdout({ batched: (msg) => outChunks.push(msg) });
+      pyodide.setStderr({ batched: (msg) => outChunks.push(`[Lỗi] ${msg}`) });
+
+      // Không echo lời nhắc input() vào stdout khi chấm Test Case
+      window.__tdPromptInput = () => {
+        if (lineIdx < inLines.length) {
+          const v = inLines[lineIdx];
+          lineIdx += 1;
+          return v;
+        }
+        throw new Error("EOFError: Thiếu dữ liệu input.");
+      };
+
+      let actual = "";
+      let errText = "";
+      try {
+        pyodide.globals.set("__td_user_code", code);
+        await pyodide.runPythonAsync(`
+import builtins, js
+def _td_input(prompt=""):
+    return js.__tdPromptInput(prompt)
+builtins.input = _td_input
+exec(compile(__td_user_code, "<bai_cham.py>", "exec"), {})
+`);
+        actual = outChunks.join("\n").replace(/\r\n/g, "\n").trim();
+      } catch (runErr) {
+        errText = String(runErr && runErr.message ? runErr.message : runErr).split("\n").slice(-1)[0];
+        actual = `[Lỗi] ${errText}`;
+      }
+      const normActual = actual.split("\n").map((l) => l.trim()).join("\n").trim();
+      const normExp = tc.expected.replace(/\r\n/g, "\n").split("\n").map((l) => l.trim()).join("\n").trim();
+      const ok = !errText && normActual === normExp;
+      if (ok) passed += 1;
+      rows.push({ idx: i + 1, input: tc.input, expected: normExp, actual: normActual, ok });
+    }
+
+    const allPass = passed === ch.tests.length;
+    let rewardMsg = "";
+    if (allPass) {
+      const rw = congThuongBaiThucHanh(`py-${ch.id}`, 30, `Hoàn thành bài tập Python: ${ch.title}`);
+      rewardMsg = rw.awarded ? " · 🎉 Đã cộng +30 XP vào Hồ sơ Học sinh!" : " · (Bài này đã nhận thưởng XP trước đó)";
+    }
+
+    resultWrap.innerHTML = `
+      <p class="tool-grade-banner ${allPass ? "is-pass" : "is-fail"}">
+        ${allPass ? `✅ Xuất sắc! Pass ${passed}/${ch.tests.length} Test Case${rewardMsg}` : `❌ Đạt ${passed}/${ch.tests.length} Test Case — Kiểm tra lại các dòng màu đỏ bên dưới.`}
+      </p>
+      <div class="results-table-wrap">
+        <table class="results-table steps-table">
+          <thead>
+            <tr><th>Test</th><th>Input</th><th>Kết quả mong đợi</th><th>Kết quả của em</th><th>Trạng thái</th></tr>
+          </thead>
+          <tbody>
+            ${rows.map((r) => `
+              <tr>
+                <td>#${r.idx}</td>
+                <td><code>${maHoaHTML(r.input.replace(/\n/g, " ↵ "))}</code></td>
+                <td><code>${maHoaHTML(r.expected)}</code></td>
+                <td><code>${maHoaHTML(r.actual || "(trống)")}</code></td>
+                <td><strong>${r.ok ? "✅ Pass" : "❌ Fail"}</strong></td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      </div>
+    `;
+    if (statusEl) statusEl.textContent = allPass ? `Đã chấm xong: ${passed}/${ch.tests.length} Test Case đạt!` : `Đã chấm xong: ${passed}/${ch.tests.length} Test Case đạt.`;
+  } catch (err) {
+    resultWrap.innerHTML = `<p class="tool-grade-banner is-fail">⚠️ Không thể chạy chấm điểm: ${maHoaHTML(err && err.message ? err.message : err)}</p>`;
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = "✅ Chấm Test Case";
+    }
+  }
+}
+
+/* --- 4 THỬ THÁCH HTML/CSS TỰ CHẤM (TIN HỌC 12) --- */
+const HTML_CHALLENGES = [
+  {
+    id: "1",
+    title: "1. Bảng thời khóa biểu <table>",
+    desc: "Tạo bảng thời khóa biểu bằng thẻ <table>, có tối thiểu 2 hàng <tr>, thẻ tiêu đề <th>, ô dữ liệu <td> và CSS border / border-collapse.",
+    preset: "schedule",
+    checks: [
+      { label: "Có thẻ <table>", test: (doc) => Boolean(doc.querySelector("table")) },
+      { label: "Có ít nhất 2 hàng <tr>", test: (doc) => doc.querySelectorAll("tr").length >= 2 },
+      { label: "Có thẻ tiêu đề cột <th>", test: (doc) => Boolean(doc.querySelector("th")) },
+      { label: "Có ô dữ liệu <td>", test: (doc) => doc.querySelectorAll("td").length >= 2 },
+      { label: "Có CSS viền bảng (border hoặc border-collapse)", test: (_, css) => /border(?:-collapse)?\s*:/i.test(css) }
+    ]
+  },
+  {
+    id: "2",
+    title: "2. Biểu mẫu đăng ký <form>",
+    desc: "Thiết kế biểu mẫu đăng ký CLB Tin học gồm <form>, ít nhất 2 <label>, ô nhập <input> (text/email) và nút gửi (<button type=\"submit\"> hoặc <input type=\"submit\">).",
+    starter: `<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <style>
+    body { font-family: Arial, sans-serif; padding: 16px; background: #f8fafc; }
+    form { max-width: 360px; margin: auto; background: #fff; padding: 18px; border-radius: 12px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 6px 16px rgba(0,0,0,0.08); }
+    input { padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 8px; }
+    button { padding: 10px; border: none; border-radius: 8px; background: #2563eb; color: #fff; font-weight: bold; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <form>
+    <h3>Đăng ký CLB Tin học</h3>
+    <label for="ten">Họ và tên:</label>
+    <input id="ten" type="text" placeholder="Nguyễn An">
+    <label for="email">Email:</label>
+    <input id="email" type="email" placeholder="an@example.com">
+    <button type="submit">Gửi đăng ký</button>
+  </form>
+</body>
+</html>`,
+    checks: [
+      { label: "Có thẻ <form>", test: (doc) => Boolean(doc.querySelector("form")) },
+      { label: "Có ít nhất 2 thẻ <label>", test: (doc) => doc.querySelectorAll("label").length >= 2 },
+      { label: "Có ô <input type=\"text\"> hoặc <input type=\"email\">", test: (doc) => Boolean(doc.querySelector('form input[type="text"], form input[type="email"]')) },
+      { label: "Có nút gửi submit", test: (doc) => Boolean(doc.querySelector('form button[type="submit"], form input[type="submit"]')) }
+    ]
+  },
+  {
+    id: "3",
+    title: "3. Thẻ hồ sơ CSS Box Model / Flexbox",
+    desc: "Tạo bố cục Flexbox gồm ít nhất 2 thẻ con bên trong container có display: flex, kèm padding và border-radius.",
+    preset: "flexbox",
+    checks: [
+      { label: "Có CSS display: flex", test: (_, css) => /display\s*:\s*flex/i.test(css) },
+      { label: "Có thuộc tính padding", test: (_, css) => /padding\s*:/i.test(css) },
+      { label: "Có thuộc tính border-radius", test: (_, css) => /border-radius\s*:/i.test(css) },
+      { label: "Có ít nhất 2 thẻ nội dung con trong <body>", test: (doc) => doc.querySelectorAll("body div > *, body section > *").length >= 2 }
+    ]
+  },
+  {
+    id: "4",
+    title: "4. Thanh menu điều hướng (<nav>)",
+    desc: "Tạo thanh menu điều hướng dùng thẻ <nav> chứa ít nhất 3 liên kết <a> và dàn ngang bằng CSS display: flex.",
+    starter: `<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <style>
+    body { font-family: Arial, sans-serif; margin: 0; }
+    nav { display: flex; gap: 16px; align-items: center; background: #1e293b; padding: 12px 18px; }
+    nav a { color: #f8fafc; text-decoration: none; font-weight: bold; }
+    nav a:hover { color: #38bdf8; }
+  </style>
+</head>
+<body>
+  <nav>
+    <a href="#trang-chu">Trang chủ</a>
+    <a href="#bai-hoc">Bài học</a>
+    <a href="#lien-he">Liên hệ</a>
+  </nav>
+</body>
+</html>`,
+    checks: [
+      { label: "Có thẻ <nav>", test: (doc) => Boolean(doc.querySelector("nav")) },
+      { label: "Có ít nhất 3 thẻ <a> bên trong <nav>", test: (doc) => doc.querySelectorAll("nav a").length >= 3 },
+      { label: "Có CSS display: flex", test: (_, css) => /display\s*:\s*flex/i.test(css) },
+      { label: "Liên kết có thuộc tính href", test: (doc) => doc.querySelectorAll("nav a[href]").length >= 3 }
+    ]
+  }
+];
+
+function capNhatNhanHoanThanhDropdownHtml() {
+  const sel = document.getElementById("htmlChallengeSelect");
+  if (!sel) return;
+  const cur = sel.value;
+  sel.innerHTML = `<option value="">-- Chế độ tự do (không chấm) --</option>` + HTML_CHALLENGES.map((ch) => {
+    const done = daHoanThanhThuThachCongCu(`html-${ch.id}`);
+    return `<option value="${ch.id}">${done ? "✅ " : ""}${maHoaHTML(ch.title)}</option>`;
+  }).join("");
+  if (cur) sel.value = cur;
+}
+
+function chonThuThachHtml(id) {
+  const ch = HTML_CHALLENGES.find((c) => c.id === String(id || ""));
+  const descEl = document.getElementById("htmlChallengeDesc");
+  const checkBtn = document.getElementById("btnCheckHtml");
+  const copyBtn = document.getElementById("btnCopyHtmlLink");
+  const resultWrap = document.getElementById("htmlCheckResultWrap");
+
+  if (!ch) {
+    if (descEl) descEl.hidden = true;
+    if (checkBtn) checkBtn.hidden = true;
+    if (copyBtn) copyBtn.hidden = true;
+    if (resultWrap) resultWrap.hidden = true;
+    return;
+  }
+
+  if (descEl) {
+    descEl.hidden = false;
+    descEl.innerHTML = `<p><strong>Yêu cầu:</strong> ${maHoaHTML(ch.desc)}</p>`;
+  }
+  if (checkBtn) checkBtn.hidden = false;
+  if (copyBtn) copyBtn.hidden = false;
+  if (resultWrap) {
+    resultWrap.hidden = true;
+    resultWrap.innerHTML = "";
+  }
+  const codeEl = document.getElementById("htmlCodeInput");
+  if (codeEl) {
+    codeEl.value = ch.starter || HTML_PRESETS[ch.preset] || HTML_PRESETS.profile;
+    chayCodeHtml();
+  }
+}
+
+function copyLinkThuThachHtml() {
+  const id = document.getElementById("htmlChallengeSelect")?.value || "";
+  if (!id) return;
+  saoChepLinkGiaoBaiCongCu("playground", `html-${id}`);
+}
+
+function datKichThuocPreviewHtml(mode) {
+  const frameWrap = document.getElementById("htmlPreviewFrameWrap");
+  const btnD = document.getElementById("htmlPreviewDesktopBtn");
+  const btnM = document.getElementById("htmlPreviewMobileBtn");
+  const isMobile = mode === "mobile";
+  if (frameWrap) frameWrap.classList.toggle("is-mobile-preview", isMobile);
+  if (btnD) btnD.classList.toggle("is-active", !isMobile);
+  if (btnM) btnM.classList.toggle("is-active", isMobile);
+}
+
+function kiemTraMaHtmlCss() {
+  const id = document.getElementById("htmlChallengeSelect")?.value || "";
+  const ch = HTML_CHALLENGES.find((c) => c.id === id);
+  const code = document.getElementById("htmlCodeInput")?.value || "";
+  const resultWrap = document.getElementById("htmlCheckResultWrap");
+  if (!ch || !resultWrap) return;
+
+  // Phân tích an toàn bằng DOMParser (không thực thi JS, giữ nguyên iframe sandbox="allow-scripts")
+  const doc = new DOMParser().parseFromString(code, "text/html");
+  const cssText = Array.from(doc.querySelectorAll("style")).map((s) => s.textContent || "").join("\n")
+    + "\n" + Array.from(doc.querySelectorAll("[style]")).map((el) => el.getAttribute("style") || "").join(";");
+
+  let passed = 0;
+  const itemsHtml = ch.checks.map((ck) => {
+    const ok = Boolean(ck.test(doc, cssText));
+    if (ok) passed += 1;
+    return `<li class="${ok ? "is-ok" : "is-miss"}">${ok ? "✅" : "❌"} ${maHoaHTML(ck.label)}</li>`;
+  }).join("");
+
+  const allPass = passed === ch.checks.length;
+  let rewardMsg = "";
+  if (allPass) {
+    const rw = congThuongBaiThucHanh(`html-${ch.id}`, 25, `Hoàn thành thử thách HTML/CSS: ${ch.title}`);
+    rewardMsg = rw.awarded ? " · 🎉 Đã cộng +25 XP vào Hồ sơ Học sinh!" : " · (Bài này đã nhận thưởng XP trước đó)";
+  }
+
+  resultWrap.hidden = false;
+  resultWrap.innerHTML = `
+    <p class="tool-grade-banner ${allPass ? "is-pass" : "is-fail"}">
+      ${allPass ? `✅ Đạt ${passed}/${ch.checks.length} tiêu chí HTML/CSS${rewardMsg}` : `❌ Mới đạt ${passed}/${ch.checks.length} tiêu chí — Bổ sung các mục còn thiếu bên dưới:`}
+    </p>
+    <ul class="tool-html-checklist">${itemsHtml}</ul>
+  `;
+}
+
+capNhatNhanHoanThanhDropdownPython();
+capNhatNhanHoanThanhDropdownHtml();
+
 document.addEventListener("DOMContentLoaded", () => {
-  const tabParam = new URLSearchParams(window.location.search).get("tab");
+  const params = new URLSearchParams(window.location.search);
+  const tabParam = params.get("tab");
+  const chParam = params.get("challenge") || "";
   if (tabParam && CONG_CU_TABS.some((t) => t.key === tabParam)) {
     chuyenTabCongCu(tabParam);
+  }
+  if (chParam) {
+    if (tabParam === "playground") {
+      if (/^html-/i.test(chParam)) {
+        chuyenNgonNguCode("html");
+        const hId = chParam.replace(/^html-/i, "");
+        const hSel = document.getElementById("htmlChallengeSelect");
+        if (hSel) {
+          hSel.value = hId;
+          chonThuThachHtml(hId);
+        }
+      } else {
+        chuyenNgonNguCode("python");
+        const pId = chParam.replace(/^py-/i, "");
+        const pSel = document.getElementById("pythonChallengeSelect");
+        if (pSel) {
+          pSel.value = pId;
+          chonBaiTapPython(pId);
+        }
+      }
+    } else if (tabParam === "sql" && typeof window.napThuThachSqlById === "function") {
+      window.napThuThachSqlById(chParam.replace(/^sql-/i, ""));
+    }
   }
 });
