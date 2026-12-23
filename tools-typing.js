@@ -29,6 +29,11 @@ const TYPING_LESSONS = {
     ime: "telex",
     guide: "Luyện gõ câu hoàn chỉnh có chữ hoa, dấu câu và dấu tiếng Việt (mặc định Telex, có thể đổi sang VNI hoặc Tắt).",
     text: "Máy tính xử lý thông tin nhanh chóng và chính xác."
+  },
+  custom: {
+    ime: "off",
+    guide: "Tự dán hoặc nhập đoạn văn luyện gõ riêng của em (chọn bộ gõ Telex/VNI phù hợp bên cạnh).",
+    text: "Tin học giúp em tư duy logic và sáng tạo mỗi ngày."
   }
 };
 
@@ -128,6 +133,67 @@ let typingStartTime = 0;
 let typingTotalKeystrokes = 0;
 let typingWrongKeystrokes = 0;
 let typingPrevValue = "";
+let typingRewardedCurrentRun = false;
+
+const KEY_TO_FINGER = {};
+KEYBOARD_LAYOUT.forEach((row) => {
+  row.forEach((k) => {
+    KEY_TO_FINGER[k.id] = k.finger;
+  });
+});
+
+function veHinhMinhHoa10Ngon() {
+  const wrap = document.getElementById("typingHandsDiagram");
+  if (!wrap) return;
+  wrap.innerHTML = `
+    <div class="hand-group" aria-label="Bàn tay trái">
+      <div class="hand-palm">
+        <span class="finger-pill f-pinky-l" data-finger="f-pinky-l" title="Ngón út trái"><i></i><small>Út</small></span>
+        <span class="finger-pill f-ring-l" data-finger="f-ring-l" title="Ngón áp út trái"><i></i><small>Áp</small></span>
+        <span class="finger-pill f-mid-l" data-finger="f-mid-l" title="Ngón giữa trái"><i></i><small>Giữa</small></span>
+        <span class="finger-pill f-index-l" data-finger="f-index-l" title="Ngón trỏ trái"><i></i><small>Trỏ</small></span>
+        <span class="finger-pill f-thumb" data-finger="f-thumb" title="Ngón cái (Space)"><i></i><small>Cái</small></span>
+      </div>
+      <span class="hand-caption">Tay trái</span>
+    </div>
+    <div class="hand-group" aria-label="Bàn tay phải">
+      <div class="hand-palm">
+        <span class="finger-pill f-thumb" data-finger="f-thumb" title="Ngón cái (Space)"><i></i><small>Cái</small></span>
+        <span class="finger-pill f-index-r" data-finger="f-index-r" title="Ngón trỏ phải"><i></i><small>Trỏ</small></span>
+        <span class="finger-pill f-mid-r" data-finger="f-mid-r" title="Ngón giữa phải"><i></i><small>Giữa</small></span>
+        <span class="finger-pill f-ring-r" data-finger="f-ring-r" title="Ngón áp út phải"><i></i><small>Áp</small></span>
+        <span class="finger-pill f-pinky-r" data-finger="f-pinky-r" title="Ngón út phải"><i></i><small>Út</small></span>
+      </div>
+      <span class="hand-caption">Tay phải</span>
+    </div>
+  `;
+}
+
+function danhDauNgonTayHienTai(fingerCls) {
+  document.querySelectorAll("#typingHandsDiagram .finger-pill.is-active-finger").forEach((el) => {
+    el.classList.remove("is-active-finger");
+  });
+  if (!fingerCls) return;
+  document.querySelectorAll(`#typingHandsDiagram .finger-pill[data-finger="${fingerCls}"]`).forEach((el) => {
+    el.classList.add("is-active-finger");
+  });
+}
+
+function apDungDoanVanTuChon() {
+  const ta = document.getElementById("typingCustomText");
+  const clean = (ta ? ta.value : "").replace(/\s+/g, " ").trim();
+  if (!clean) {
+    const hintEl = document.getElementById("typingHintBanner");
+    if (hintEl) {
+      hintEl.classList.add("error");
+      hintEl.textContent = "Hãy nhập hoặc dán ít nhất 1 câu ngắn vào ô đoạn văn riêng.";
+    }
+    return;
+  }
+  TYPING_LESSONS.custom.text = clean.slice(0, 600);
+  typingLessonKey = "custom";
+  datLaiBaiGo();
+}
 
 function apDungMauKyTuTiengViet(base, tone, upper) {
   const forms = VN_TONE_TABLE[base];
@@ -348,9 +414,20 @@ function capNhatHienThiLuyenGo() {
   });
 
   if (typed === target) {
+    danhDauNgonTayHienTai("");
+    let rewardMsg = "";
+    if (!typingRewardedCurrentRun) {
+      typingRewardedCurrentRun = true;
+      if (wpm >= 25 && accuracy >= 90 && typeof window.congThuongBaiThucHanh === "function") {
+        const rw = window.congThuongBaiThucHanh(`typing-${typingLessonKey}`, 25, `Hoàn thành bài Gõ 10 ngón (${wpm} WPM, ${accuracy}%)`);
+        rewardMsg = rw.awarded ? " · 🎉 Đã cộng +25 XP!" : " · (Bài này đã nhận thưởng XP trước đó)";
+      } else if (wpm < 25 || accuracy < 90) {
+        rewardMsg = " (Mục tiêu nhận +25 XP: ≥ 25 WPM & chính xác ≥ 90%)";
+      }
+    }
     if (hintEl) {
       hintEl.classList.remove("error");
-      hintEl.textContent = `🎉 Tuyệt vời! Bạn đã hoàn thành bài gõ với tốc độ ${wpm} WPM và độ chính xác ${accuracy}%!`;
+      hintEl.textContent = `🎉 Tuyệt vời! Bạn đã hoàn thành bài gõ với tốc độ ${wpm} WPM và độ chính xác ${accuracy}%!${rewardMsg}`;
     }
     return;
   }
@@ -369,6 +446,9 @@ function capNhatHienThiLuyenGo() {
     document.querySelectorAll("#virtualKeyboard .vk-key").forEach((el) => {
       if (el.dataset.vkKey === hintInfo.key) el.classList.add("is-next-key");
     });
+    danhDauNgonTayHienTai(KEY_TO_FINGER[hintInfo.key] || "");
+  } else {
+    danhDauNgonTayHienTai("");
   }
   if (hintEl) {
     hintEl.classList.remove("error");
@@ -379,6 +459,8 @@ function capNhatHienThiLuyenGo() {
 function chonBaiLuyenGo(key) {
   typingLessonKey = TYPING_LESSONS[key] ? key : "home";
   const lesson = TYPING_LESSONS[typingLessonKey];
+  const customWrap = document.getElementById("typingCustomWrap");
+  if (customWrap) customWrap.hidden = typingLessonKey !== "custom";
   const imeSelect = document.getElementById("typingImeSelect");
   typingImeMode = lesson.ime || "off";
   if (imeSelect) imeSelect.value = typingImeMode;
@@ -397,6 +479,7 @@ function datLaiBaiGo() {
   typingTotalKeystrokes = 0;
   typingWrongKeystrokes = 0;
   typingPrevValue = "";
+  typingRewardedCurrentRun = false;
   const input = document.getElementById("typingInput");
   if (input) input.value = "";
   capNhatHienThiLuyenGo();
@@ -452,5 +535,6 @@ function ganSuKienLuyenGo() {
 }
 
 veBanPhimAo();
+veHinhMinhHoa10Ngon();
 ganSuKienLuyenGo();
 chonBaiLuyenGo("home");

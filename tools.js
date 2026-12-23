@@ -258,17 +258,17 @@ function capNhatDonViLuuTru() {
   const valRaw = Number(document.getElementById("storageValueInput")?.value);
   const unit = document.getElementById("storageUnitSelect")?.value || "MB";
   const factor = Number(document.getElementById("storageStandardSelect")?.value || 1024);
-  const resEl = document.getElementById("ketQuaDonViLuuTru");
+  const outEl = document.getElementById("ketQuaDonViLuuTru");
   const explainEl = document.getElementById("giaiThichDonViLuuTru");
-  if (!resEl || !explainEl) return;
+  if (!outEl) return;
 
   if (!Number.isFinite(valRaw) || valRaw < 0) {
-    resEl.innerHTML = "";
-    explainEl.innerHTML = "<p class='hint-text'>Vui lòng nhập số không âm để quy đổi.</p>";
+    outEl.innerHTML = `<p class="inline-status error">Vui lòng nhập giá trị không âm hợp lệ.</p>`;
+    if (explainEl) explainEl.innerHTML = "";
     return;
   }
 
-  const byteMultipliers = {
+  const bytesMap = {
     bit: 1 / 8,
     B: 1,
     KB: factor,
@@ -276,51 +276,245 @@ function capNhatDonViLuuTru() {
     GB: factor ** 3,
     TB: factor ** 4
   };
-  const bytes = valRaw * byteMultipliers[unit];
-  const unitsMeta = [
-    { key: "bit", name: "Bit (b)", value: bytes * 8 },
-    { key: "B", name: "Byte (B)", value: bytes },
-    { key: "KB", name: "Kilobyte (KB)", value: bytes / factor },
-    { key: "MB", name: "Megabyte (MB)", value: bytes / (factor ** 2) },
-    { key: "GB", name: "Gigabyte (GB)", value: bytes / (factor ** 3) },
-    { key: "TB", name: "Terabyte (TB)", value: bytes / (factor ** 4) }
-  ];
+  const labels = {
+    bit: "Bit (b)",
+    B: "Byte (B)",
+    KB: "Kilobyte (KB)",
+    MB: "Megabyte (MB)",
+    GB: "Gigabyte (GB)",
+    TB: "Terabyte (TB)"
+  };
+  const totalBytes = valRaw * (bytesMap[unit] || 1);
+  outEl.innerHTML = Object.keys(bytesMap).map((u) => {
+    const converted = totalBytes / bytesMap[u];
+    return `
+      <div class="storage-card${u === unit ? " is-source" : ""}">
+        <span class="storage-unit">${labels[u]}</span>
+        <strong class="storage-val mono-text">${dinhDangSoLuuTru(converted)}</strong>
+      </div>
+    `;
+  }).join("");
 
-  resEl.innerHTML = unitsMeta.map((u) => `
-    <div class="stat-card${u.key === unit ? " is-source-unit" : ""}">
-      <span>${maHoaHTML(u.name)}</span>
-      <strong><code>${maHoaHTML(dinhDangSoLuuTru(u.value))}</code></strong>
-    </div>
-  `).join("");
-
-  const order = ["bit", "B", "KB", "MB", "GB", "TB"];
-  const idx = order.indexOf(unit);
-  const steps = [];
-  if (unit === "bit") {
-    steps.push(`1 Byte = 8 bit → <code>${valRaw}</code> bit = ${valRaw} ÷ 8 = <strong><code>${dinhDangSoLuuTru(bytes)}</code> Byte</strong>.`);
-  } else if (unit === "B") {
-    steps.push(`Đổi sang Bit: <code>${valRaw}</code> Byte × 8 = <strong><code>${dinhDangSoLuuTru(bytes * 8)}</code> bit</strong>.`);
-  } else {
-    const pow = idx - 1;
-    steps.push(`Từ <strong>${unit}</strong> về <strong>Byte</strong>: nhân với ${factor}<sup>${pow}</sup> → <code>${valRaw} × ${Math.pow(factor, pow).toLocaleString("vi-VN")} = <strong>${dinhDangSoLuuTru(bytes)} Byte</strong></code>.`);
-    steps.push(`Đổi tiếp sang <strong>Bit</strong>: nhân 8 → <code><strong>${dinhDangSoLuuTru(bytes * 8)} bit</strong></code>.`);
+  if (explainEl) {
+    explainEl.innerHTML = `
+      <div class="explain-step">
+        <h4>Cách quy đổi (chuẩn 1 bậc = ${factor})</h4>
+        <p>1 Byte = 8 bit · 1 KB = ${factor} Byte · 1 MB = ${factor} KB · 1 GB = ${factor} MB · 1 TB = ${factor} GB.</p>
+        <p><strong>${dinhDangSoLuuTru(valRaw)} ${unit}</strong> = <strong>${dinhDangSoLuuTru(totalBytes)} Byte</strong> = <strong>${dinhDangSoLuuTru(totalBytes * 8)} bit</strong>.</p>
+      </div>
+    `;
   }
-  const approxMb = bytes / (1024 * 1024);
-  const hintVisual = approxMb < 0.05
-    ? "Tương đương vài trang văn bản thuần (.txt)."
-    : approxMb < 5
-      ? `Tương đương khoảng ${Math.max(1, Math.round(approxMb * 2))} ảnh chụp cơ bản hoặc ${Math.max(1, Math.round(approxMb * 500))} trang văn bản.`
-      : approxMb < 1024
-        ? `Tương đương khoảng ${Math.max(1, Math.round(approxMb / 4))} bài hát MP3 (~4 MB/bài).`
-        : `Tương đương khoảng ${Math.max(1, Math.round((approxMb / 1024) * 250))} bài hát MP3 hoặc ${(approxMb / 1024).toFixed(1)} GB tài liệu học tập.`;
+}
 
-  explainEl.innerHTML = `
+// --- 1C. MÃ HÓA VĂN BẢN <-> NHỊ PHÂN (ASCII 8-BIT) ---
+function maHoaAsciiSangNhiPhan() {
+  const txtEl = document.getElementById("asciiTextInput");
+  const binEl = document.getElementById("asciiBinInput");
+  const errEl = document.getElementById("loiAscii");
+  const tableWrap = document.getElementById("asciiResultTableWrap");
+  if (!txtEl || !tableWrap) return;
+  const text = txtEl.value || "";
+  if (errEl) errEl.hidden = true;
+
+  if (!text) {
+    if (binEl) binEl.value = "";
+    tableWrap.innerHTML = `<p class="hint-text">Nhập từ hoặc tên (VD: <code>TIN HOC</code>) để xem bảng mã ASCII 8-bit.</p>`;
+    return;
+  }
+
+  const encoder = new TextEncoder();
+  const rows = [];
+  const allBins = [];
+  let hasNonAscii = false;
+
+  for (const ch of text) {
+    const code = ch.codePointAt(0);
+    if (code <= 127) {
+      const bin = code.toString(2).padStart(8, "0");
+      const hex = code.toString(16).toUpperCase().padStart(2, "0");
+      allBins.push(bin);
+      rows.push({ ch: ch === " " ? "(dấu cách)" : ch, dec: code, hex, bin, note: "ASCII 8-bit" });
+    } else {
+      hasNonAscii = true;
+      const bytes = Array.from(encoder.encode(ch));
+      const bins = bytes.map((b) => b.toString(2).padStart(8, "0"));
+      const hexes = bytes.map((b) => b.toString(16).toUpperCase().padStart(2, "0")).join(" ");
+      allBins.push(...bins);
+      rows.push({
+        ch,
+        dec: bytes.join(", "),
+        hex: hexes,
+        bin: bins.join(" "),
+        note: `UTF-8 (${bytes.length} byte)`
+      });
+    }
+  }
+
+  if (binEl) binEl.value = allBins.join(" ");
+  tableWrap.innerHTML = `
+    ${hasNonAscii ? `<p class="hint-text" style="margin-bottom:8px;">ℹ️ Chuỗi có ký tự tiếng Việt/Unicode ngoài bảng ASCII 0–127 nên tự động biểu diễn theo chuẩn UTF-8 nhiều byte.</p>` : ""}
+    <div class="results-table-wrap">
+      <table class="results-table steps-table">
+        <thead>
+          <tr><th>Ký tự</th><th>Thập phân</th><th>HEX</th><th>Chuỗi nhị phân 8-bit</th><th>Chuẩn</th></tr>
+        </thead>
+        <tbody>
+          ${rows.map((r) => `
+            <tr>
+              <td><strong><code>${maHoaHTML(r.ch)}</code></strong></td>
+              <td><code>${maHoaHTML(String(r.dec))}</code></td>
+              <td><code>${maHoaHTML(r.hex)}</code></td>
+              <td><code class="ascii-bit-code">${maHoaHTML(r.bin)}</code></td>
+              <td>${maHoaHTML(r.note)}</td>
+            </tr>
+          `).join("")}
+        </tbody>
+      </table>
+    </div>
+    <p class="hint-text" style="margin-top:8px;">Tổng cộng: <strong>${allBins.length} Byte</strong> = <strong>${allBins.length * 8} bit</strong>.</p>
+  `;
+}
+
+function giaiMaNhiPhanSangAscii() {
+  const txtEl = document.getElementById("asciiTextInput");
+  const binEl = document.getElementById("asciiBinInput");
+  const errEl = document.getElementById("loiAscii");
+  const tableWrap = document.getElementById("asciiResultTableWrap");
+  if (!binEl || !tableWrap) return;
+
+  const raw = (binEl.value || "").trim();
+  if (!raw) {
+    if (errEl) errEl.hidden = true;
+    if (txtEl) txtEl.value = "";
+    tableWrap.innerHTML = `<p class="hint-text">Nhập dãy bit 8-bit (cách nhau bởi dấu cách) để giải mã về chữ.</p>`;
+    return;
+  }
+
+  const compact = raw.replace(/\s+/g, "");
+  if (/[^01]/.test(compact)) {
+    if (errEl) {
+      errEl.textContent = "Dãy nhị phân chỉ được chứa ký tự 0, 1 và dấu cách.";
+      errEl.hidden = false;
+    }
+    return;
+  }
+
+  const chunks = raw.includes(" ")
+    ? raw.split(/\s+/).filter(Boolean)
+    : (compact.match(/.{1,8}/g) || []);
+  if (chunks.some((c) => c.length !== 8)) {
+    if (errEl) {
+      errEl.textContent = "Mỗi nhóm nhị phân phải đủ đúng 8 bit (ví dụ: 01010100 01001001).";
+      errEl.hidden = false;
+    }
+    return;
+  }
+
+  if (errEl) errEl.hidden = true;
+  const bytes = chunks.map((c) => parseInt(c, 2));
+  let decoded = "";
+  try {
+    decoded = new TextDecoder("utf-8", { fatal: false }).decode(new Uint8Array(bytes));
+  } catch (_) {
+    decoded = bytes.map((b) => String.fromCharCode(b)).join("");
+  }
+  if (txtEl) txtEl.value = decoded;
+
+  tableWrap.innerHTML = `
+    <div class="results-table-wrap">
+      <table class="results-table steps-table">
+        <thead>
+          <tr><th>Nhóm 8-bit</th><th>Thập phân</th><th>HEX</th><th>Ký tự (ASCII / UTF-8)</th></tr>
+        </thead>
+        <tbody>
+          ${chunks.map((c, idx) => {
+            const b = bytes[idx];
+            const ch = b === 32 ? "(dấu cách)" : (b >= 33 && b <= 126 ? String.fromCharCode(b) : `(byte ${b})`);
+            return `
+              <tr>
+                <td><code class="ascii-bit-code">${c}</code></td>
+                <td><code>${b}</code></td>
+                <td><code>${b.toString(16).toUpperCase().padStart(2, "0")}</code></td>
+                <td><strong><code>${maHoaHTML(ch)}</code></strong></td>
+              </tr>
+            `;
+          }).join("")}
+        </tbody>
+      </table>
+    </div>
+    <p class="hint-text" style="margin-top:8px;">👉 Kết quả giải mã: <strong><code>${maHoaHTML(decoded)}</code></strong> (${chunks.length} Byte = ${chunks.length * 8} bit).</p>
+  `;
+}
+
+function datViDuAscii(str) {
+  const txtEl = document.getElementById("asciiTextInput");
+  if (txtEl) {
+    txtEl.value = str;
+    maHoaAsciiSangNhiPhan();
+  }
+}
+
+// --- 1D. GIẢI BÀI TOÁN DUNG LƯỢNG LƯU TRỮ (TIN HỌC 6) ---
+function giaiBaiToanLuuTru() {
+  const devVal = Number(document.getElementById("calcDevVal")?.value);
+  const devUnit = document.getElementById("calcDevUnit")?.value || "GB";
+  const fileVal = Number(document.getElementById("calcFileVal")?.value);
+  const fileUnit = document.getElementById("calcFileUnit")?.value || "MB";
+  const factor = Number(document.getElementById("calcStandard")?.value || 1024);
+  const box = document.getElementById("calcSolutionBox");
+  if (!box) return;
+
+  if (!Number.isFinite(devVal) || devVal <= 0 || !Number.isFinite(fileVal) || fileVal <= 0) {
+    box.innerHTML = `<p class="inline-status error">Vui lòng nhập dung lượng thiết bị và kích thước 1 tệp lớn hơn 0.</p>`;
+    return;
+  }
+
+  const order = { B: 0, KB: 1, MB: 2, GB: 3, TB: 4 };
+  const devBytes = devVal * (factor ** order[devUnit]);
+  const fileBytes = fileVal * (factor ** order[fileUnit]);
+  const devInFileUnit = devBytes / (factor ** order[fileUnit]);
+  const exactCount = devBytes / fileBytes;
+  const maxFiles = Math.floor(exactCount + 1e-12);
+  const remainderBytes = Math.max(0, devBytes - maxFiles * fileBytes);
+  const remainderInFileUnit = remainderBytes / (factor ** order[fileUnit]);
+
+  const diffPow = order[devUnit] - order[fileUnit];
+  let step1Formula = "";
+  if (diffPow > 0) {
+    const mult = Array.from({ length: diffPow }, () => String(factor)).join(" × ");
+    step1Formula = `${dinhDangSoLuuTru(devVal)} ${devUnit} = ${dinhDangSoLuuTru(devVal)} × ${mult} = <strong>${dinhDangSoLuuTru(devInFileUnit)} ${fileUnit}</strong>`;
+  } else if (diffPow === 0) {
+    step1Formula = `Hai giá trị đã cùng đơn vị <strong>${fileUnit}</strong>: ${dinhDangSoLuuTru(devVal)} ${devUnit}.`;
+  } else {
+    const div = Array.from({ length: -diffPow }, () => String(factor)).join(" × ");
+    step1Formula = `${dinhDangSoLuuTru(devVal)} ${devUnit} = ${dinhDangSoLuuTru(devVal)} ÷ (${div}) = <strong>${dinhDangSoLuuTru(devInFileUnit)} ${fileUnit}</strong>`;
+  }
+
+  box.innerHTML = `
+    <div class="tool-grade-banner is-pass" style="margin-bottom:10px;">
+      ✅ Kết quả: Thiết bị <strong>${dinhDangSoLuuTru(devVal)} ${devUnit}</strong> chứa được tối đa <strong>${maxFiles.toLocaleString("vi-VN")} tệp</strong> (${dinhDangSoLuuTru(fileVal)} ${fileUnit}/tệp).
+    </div>
     <div class="explain-step">
-      <h4>Cách quy đổi theo chuẩn ${factor === 1024 ? "Tin học (1 bậc = 1024; 1 Byte = 8 bit)" : "SI thập phân (1 bậc = 1000; 1 Byte = 8 bit)"}</h4>
-      <ul>${steps.map((s) => `<li>${s}</li>`).join("")}</ul>
-      <p class="hint-text">💡 Ước lượng trực quan: ${maHoaHTML(hintVisual)}</p>
+      <h4>📝 Lời giải từng bước (chuẩn Tin học 6 — quy ước 1 bậc = ${factor})</h4>
+      <p><strong>Bước 1 — Đổi về cùng đơn vị (${fileUnit}):</strong><br>${step1Formula}.</p>
+      <p><strong>Bước 2 — Tính số lượng tệp tối đa:</strong><br>
+        Số tệp = ⌊${dinhDangSoLuuTru(devInFileUnit)} ÷ ${dinhDangSoLuuTru(fileVal)}⌋ = ⌊${dinhDangSoLuuTru(exactCount)}⌋ = <strong>${maxFiles.toLocaleString("vi-VN")} tệp</strong>.
+      </p>
+      <p><strong>Bước 3 — Kết luận:</strong><br>
+        Thiết bị có thể lưu trữ tối đa <strong>${maxFiles.toLocaleString("vi-VN")} tệp</strong>${remainderInFileUnit > 1e-6 ? ` (còn dư khoảng <strong>${dinhDangSoLuuTru(remainderInFileUnit)} ${fileUnit}</strong> chưa đủ chứa thêm 1 tệp).` : " (vừa khít, không còn dung lượng dư)."}
+      </p>
     </div>
   `;
+}
+
+function datViDuBaiToanLuuTru(dVal, dUnit, fVal, fUnit, std = 1024) {
+  const set = (id, v) => { const el = document.getElementById(id); if (el) el.value = String(v); };
+  set("calcDevVal", dVal);
+  set("calcDevUnit", dUnit);
+  set("calcFileVal", fVal);
+  set("calcFileUnit", fUnit);
+  set("calcStandard", std);
+  giaiBaiToanLuuTru();
 }
 
 // --- 2. SÂN CHƠI PYTHON & HTML/CSS ---
@@ -1311,6 +1505,8 @@ capNhatNhanHoanThanhDropdownPython();
 capNhatNhanHoanThanhDropdownHtml();
 
 document.addEventListener("DOMContentLoaded", () => {
+  maHoaAsciiSangNhiPhan();
+  giaiBaiToanLuuTru();
   const params = new URLSearchParams(window.location.search);
   const tabParam = params.get("tab");
   const chParam = params.get("challenge") || "";

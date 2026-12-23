@@ -1,4 +1,4 @@
-// --- TRÒ CHƠI LUYỆN CHUỘT & MÔ PHỎNG CÂY THƯ MỤC ---
+// --- TRÒ CHƠI LUYỆN CHUỘT (5 CHẾ ĐỘ) & MÔ PHỎNG CÂY THƯ MỤC (8 NHIỆM VỤ) ---
 
 // === A. TRÒ CHƠI LUYỆN CHUỘT ===
 let mouseMode = "click";
@@ -19,6 +19,13 @@ const MOUSE_DRAG_ITEMS = [
   { id: "d6", label: "🌐 Trình duyệt Web", group: "software" },
   { id: "d7", label: "📝 Soạn thảo Word", group: "software" },
   { id: "d8", label: "🪟 Hệ điều hành", group: "software" }
+];
+
+const RIGHT_CLICK_TASKS = [
+  { icon: "📄", name: "BaiTap.docx", action: "open", label: "Mở" },
+  { icon: "📁", name: "HocTap", action: "rename", label: "Đổi tên" },
+  { icon: "🖼️", name: "LopEm.jpg", action: "copy", label: "Sao chép" },
+  { icon: "🗑️", name: "nhap.tmp", action: "delete", label: "Xóa" }
 ];
 
 function capNhatBangDiemChuot() {
@@ -43,7 +50,8 @@ function doiCheDoTroChoiChuot(mode) {
     click: "Chế độ Nháy chuột: Bấm nút Bắt đầu rồi nháy chuột trái vào các ngôi sao xuất hiện.",
     dblclick: "Chế độ Nháy đúp: Bấm nút Bắt đầu rồi nháy ĐÚP 2 lần nhanh vào rương kho báu để mở.",
     drag: "Chế độ Kéo – Thả: Bấm nút Bắt đầu rồi kéo (hoặc chạm chọn) từng thẻ vào đúng giỏ Phần cứng / Phần mềm.",
-    mixed: "Thử thách tổng hợp: Ngôi sao ⭐ nháy 1 lần, Rương 🔒 nháy đúp 2 lần!"
+    mixed: "Thử thách tổng hợp: Ngôi sao ⭐ nháy 1 lần, Rương 🔒 nháy đúp 2 lần!",
+    rightclick: "Chế độ Nháy chuột phải: Bấm chuột PHẢI vào tệp/thư mục mục tiêu rồi chọn đúng lệnh trong menu ngữ cảnh (trên điện thoại chạm giữ hoặc dùng nút Mở menu)."
   };
   if (status) status.textContent = labels[mouseMode] || "";
   capNhatBangDiemChuot();
@@ -54,10 +62,119 @@ function dungTroChoiChuot() {
   mouseTimerId = null;
   mouseGameActive = false;
   const arena = document.getElementById("mouseArena");
-  if (arena) arena.innerHTML = "";
+  if (arena) {
+    arena.innerHTML = "";
+    arena.onclick = null;
+  }
+}
+
+function taoMucTieuChuotPhaiTiepTheo() {
+  const arena = document.getElementById("mouseArena");
+  if (!arena || !mouseGameActive) return;
+  arena.innerHTML = "";
+  const task = RIGHT_CLICK_TASKS[Math.floor(Math.random() * RIGHT_CLICK_TASKS.length)];
+
+  const banner = document.createElement("div");
+  banner.className = "mouse-rc-prompt";
+  banner.innerHTML = `Hãy <strong>nháy chuột phải</strong> vào <code>${maHoaHTML(task.icon + " " + task.name)}</code> và chọn lệnh <strong>"${maHoaHTML(task.label)}"</strong>`;
+  arena.appendChild(banner);
+
+  const target = document.createElement("button");
+  target.type = "button";
+  target.className = "mouse-rc-target";
+  target.innerHTML = `<span class="mouse-rc-icon">${task.icon}</span><span>${maHoaHTML(task.name)}</span>`;
+
+  const maxW = Math.max(120, arena.clientWidth - 150);
+  const maxH = Math.max(120, arena.clientHeight - 105);
+  target.style.left = `${16 + Math.floor(Math.random() * Math.max(10, maxW - 16))}px`;
+  target.style.top = `${56 + Math.floor(Math.random() * Math.max(10, maxH - 56))}px`;
+
+  const moMenuNguCanh = (clientX, clientY) => {
+    arena.querySelectorAll(".mouse-ctx-menu").forEach((m) => m.remove());
+    const menu = document.createElement("div");
+    menu.className = "mouse-ctx-menu";
+    const items = [
+      { key: "open", label: "📂 Mở" },
+      { key: "rename", label: "✏️ Đổi tên" },
+      { key: "copy", label: "📋 Sao chép" },
+      { key: "delete", label: "🗑️ Xóa" }
+    ];
+    menu.innerHTML = items.map((it) => (
+      `<button type="button" class="mouse-ctx-item" data-act="${it.key}">${it.label}</button>`
+    )).join("");
+    arena.appendChild(menu);
+
+    const aRect = arena.getBoundingClientRect();
+    let left = clientX - aRect.left;
+    let top = clientY - aRect.top;
+    const mW = 152;
+    const mH = 148;
+    left = Math.max(8, Math.min(aRect.width - mW - 8, left));
+    top = Math.max(46, Math.min(aRect.height - mH - 8, top));
+    menu.style.left = `${left}px`;
+    menu.style.top = `${top}px`;
+
+    menu.querySelectorAll(".mouse-ctx-item").forEach((btn) => {
+      btn.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        mouseAttempts += 1;
+        const status = document.getElementById("mouseGameStatus");
+        if (btn.dataset.act === task.action) {
+          mouseScore += 15;
+          mouseHits += 1;
+          capNhatBangDiemChuot();
+          if (status) status.textContent = `✅ Chuẩn xác! Đã chọn "${task.label}" cho ${task.name} (+15 điểm).`;
+          taoMucTieuChuotPhaiTiepTheo();
+        } else {
+          menu.remove();
+          capNhatBangDiemChuot();
+          if (status) status.textContent = `❌ Chưa đúng lệnh! Yêu cầu là "${task.label}". Hãy nháy chuột phải lại nhé!`;
+        }
+      });
+    });
+  };
+
+  target.addEventListener("contextmenu", (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!mouseGameActive) return;
+    moMenuNguCanh(e.clientX, e.clientY);
+  });
+
+  // Hỗ trợ thiết bị cảm ứng không có chuột phải: nhấn giữ 450ms
+  let touchTimer = null;
+  target.addEventListener("touchstart", (e) => {
+    if (!mouseGameActive) return;
+    const t = e.touches && e.touches[0];
+    if (!t) return;
+    touchTimer = setTimeout(() => moMenuNguCanh(t.clientX, t.clientY), 450);
+  }, { passive: true });
+  ["touchend", "touchcancel", "touchmove"].forEach((ev) => {
+    target.addEventListener(ev, () => { if (touchTimer) { clearTimeout(touchTimer); touchTimer = null; } }, { passive: true });
+  });
+
+  target.addEventListener("click", (e) => {
+    e.stopPropagation();
+    if (!mouseGameActive) return;
+    target.classList.remove("is-shake");
+    void target.offsetWidth;
+    target.classList.add("is-shake");
+    const status = document.getElementById("mouseGameStatus");
+    if (status) status.textContent = "💡 Bạn đang nháy chuột TRÁI. Hãy bấm chuột PHẢI (hoặc nhấn giữ trên điện thoại) vào mục tiêu!";
+  });
+
+  arena.onclick = () => {
+    arena.querySelectorAll(".mouse-ctx-menu").forEach((m) => m.remove());
+  };
+
+  arena.appendChild(target);
 }
 
 function taoMucTieuChuotTiepTheo() {
+  if (mouseMode === "rightclick") {
+    taoMucTieuChuotPhaiTiepTheo();
+    return;
+  }
   const arena = document.getElementById("mouseArena");
   if (!arena || !mouseGameActive) return;
   arena.innerHTML = "";
@@ -230,7 +347,7 @@ function batDauTroChoiChuot() {
     return;
   }
 
-  if (arena) {
+  if (arena && mouseMode !== "rightclick") {
     arena.onclick = () => {
       if (!mouseGameActive) return;
       mouseAttempts += 1;
@@ -251,7 +368,7 @@ function batDauTroChoiChuot() {
   }, 1000);
 }
 
-// === B. MÔ PHỎNG CÂY THƯ MỤC (FILE EXPLORER THỰC HÀNH) ===
+// === B. MÔ PHỎNG CÂY THƯ MỤC (FILE EXPLORER THỰC HÀNH — 8 NHIỆM VỤ) ===
 function taoThuMuc(name, children = []) {
   return { type: "folder", name, children };
 }
@@ -261,23 +378,22 @@ function taoTep(name) {
 
 const EXPLORER_MISSIONS = [
   {
-    title: "Nhiệm vụ 1: Tạo thư mục & Sao chép tệp",
+    level: "Tiểu học",
+    title: "[Tiểu học] Nhiệm vụ 1: Tạo thư mục & Sao chép tệp",
     desc: 'Tạo thư mục <strong>Toan</strong> bên trong <code>HocTap</code>, rồi sao chép tệp <code>Bai1.docx</code> (hiện nằm trong <code>TaiLieu</code>) vào thư mục <code>Toan</code>.',
     buildInitial: () => taoThuMuc("C:", [
       taoThuMuc("HocTap", [taoThuMuc("Van")]),
       taoThuMuc("TaiLieu", [taoTep("Bai1.docx"), taoTep("HuongDan.pdf")])
     ]),
-    check: (root) => {
-      const checks = [
-        { ok: Boolean(timNodeTheoDuongDan(root, ["C:", "HocTap", "Toan"], "folder")), msg: "Có thư mục C:\\HocTap\\Toan" },
-        { ok: Boolean(timNodeTheoDuongDan(root, ["C:", "HocTap", "Toan", "Bai1.docx"], "file")), msg: "Có tệp Bai1.docx trong C:\\HocTap\\Toan" },
-        { ok: Boolean(timNodeTheoDuongDan(root, ["C:", "TaiLieu", "Bai1.docx"], "file")), msg: "Vẫn giữ bản gốc Bai1.docx trong C:\\TaiLieu (dùng Sao chép)" }
-      ];
-      return checks;
-    }
+    check: (root) => [
+      { ok: Boolean(timNodeTheoDuongDan(root, ["C:", "HocTap", "Toan"], "folder")), msg: "Có thư mục C:\\HocTap\\Toan" },
+      { ok: Boolean(timNodeTheoDuongDan(root, ["C:", "HocTap", "Toan", "Bai1.docx"], "file")), msg: "Có tệp Bai1.docx trong C:\\HocTap\\Toan" },
+      { ok: Boolean(timNodeTheoDuongDan(root, ["C:", "TaiLieu", "Bai1.docx"], "file")), msg: "Vẫn giữ bản gốc Bai1.docx trong C:\\TaiLieu (dùng Sao chép)" }
+    ]
   },
   {
-    title: "Nhiệm vụ 2: Tạo tệp mới & Dọn tệp tạm",
+    level: "Tiểu học",
+    title: "[Tiểu học] Nhiệm vụ 2: Tạo tệp mới & Dọn tệp tạm",
     desc: 'Tạo tệp mới tên <strong>GhiChu.txt</strong> trong <code>C:\\HocTap\\Van</code>, sau đó xóa tệp <code>nhap.tmp</code> trong <code>C:\\HocTap</code>.',
     buildInitial: () => taoThuMuc("C:", [
       taoThuMuc("HocTap", [taoThuMuc("Van"), taoTep("nhap.tmp"), taoTep("ThoiKhoaBieu.xlsx")])
@@ -288,7 +404,8 @@ const EXPLORER_MISSIONS = [
     ]
   },
   {
-    title: "Nhiệm vụ 3: Đổi tên & Di chuyển (Cut)",
+    level: "Tiểu học",
+    title: "[Tiểu học] Nhiệm vụ 3: Đổi tên & Di chuyển (Cut)",
     desc: 'Đổi tên tệp <code>Anh1.jpg</code> (trong <code>HinhAnh</code>) thành <strong>PhongCanh.jpg</strong>, rồi di chuyển (Cắt → Dán) vào <code>HinhAnh\\DuLich</code>.',
     buildInitial: () => taoThuMuc("C:", [
       taoThuMuc("HinhAnh", [taoTep("Anh1.jpg"), taoThuMuc("DuLich")])
@@ -299,7 +416,8 @@ const EXPLORER_MISSIONS = [
     ]
   },
   {
-    title: "Nhiệm vụ 4: Tổ chức thư mục Web",
+    level: "Tiểu học",
+    title: "[Tiểu học] Nhiệm vụ 4: Tổ chức thư mục Web",
     desc: 'Trong <code>C:\\DuAn</code>, tạo thư mục <strong>Web</strong> rồi di chuyển cả <code>index.html</code> và <code>style.css</code> vào thư mục <code>Web</code>.',
     buildInitial: () => taoThuMuc("C:", [
       taoThuMuc("DuAn", [taoTep("index.html"), taoTep("style.css"), taoTep("README.txt")])
@@ -309,6 +427,60 @@ const EXPLORER_MISSIONS = [
       { ok: Boolean(timNodeTheoDuongDan(root, ["C:", "DuAn", "Web", "index.html"], "file")) && !timNodeTheoDuongDan(root, ["C:", "DuAn", "index.html"], "file"), msg: "Đã di chuyển index.html vào C:\\DuAn\\Web" },
       { ok: Boolean(timNodeTheoDuongDan(root, ["C:", "DuAn", "Web", "style.css"], "file")) && !timNodeTheoDuongDan(root, ["C:", "DuAn", "style.css"], "file"), msg: "Đã di chuyển style.css vào C:\\DuAn\\Web" }
     ]
+  },
+  {
+    level: "THCS",
+    title: "[THCS] Nhiệm vụ 5: Phân loại tệp đa phương tiện (*.mp3, *.jpg)",
+    desc: 'Gợi ý dùng ô tìm kiếm <code>*.mp3</code> / <code>*.jpg</code>! Trong <code>C:\\Media</code>, tạo 2 thư mục <strong>Nhac</strong> và <strong>HinhAnh</strong>, di chuyển tệp <code>.mp3</code> vào <code>Nhac</code> và tệp <code>.jpg</code> vào <code>HinhAnh</code>.',
+    buildInitial: () => taoThuMuc("C:", [
+      taoThuMuc("Media", [taoTep("baihat1.mp3"), taoTep("nhacnen.mp3"), taoTep("anh_lop.jpg"), taoTep("phongcanh.jpg"), taoTep("ghi_chu.txt")])
+    ]),
+    check: (root) => [
+      { ok: Boolean(timNodeTheoDuongDan(root, ["C:", "Media", "Nhac", "baihat1.mp3"], "file")) && Boolean(timNodeTheoDuongDan(root, ["C:", "Media", "Nhac", "nhacnen.mp3"], "file")), msg: "Đã di chuyển 2 tệp .mp3 vào C:\\Media\\Nhac" },
+      { ok: Boolean(timNodeTheoDuongDan(root, ["C:", "Media", "HinhAnh", "anh_lop.jpg"], "file")) && Boolean(timNodeTheoDuongDan(root, ["C:", "Media", "HinhAnh", "phongcanh.jpg"], "file")), msg: "Đã di chuyển 2 tệp .jpg vào C:\\Media\\HinhAnh" },
+      { ok: !timNodeTheoDuongDan(root, ["C:", "Media", "baihat1.mp3"], "file") && !timNodeTheoDuongDan(root, ["C:", "Media", "anh_lop.jpg"], "file"), msg: "Không còn tệp .mp3 / .jpg nằm ngoài thư mục phân loại" }
+    ]
+  },
+  {
+    level: "THCS",
+    title: "[THCS] Nhiệm vụ 6: Sao lưu tài liệu môn Tin học",
+    desc: 'Tạo cấu trúc <code>C:\\Backup\\TinHoc</code> rồi <strong>sao chép</strong> (giữ nguyên bản gốc) hai tệp <code>DeCuong.pdf</code> và <code>BaiTap.docx</code> từ <code>C:\\HocTap</code> sang đó.',
+    buildInitial: () => taoThuMuc("C:", [
+      taoThuMuc("HocTap", [taoTep("DeCuong.pdf"), taoTep("BaiTap.docx"), taoTep("LichThi.txt")]),
+      taoThuMuc("Backup")
+    ]),
+    check: (root) => [
+      { ok: Boolean(timNodeTheoDuongDan(root, ["C:", "Backup", "TinHoc"], "folder")), msg: "Có thư mục C:\\Backup\\TinHoc" },
+      { ok: Boolean(timNodeTheoDuongDan(root, ["C:", "Backup", "TinHoc", "DeCuong.pdf"], "file")) && Boolean(timNodeTheoDuongDan(root, ["C:", "HocTap", "DeCuong.pdf"], "file")), msg: "Đã sao lưu DeCuong.pdf và giữ bản gốc" },
+      { ok: Boolean(timNodeTheoDuongDan(root, ["C:", "Backup", "TinHoc", "BaiTap.docx"], "file")) && Boolean(timNodeTheoDuongDan(root, ["C:", "HocTap", "BaiTap.docx"], "file")), msg: "Đã sao lưu BaiTap.docx và giữ bản gốc" }
+    ]
+  },
+  {
+    level: "THCS",
+    title: "[THCS] Nhiệm vụ 7: Chuẩn hóa tên tệp & dọn tệp rác",
+    desc: 'Trong <code>C:\\DuLieu</code>: đổi tên <code>bao_cao_cu.docx</code> thành <strong>BaoCao_2026.docx</strong>, di chuyển vào <code>C:\\DuLieu\\LuuTru</code>, và xóa sạch <code>tam1.tmp</code>, <code>tam2.tmp</code>.',
+    buildInitial: () => taoThuMuc("C:", [
+      taoThuMuc("DuLieu", [taoThuMuc("LuuTru"), taoTep("bao_cao_cu.docx"), taoTep("tam1.tmp"), taoTep("tam2.tmp")])
+    ]),
+    check: (root) => [
+      { ok: Boolean(timNodeTheoDuongDan(root, ["C:", "DuLieu", "LuuTru", "BaoCao_2026.docx"], "file")), msg: "Có BaoCao_2026.docx trong C:\\DuLieu\\LuuTru" },
+      { ok: !timNodeTheoDuongDan(root, ["C:", "DuLieu", "bao_cao_cu.docx"], "file") && !timNodeTheoDuongDan(root, ["C:", "DuLieu", "BaoCao_2026.docx"], "file"), msg: "Đã di chuyển khỏi C:\\DuLieu" },
+      { ok: !timNodeTheoDuongDan(root, ["C:", "DuLieu", "tam1.tmp"], "file") && !timNodeTheoDuongDan(root, ["C:", "DuLieu", "tam2.tmp"], "file"), msg: "Đã xóa sạch 2 tệp tạm .tmp" }
+    ]
+  },
+  {
+    level: "THCS",
+    title: "[THCS] Nhiệm vụ 8: Sắp xếp dự án Website chuẩn",
+    desc: 'Trong <code>C:\\WebProject</code>, tạo 3 thư mục <strong>css</strong>, <strong>js</strong>, <strong>images</strong>. Di chuyển <code>style.css</code> → <code>css</code>, <code>app.js</code> → <code>js</code>, <code>logo.png</code> → <code>images</code> (giữ <code>index.html</code> ở gốc).',
+    buildInitial: () => taoThuMuc("C:", [
+      taoThuMuc("WebProject", [taoTep("index.html"), taoTep("style.css"), taoTep("app.js"), taoTep("logo.png")])
+    ]),
+    check: (root) => [
+      { ok: Boolean(timNodeTheoDuongDan(root, ["C:", "WebProject", "index.html"], "file")), msg: "Giữ index.html ở C:\\WebProject" },
+      { ok: Boolean(timNodeTheoDuongDan(root, ["C:", "WebProject", "css", "style.css"], "file")) && !timNodeTheoDuongDan(root, ["C:", "WebProject", "style.css"], "file"), msg: "style.css nằm trong C:\\WebProject\\css" },
+      { ok: Boolean(timNodeTheoDuongDan(root, ["C:", "WebProject", "js", "app.js"], "file")) && !timNodeTheoDuongDan(root, ["C:", "WebProject", "app.js"], "file"), msg: "app.js nằm trong C:\\WebProject\\js" },
+      { ok: Boolean(timNodeTheoDuongDan(root, ["C:", "WebProject", "images", "logo.png"], "file")) && !timNodeTheoDuongDan(root, ["C:", "WebProject", "logo.png"], "file"), msg: "logo.png nằm trong C:\\WebProject\\images" }
+    ]
   }
 ];
 
@@ -316,8 +488,9 @@ let explorerMissionIdx = 0;
 let explorerRoot = null;
 let explorerCurrentPath = ["C:"];
 let explorerSelectedName = null;
-let explorerClipboard = null; // { mode: "copy" | "cut", parentPath: [...], name: "..." }
+let explorerClipboard = null;
 let explorerPromptAction = null;
+let explorerSearchQuery = "";
 
 function timNodeTheoDuongDan(root, pathArr, expectedType = null) {
   let cur = root;
@@ -339,12 +512,25 @@ function pathBangNhau(a, b) {
   return a.length === b.length && a.every((v, i) => v === b[i]);
 }
 
+function khopBoLocTep(name, query) {
+  const q = String(query || "").trim().toLowerCase();
+  if (!q) return true;
+  if (q.includes("*")) {
+    const escaped = q.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*");
+    return new RegExp(`^${escaped}$`, "i").test(name);
+  }
+  return name.toLowerCase().includes(q);
+}
+
 function napDanhSachNhiemVuExplorer() {
   const select = document.getElementById("explorerMissionSelect");
   if (!select) return;
-  select.innerHTML = EXPLORER_MISSIONS.map((m, idx) => (
-    `<option value="${idx}">${maHoaHTML(m.title)}</option>`
-  )).join("");
+  const cur = select.value;
+  select.innerHTML = EXPLORER_MISSIONS.map((m, idx) => {
+    const done = typeof window.daHoanThanhThuThachCongCu === "function" && window.daHoanThanhThuThachCongCu(`explorer-${idx + 1}`);
+    return `<option value="${idx}">${done ? "✅ " : ""}${maHoaHTML(m.title)}</option>`;
+  }).join("");
+  if (cur !== "" && EXPLORER_MISSIONS[Number(cur)]) select.value = cur;
 }
 
 function chonNhiemVuThuMuc(idx) {
@@ -358,6 +544,9 @@ function datLaiNhiemVuThuMuc() {
   explorerCurrentPath = ["C:"];
   explorerSelectedName = null;
   explorerClipboard = null;
+  explorerSearchQuery = "";
+  const searchInp = document.getElementById("explorerSearchInput");
+  if (searchInp) searchInp.value = "";
   dongHopNhapExplorer();
   const card = document.getElementById("explorerMissionCard");
   if (card) {
@@ -378,11 +567,36 @@ function datThongBaoExplorer(text, isError = false) {
   msg.textContent = text;
 }
 
+function locTepExplorer(query) {
+  explorerSearchQuery = String(query || "");
+  veExplorer();
+}
+
+function dieuHuongTuThanhDiaChiExplorer(rawPath) {
+  const cleaned = String(rawPath || "").trim().replace(/\//g, "\\").replace(/\\+$/, "");
+  if (!cleaned) return;
+  const parts = cleaned.split("\\").filter(Boolean);
+  if (parts[0] && parts[0].toLowerCase() === "c:") parts[0] = "C:";
+  const target = timNodeTheoDuongDan(explorerRoot, parts, "folder");
+  if (target) {
+    explorerCurrentPath = parts;
+    explorerSelectedName = null;
+    veExplorer();
+  } else {
+    datThongBaoExplorer(`Không tìm thấy thư mục "${cleaned}".`, true);
+  }
+}
+
 function veExplorer() {
   const crumbEl = document.getElementById("explorerBreadcrumb");
+  const addrEl = document.getElementById("explorerAddressBar");
   const treeEl = document.getElementById("explorerTree");
   const contentsEl = document.getElementById("explorerContents");
   if (!explorerRoot) return;
+
+  if (addrEl && document.activeElement !== addrEl) {
+    addrEl.value = explorerCurrentPath.join("\\");
+  }
 
   if (crumbEl) {
     crumbEl.innerHTML = `<span>Đường dẫn:</span> ${explorerCurrentPath.map((seg, idx) => (
@@ -416,6 +630,45 @@ function veExplorer() {
     openBtn.hidden = !(selectedObj && selectedObj.type === "folder");
   }
   if (contentsEl) {
+    const q = explorerSearchQuery.trim();
+    if (q) {
+      const matches = [];
+      const scan = (node, path) => {
+        (node.children || []).forEach((item) => {
+          if (khopBoLocTep(item.name, q)) {
+            matches.push({ item, parentPath: path.slice() });
+          }
+          if (item.type === "folder") scan(item, path.concat(item.name));
+        });
+      };
+      scan(explorerRoot, ["C:"]);
+      if (matches.length === 0) {
+        contentsEl.innerHTML = `<p class="hint-text">Không tìm thấy tệp/thư mục khớp "${maHoaHTML(q)}".</p>`;
+      } else {
+        contentsEl.innerHTML = matches.map(({ item, parentPath }) => {
+          const isSelected = explorerSelectedName === item.name && pathBangNhau(parentPath, explorerCurrentPath);
+          const encodedParent = encodeURIComponent(JSON.stringify(parentPath));
+          return `
+            <div class="explorer-item-card${isSelected ? " is-selected" : ""}" data-exp-name="${maHoaHTML(item.name)}" data-exp-type="${item.type}" data-exp-parent="${encodedParent}">
+              <span class="explorer-item-icon">${item.type === "folder" ? "📁" : "📄"}</span>
+              <span>${maHoaHTML(item.name)}<br><small class="hint-text">${maHoaHTML(parentPath.join("\\"))}</small></span>
+            </div>
+          `;
+        }).join("");
+        contentsEl.querySelectorAll(".explorer-item-card").forEach((card) => {
+          card.addEventListener("click", () => {
+            try {
+              const p = JSON.parse(decodeURIComponent(card.dataset.expParent));
+              if (Array.isArray(p)) explorerCurrentPath = p;
+            } catch (_) {}
+            explorerSelectedName = card.dataset.expName;
+            veExplorer();
+          });
+        });
+      }
+      return;
+    }
+
     const children = (curFolder && curFolder.children) || [];
     if (children.length === 0) {
       contentsEl.innerHTML = `<p class="hint-text">(Thư mục trống)</p>`;
@@ -472,6 +725,9 @@ function moThuMucTuTree(encodedPath) {
     if (Array.isArray(path) && path.length > 0) {
       explorerCurrentPath = path;
       explorerSelectedName = null;
+      explorerSearchQuery = "";
+      const searchInp = document.getElementById("explorerSearchInput");
+      if (searchInp) searchInp.value = "";
       veExplorer();
     }
   } catch (_) {}
@@ -622,7 +878,13 @@ function kiemTraNhiemVuThuMuc() {
   const results = mission.check(explorerRoot);
   const allOk = results.every((r) => r.ok);
   const summary = results.map((r) => `${r.ok ? "✅" : "❌"} ${r.msg}`).join(" | ");
-  datThongBaoExplorer(allOk ? `🎉 Hoàn thành xuất sắc! ${summary}` : `Chưa đạt yêu cầu: ${summary}`, !allOk);
+  let rewardMsg = "";
+  if (allOk && typeof window.congThuongBaiThucHanh === "function") {
+    const rw = window.congThuongBaiThucHanh(`explorer-${explorerMissionIdx + 1}`, 20, `Hoàn thành nhiệm vụ Cây thư mục #${explorerMissionIdx + 1}`);
+    rewardMsg = rw.awarded ? " · 🎉 Đã cộng +20 XP vào Hồ sơ Học sinh!" : " · (Đã nhận thưởng XP nhiệm vụ này)";
+    napDanhSachNhiemVuExplorer();
+  }
+  datThongBaoExplorer(allOk ? `🎉 Hoàn thành xuất sắc!${rewardMsg} ${summary}` : `Chưa đạt yêu cầu: ${summary}`, !allOk);
 }
 
 napDanhSachNhiemVuExplorer();

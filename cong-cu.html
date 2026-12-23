@@ -28,7 +28,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css?v=20261223">
-  <link rel="stylesheet" href="lab3d.css?v=20261223b">
+  <link rel="stylesheet" href="lab3d.css?v=20261223d">
   <script type="importmap">
     {
       "imports": {
@@ -269,6 +269,80 @@
         <div id="ketQuaDonViLuuTru" class="storage-results-grid"></div>
         <div id="giaiThichDonViLuuTru" class="steps-explain-box"></div>
       </div>
+
+      <div class="card">
+        <div class="section-head-row">
+          <div>
+            <h2>🔤 Mã hóa Văn bản ↔ Nhị phân (ASCII 8-bit)</h2>
+            <p class="hint-text">Nhập từ/tên tiếng Anh để xem mã thập phân, HEX và chuỗi 8-bit — hoặc dán dãy 8-bit để giải mã ngược.</p>
+          </div>
+          <div class="btn-group">
+            <button type="button" class="btn-outline btn-sm" onclick="datViDuAscii('TIN HOC')">Mẫu: TIN HOC</button>
+            <button type="button" class="btn-outline btn-sm" onclick="datViDuAscii('HELLO')">Mẫu: HELLO</button>
+            <button type="button" class="btn-outline btn-sm" onclick="datViDuAscii('2026')">Mẫu: 2026</button>
+          </div>
+        </div>
+        <div class="grid-2 converter-inputs-grid">
+          <div class="input-group">
+            <label for="asciiTextInput">Văn bản gốc (chữ, số, khoảng trắng)</label>
+            <input type="text" id="asciiTextInput" class="mono-input" value="TIN HOC" placeholder="Ví dụ: TIN HOC" oninput="maHoaAsciiSangNhiPhan()">
+          </div>
+          <div class="input-group">
+            <label for="asciiBinInput">Chuỗi nhị phân 8-bit (cách nhau bởi dấu cách)</label>
+            <input type="text" id="asciiBinInput" class="mono-input" placeholder="01010100 01001001 01001110 ..." oninput="giaiMaNhiPhanSangAscii()">
+          </div>
+        </div>
+        <p id="loiAscii" class="inline-status error" hidden role="alert"></p>
+        <div id="asciiResultTableWrap" class="steps-explain-box"></div>
+      </div>
+
+      <div class="card">
+        <div class="section-head-row">
+          <div>
+            <h2>🧮 Giải bài toán Dung lượng lưu trữ (Tin học 6)</h2>
+            <p class="hint-text">Tính số lượng tệp tối đa lưu được trên USB / ổ cứng kèm lời giải từng bước dễ hiểu.</p>
+          </div>
+          <div class="btn-group">
+            <button type="button" class="btn-outline btn-sm" onclick="datViDuBaiToanLuuTru(4, 'GB', 2, 'MB', 1024)">4 GB / 2 MB</button>
+            <button type="button" class="btn-outline btn-sm" onclick="datViDuBaiToanLuuTru(16, 'GB', 5, 'MB', 1024)">16 GB / 5 MB</button>
+            <button type="button" class="btn-outline btn-sm" onclick="datViDuBaiToanLuuTru(1, 'GB', 500, 'KB', 1000)">1 GB / 500 KB (SI)</button>
+          </div>
+        </div>
+        <div class="storage-calc-grid">
+          <div class="input-group">
+            <label for="calcDevVal">Dung lượng thiết bị</label>
+            <div class="inline-pair">
+              <input type="number" id="calcDevVal" min="0.001" step="any" value="4" oninput="giaiBaiToanLuuTru()">
+              <select id="calcDevUnit" onchange="giaiBaiToanLuuTru()" aria-label="Đơn vị dung lượng thiết bị">
+                <option value="KB">KB</option>
+                <option value="MB">MB</option>
+                <option value="GB" selected>GB</option>
+                <option value="TB">TB</option>
+              </select>
+            </div>
+          </div>
+          <div class="input-group">
+            <label for="calcFileVal">Kích thước 1 tệp</label>
+            <div class="inline-pair">
+              <input type="number" id="calcFileVal" min="0.001" step="any" value="2" oninput="giaiBaiToanLuuTru()">
+              <select id="calcFileUnit" onchange="giaiBaiToanLuuTru()" aria-label="Đơn vị kích thước tệp">
+                <option value="B">Byte</option>
+                <option value="KB">KB</option>
+                <option value="MB" selected>MB</option>
+                <option value="GB">GB</option>
+              </select>
+            </div>
+          </div>
+          <div class="input-group">
+            <label for="calcStandard">Quy ước đổi đơn vị</label>
+            <select id="calcStandard" onchange="giaiBaiToanLuuTru()">
+              <option value="1024" selected>Chuẩn Tin học (1024)</option>
+              <option value="1000">Chuẩn SI (1000)</option>
+            </select>
+          </div>
+        </div>
+        <div id="calcSolutionBox" class="steps-explain-box"></div>
+      </div>
     </section>
 
     <!-- PHẦN 2: SÂN CHƠI CODE PYTHON & HTML/CSS -->
@@ -418,6 +492,7 @@
               <option value="telex">Bài 4: Tiếng Việt có dấu — Kiểu gõ Telex</option>
               <option value="vni">Bài 5: Tiếng Việt có dấu — Kiểu gõ VNI</option>
               <option value="sentence">Bài 6: Câu văn Tin học hoàn chỉnh</option>
+              <option value="custom">📝 Tự dán đoạn văn luyện gõ riêng</option>
             </select>
           </div>
           <div class="input-group">
@@ -431,6 +506,14 @@
         </div>
 
         <p id="typingImeGuide" class="hint-text" style="margin-bottom:10px;"></p>
+
+        <div id="typingCustomWrap" class="typing-custom-wrap" hidden>
+          <label for="typingCustomText" class="field-label">Dán hoặc nhập đoạn văn muốn luyện gõ (tối đa 600 ký tự):</label>
+          <textarea id="typingCustomText" class="code-stdin-textarea" rows="3" placeholder="Ví dụ: Em yêu thích môn Tin học và công nghệ sáng tạo."></textarea>
+          <div class="btn-group" style="margin-top:8px;">
+            <button type="button" class="btn-primary btn-sm" onclick="apDungDoanVanTuChon()">✅ Áp dụng đoạn văn</button>
+          </div>
+        </div>
 
         <div class="stats-summary-grid typing-stats-grid">
           <div class="stat-card"><span>Tốc độ</span><strong id="typingWpm">0 WPM</strong></div>
@@ -460,6 +543,7 @@
           <span class="finger-chip f-pinky-r">Út phải</span>
         </div>
 
+        <div id="typingHandsDiagram" class="typing-hands-diagram" aria-label="Minh họa 10 ngón tay gõ phím"></div>
         <div id="virtualKeyboard" class="virtual-keyboard" aria-label="Bàn phím ảo 10 ngón"></div>
       </div>
     </section>
@@ -478,6 +562,7 @@
               <option value="dblclick">2. Luyện Nháy đúp (Double Click)</option>
               <option value="drag">3. Luyện Kéo – Thả phân loại</option>
               <option value="mixed">4. Thử thách tổng hợp</option>
+              <option value="rightclick">5. Nháy chuột phải (Context Menu)</option>
             </select>
             <button type="button" id="btnStartMouseGame" class="btn-primary btn-sm" onclick="batDauTroChoiChuot()">▶ Bắt đầu chơi</button>
           </div>
@@ -532,6 +617,17 @@
           <button type="button" class="btn-secondary btn-sm" onclick="dongHopNhapExplorer()">Hủy</button>
         </div>
 
+        <div class="explorer-address-row">
+          <label class="explorer-addr-wrap" title="Đường dẫn thư mục thật — nhấn Enter để mở">
+            <span>📍</span>
+            <input type="text" id="explorerAddressBar" class="mono-input explorer-address-input" value="C:\" onkeydown="if(event.key==='Enter') dieuHuongTuThanhDiaChiExplorer(this.value)" aria-label="Thanh địa chỉ thư mục">
+          </label>
+          <label class="explorer-search-wrap" title="Hỗ trợ tìm kiếm theo tên hoặc đuôi tệp như *.docx, *.jpg, *.mp3">
+            <span>🔍</span>
+            <input type="search" id="explorerSearchInput" class="explorer-search-input" placeholder="Tìm tên hoặc *.docx, *.jpg, *.mp3..." oninput="locTepExplorer(this.value)" aria-label="Lọc và tìm kiếm tệp">
+          </label>
+        </div>
+
         <div id="explorerBreadcrumb" class="explorer-breadcrumb"></div>
 
         <div class="explorer-split">
@@ -554,10 +650,23 @@
             <button type="button" class="btn-primary btn-sm" id="btnRunMaze" onclick="chayMeCung()">▶ Chạy chương trình</button>
             <button type="button" class="btn-secondary btn-sm" onclick="datLaiRobotMeCung()">↺ Đặt lại Robot</button>
             <button type="button" class="btn-outline btn-sm" onclick="xoaHetKhoiMeCung()">🧹 Xóa khối</button>
+            <button type="button" class="btn-secondary btn-sm" id="btnToggleMazeEditor" onclick="batTatTrinhTaoManMeCung()">🛠️ Tự tạo / Chia sẻ màn</button>
           </div>
         </div>
 
-        <p id="mazeLevelDesc" class="hint-text"></p>
+        <div class="maze-meta-row">
+          <p id="mazeLevelDesc" class="hint-text" style="margin:0;"></p>
+          <span id="mazeStarBadge" class="maze-star-badge">Mục tiêu 3⭐</span>
+        </div>
+
+        <div id="mazeEditorBar" class="maze-editor-bar" hidden>
+          <span class="hint-text">Bấm ô lưới để đổi <strong>Đường → 🧱 Tường → ⭐ Sao → 🚩 Đích → 🤖 Robot</strong></span>
+          <div class="btn-group">
+            <input type="text" id="mazeShareCodeInput" class="mono-input maze-share-input" placeholder="Mã màn MZ1:..." aria-label="Mã chia sẻ màn mê cung">
+            <button type="button" class="btn-secondary btn-sm" onclick="saoChepMaManMeCung()">📋 Sao chép mã</button>
+            <button type="button" class="btn-outline btn-sm" onclick="napMaManMeCung()">📥 Nạp mã</button>
+          </div>
+        </div>
         <p id="mazeStatus" class="inline-status" role="status" aria-live="polite">Chọn khối lệnh bên trái để ghép chương trình rồi bấm "▶ Chạy chương trình".</p>
 
         <div class="maze-workspace">
@@ -576,6 +685,8 @@
                 <button type="button" class="maze-block-btn blk-turn" onclick="themKhoiMeCung('left')">↩️ Rẽ trái</button>
                 <button type="button" class="maze-block-btn blk-turn" onclick="themKhoiMeCung('right')">↪️ Rẽ phải</button>
                 <button type="button" class="maze-block-btn blk-loop" onclick="themKhoiMeCung('repeat')">🔁 Lặp lại N lần</button>
+                <button type="button" class="maze-block-btn blk-if" onclick="themKhoiMeCung('ifWallRight')">🔀 Nếu gặp tường → Rẽ phải</button>
+                <button type="button" class="maze-block-btn blk-if" onclick="themKhoiMeCung('ifWallLeft')">🔀 Nếu gặp tường → Rẽ trái</button>
               </div>
               <p id="mazeInsertTargetHint" class="hint-text" style="margin-top:6px;"></p>
             </div>
@@ -721,30 +832,39 @@
           <h2>🎨 Pixel Art ↔ Dãy bit &amp; Mã màu RGB/HEX</h2>
           <p class="subtitle">Hiểu cách máy tính số hóa hình ảnh bằng dãy bit 0/1 và hệ màu RGB 24-bit (Tin học 10).</p>
         </div>
-        <div class="btn-group">
-          <button type="button" id="pixelModeBwBtn" class="btn btn-primary btn-sm">⬛⬜ Lưới bit Đen trắng (8×8)</button>
-          <button type="button" id="pixelModeRgbBtn" class="btn btn-secondary btn-sm">🌈 Pha màu RGB / HEX (24-bit)</button>
+        <div class="btn-group" style="flex-wrap:wrap;">
+          <select id="pixelSizeSelect" aria-label="Kích thước lưới Pixel">
+            <option value="8" selected>Lưới 8×8</option>
+            <option value="12">Lưới 12×12</option>
+            <option value="16">Lưới 16×16</option>
+          </select>
+          <button type="button" id="pixelModeBwBtn" class="btn btn-primary btn-sm">⬛⬜ Đen trắng (Bit)</button>
+          <button type="button" id="pixelModeRgbBtn" class="btn btn-secondary btn-sm">🌈 Pha màu RGB / HEX</button>
+          <button type="button" id="pixelModeChallengeBtn" class="btn btn-secondary btn-sm">🧩 Thử thách Giải mã bit</button>
         </div>
       </div>
 
       <div id="pixelBwSection">
         <div class="btn-group algo-action-bar">
+          <button type="button" id="pixelBwToolPen" class="filter-chip is-active">🖌️ Bút vẽ</button>
+          <button type="button" id="pixelBwToolFill" class="filter-chip">🪣 Đổ màu</button>
           <button type="button" id="pixelPresetHeart" class="btn btn-secondary btn-sm">❤️ Trái tim</button>
           <button type="button" id="pixelPresetSmile" class="btn btn-secondary btn-sm">😊 Mặt cười</button>
           <button type="button" id="pixelPresetArrow" class="btn btn-secondary btn-sm">➡️ Mũi tên</button>
           <button type="button" id="pixelPresetLetterA" class="btn btn-secondary btn-sm">🅰️ Chữ A</button>
           <button type="button" id="pixelBtnClearBw" class="btn btn-secondary btn-sm">🧹 Xóa trắng</button>
+          <button type="button" id="pixelBwDownloadPng" class="btn btn-outline btn-sm">⬇️ Tải PNG</button>
         </div>
 
         <div class="pixel-workspace">
           <div class="pixel-board-card">
-            <p class="pixel-hint">Chạm hoặc kéo trên lưới 8×8 để bật bit <code>1</code> (đen) / <code>0</code> (trắng):</p>
-            <div id="pixelBwGrid" class="pixel-grid" role="grid" aria-label="Lưới pixel đen trắng 8x8"></div>
+            <p class="pixel-hint">Chạm hoặc kéo trên lưới để bật bit <code>1</code> (đen) / <code>0</code> (trắng):</p>
+            <div id="pixelBwGrid" class="pixel-grid" role="grid" aria-label="Lưới pixel đen trắng"></div>
           </div>
 
           <div class="pixel-io-card">
             <div class="input-group">
-              <label for="pixelBitsInput">Chuỗi 64 bit biểu diễn ảnh (8 dòng × 8 bit)</label>
+              <label id="pixelBitsLabel" for="pixelBitsInput">Chuỗi 64 bit biểu diễn ảnh (8 dòng × 8 bit)</label>
               <textarea id="pixelBitsInput" class="code-editor pixel-bits-textarea" rows="8" spellcheck="false"></textarea>
             </div>
             <div id="pixelBwStats" class="tool-notice"></div>
@@ -791,16 +911,30 @@
 
           <div class="pixel-board-card">
             <div class="pixel-rgb-head">
-              <p class="pixel-hint">Vẽ tranh màu 8×8 bằng màu đang pha:</p>
-              <div class="btn-group">
-                <button type="button" id="pixelBtnSampleRgb" class="btn btn-secondary btn-sm">🌈 Mẫu cầu vồng</button>
+              <p class="pixel-hint">Vẽ tranh màu bằng màu đang pha:</p>
+              <div class="btn-group" style="flex-wrap:wrap;">
+                <button type="button" id="pixelRgbToolPen" class="filter-chip is-active">🖌️ Bút vẽ</button>
+                <button type="button" id="pixelRgbToolFill" class="filter-chip">🪣 Đổ màu</button>
+                <button type="button" id="pixelBtnSampleRgb" class="btn btn-secondary btn-sm">🌈 Cầu vồng</button>
                 <button type="button" id="pixelBtnClearRgb" class="btn btn-secondary btn-sm">🧹 Tẩy trắng</button>
+                <button type="button" id="pixelRgbDownloadPng" class="btn btn-outline btn-sm">⬇️ Tải PNG</button>
               </div>
             </div>
-            <div id="pixelRgbGrid" class="pixel-grid" role="grid" aria-label="Lưới vẽ Pixel Art màu 8x8"></div>
+            <div id="pixelRgbGrid" class="pixel-grid" role="grid" aria-label="Lưới vẽ Pixel Art màu"></div>
             <div id="pixelRgbStats" class="tool-notice"></div>
           </div>
         </div>
+      </div>
+
+      <div id="pixelChallengeSection" hidden>
+        <div class="btn-group algo-action-bar" style="flex-wrap:wrap;">
+          <select id="pixelChallengeSelect" aria-label="Chọn bức tranh nhị phân bí mật"></select>
+          <button type="button" id="pixelChallengeCheckBtn" class="btn btn-primary btn-sm">✅ Kiểm tra tranh</button>
+          <button type="button" id="pixelChallengeResetBtn" class="btn btn-secondary btn-sm">↺ Xóa trắng</button>
+        </div>
+        <p id="pixelChallengeHint" class="hint-text"></p>
+        <div id="pixelChallengeBoard" class="pixel-challenge-board" aria-label="Bảng giải mã tranh nhị phân 8x8"></div>
+        <div id="pixelChallengeStatus" class="tool-notice">Tô xong 8 dòng bit rồi bấm "✅ Kiểm tra tranh".</div>
       </div>
     </section>
 
@@ -862,13 +996,13 @@
 
   <script defer src="https://cdn.jsdelivr.net/npm/dompurify@3.2.4/dist/purify.min.js"></script>
   <script defer src="common.js?v=20261223"></script>
-  <script defer src="tools.js?v=20261223c"></script>
-  <script defer src="tools-typing.js?v=20261217"></script>
-  <script defer src="tools-mouse-explorer.js?v=20261217"></script>
-  <script defer src="tools-maze.js?v=20261217"></script>
+  <script defer src="tools.js?v=20261223d"></script>
+  <script defer src="tools-typing.js?v=20261223d"></script>
+  <script defer src="tools-mouse-explorer.js?v=20261223d"></script>
+  <script defer src="tools-maze.js?v=20261223d"></script>
   <script defer src="tools-algo.js?v=20261217"></script>
   <script defer src="tools-sql.js?v=20261223"></script>
-  <script defer src="tools-pixel.js?v=20261217"></script>
+  <script defer src="tools-pixel.js?v=20261223d"></script>
   <script defer src="tools-sheet.js?v=20261217"></script>
   <script defer src="tools-lab3d-addons.js?v=20261221u"></script>
   <script type="module" src="tools-lab3d.js?v=20261223b"></script>
