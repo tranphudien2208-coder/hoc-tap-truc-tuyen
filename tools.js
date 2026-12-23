@@ -432,7 +432,10 @@ function napMauPython(key) {
   const preset = PYTHON_PRESETS[key] || PYTHON_PRESETS.hello;
   const codeEl = document.getElementById("pythonCodeInput");
   const stdinEl = document.getElementById("pythonStdinInput");
-  if (codeEl) codeEl.value = preset.code;
+  if (codeEl) {
+    codeEl.value = preset.code;
+    codeEl.dataset.lastPreset = `preset-${key || "hello"}`;
+  }
   if (stdinEl) stdinEl.value = preset.stdin;
 }
 
@@ -488,8 +491,31 @@ function goiYLoiPython(errText) {
   if (/IndentationError/.test(errText)) return "Gợi ý: Kiểm tra lại khoảng trắng thụt lề đầu dòng (nên dùng 4 dấu cách).";
   if (/NameError/.test(errText)) return "Gợi ý: Biến hoặc tên hàm chưa được khai báo hoặc bị gõ sai chính tả.";
   if (/TypeError/.test(errText)) return "Gợi ý: Đang cộng/so sánh khác kiểu dữ liệu (ví dụ chữ với số — hãy dùng int() hoặc str()).";
+  if (/ValueError/.test(errText)) return "Gợi ý: Dữ liệu chuyển đổi không đúng định dạng (ví dụ int() gặp chuỗi chữ).";
+  if (/ZeroDivisionError/.test(errText)) return "Gợi ý: Đang thực hiện phép chia cho 0.";
+  if (/IndexError/.test(errText)) return "Gợi ý: Đang truy cập vị trí vượt ngoài độ dài của danh sách hoặc chuỗi.";
   if (/EOFError/.test(errText)) return "Gợi ý: Chương trình gọi input() nhưng thiếu dữ liệu ở ô Dữ liệu đầu vào.";
   return "";
+}
+
+function phanTichLoiPython(rawErr) {
+  const full = String(rawErr || "").trim();
+  const lines = full.split(/\r?\n/).map((l) => l.trimEnd()).filter(Boolean);
+  const shortLine = (lines[lines.length - 1] || full).trim();
+  const m = shortLine.match(/^([A-Za-z_][A-Za-z0-9_]*Error)\b/) || full.match(/([A-Za-z_][A-Za-z0-9_]*Error)\b/);
+  const type = m ? m[1] : "";
+  const labelMap = {
+    SyntaxError: "Lỗi cú pháp (SyntaxError)",
+    IndentationError: "Lỗi thụt lề (IndentationError)",
+    NameError: "Lỗi tên biến/hàm (NameError)",
+    TypeError: "Lỗi kiểu dữ liệu (TypeError)",
+    ValueError: "Lỗi giá trị (ValueError)",
+    ZeroDivisionError: "Lỗi chia cho 0 (ZeroDivisionError)",
+    IndexError: "Lỗi chỉ số mảng (IndexError)",
+    EOFError: "Thiếu dữ liệu input (EOFError)"
+  };
+  const label = type ? (labelMap[type] || `Lỗi chạy (${type})`) : "Lỗi chạy chương trình";
+  return { type, label, shortLine, full };
 }
 
 async function chayCodePython() {
@@ -542,6 +568,7 @@ exec(compile(__td_user_code, "<bai_thuc_hanh.py>", "exec"), {})
     outEl.textContent = outputChunks.length ? outputChunks.join("\n") : "(Chương trình chạy xong, không có nội dung in ra bằng print)";
     if (statusEl) {
       statusEl.classList.remove("error");
+      statusEl.classList.add("success");
       statusEl.textContent = "Đã chạy xong chương trình Python.";
     }
   } catch (err) {
@@ -550,6 +577,7 @@ exec(compile(__td_user_code, "<bai_thuc_hanh.py>", "exec"), {})
     outEl.classList.add("has-error");
     outEl.textContent = `${errMsg}${hint ? `\n\n💡 ${hint}` : ""}`;
     if (statusEl) {
+      statusEl.classList.remove("success");
       statusEl.classList.add("error");
       statusEl.textContent = "Chương trình gặp lỗi khi chạy. Xem chi tiết ở khung kết quả.";
     }
@@ -563,9 +591,14 @@ exec(compile(__td_user_code, "<bai_thuc_hanh.py>", "exec"), {})
 
 function xoaOutputPython() {
   const outEl = document.getElementById("pythonOutput");
+  const statusEl = document.getElementById("pythonStatus");
   if (outEl) {
     outEl.classList.remove("has-error");
     outEl.textContent = '(Bấm "▶ Chạy Python" để xem kết quả tại đây)';
+  }
+  if (statusEl) {
+    statusEl.classList.remove("error", "success");
+    statusEl.textContent = "Sẵn sàng.";
   }
 }
 
@@ -721,6 +754,8 @@ window.saoChepLinkGiaoBaiCongCu = saoChepLinkGiaoBaiCongCu;
 window.daHoanThanhThuThachCongCu = daHoanThanhThuThachCongCu;
 
 /* --- 6 BÀI TẬP PYTHON TỰ CHẤM (TIN HỌC 10–11) --- */
+const pythonSolutionViewedIds = new Set();
+
 const PYTHON_CHALLENGES = [
   {
     id: "1",
@@ -728,7 +763,8 @@ const PYTHON_CHALLENGES = [
     desc: "Đọc một số nguyên n từ input(). In ra CHAN nếu n chia hết cho 2, ngược lại in ra LE.",
     exampleIn: "4",
     exampleOut: "CHAN",
-    starter: `n = int(input())\nif n % 2 == 0:\n    print("CHAN")\nelse:\n    print("LE")`,
+    starter: `n = int(input())\n# Viết lệnh kiểm tra chẵn/lẻ và in CHAN hoặc LE tại đây\n`,
+    solution: `n = int(input())\nif n % 2 == 0:\n    print("CHAN")\nelse:\n    print("LE")`,
     tests: [
       { input: "4", expected: "CHAN" },
       { input: "7", expected: "LE" },
@@ -742,7 +778,8 @@ const PYTHON_CHALLENGES = [
     desc: "Đọc 3 số nguyên a, b, c trên 3 dòng riêng biệt bằng input(). In ra số lớn nhất.",
     exampleIn: "5\n12\n9",
     exampleOut: "12",
-    starter: `a = int(input())\nb = int(input())\nc = int(input())\n# Viết tiếp lệnh tìm và in số lớn nhất\nprint(max(a, b, c))`,
+    starter: `a = int(input())\nb = int(input())\nc = int(input())\n# Viết lệnh tìm và in số lớn nhất tại đây\n`,
+    solution: `a = int(input())\nb = int(input())\nc = int(input())\nprint(max(a, b, c))`,
     tests: [
       { input: "5\n12\n9", expected: "12" },
       { input: "100\n45\n80", expected: "100" },
@@ -756,7 +793,8 @@ const PYTHON_CHALLENGES = [
     desc: "Đọc số nguyên dương N từ input(). Tính và in ra tổng S = 1 + 2 + ... + N.",
     exampleIn: "5",
     exampleOut: "15",
-    starter: `n = int(input())\ntong = 0\nfor i in range(1, n + 1):\n    tong += i\nprint(tong)`,
+    starter: `n = int(input())\n# Viết lệnh tính tổng 1 + 2 + ... + n và in kết quả tại đây\n`,
+    solution: `n = int(input())\ntong = 0\nfor i in range(1, n + 1):\n    tong += i\nprint(tong)`,
     tests: [
       { input: "5", expected: "15" },
       { input: "10", expected: "55" },
@@ -770,7 +808,8 @@ const PYTHON_CHALLENGES = [
     desc: "Đọc số nguyên n từ input(). In ra YES nếu n là số nguyên tố, ngược lại in ra NO.",
     exampleIn: "7",
     exampleOut: "YES",
-    starter: `n = int(input())\ndef la_snt(x):\n    if x < 2:\n        return False\n    for i in range(2, int(x ** 0.5) + 1):\n        if x % i == 0:\n            return False\n    return True\n\nprint("YES" if la_snt(n) else "NO")`,
+    starter: `n = int(input())\n# Viết lệnh kiểm tra số nguyên tố và in YES hoặc NO tại đây\n`,
+    solution: `n = int(input())\ndef la_snt(x):\n    if x < 2:\n        return False\n    for i in range(2, int(x ** 0.5) + 1):\n        if x % i == 0:\n            return False\n    return True\n\nprint("YES" if la_snt(n) else "NO")`,
     tests: [
       { input: "7", expected: "YES" },
       { input: "1", expected: "NO" },
@@ -784,7 +823,8 @@ const PYTHON_CHALLENGES = [
     desc: "Đọc 1 chuỗi ký tự s từ input(). Đếm và in ra số lượng nguyên âm (a, e, i, o, u — không phân biệt hoa thường).",
     exampleIn: "Hello World",
     exampleOut: "3",
-    starter: `s = input().lower()\ndem = sum(1 for ch in s if ch in "aeiou")\nprint(dem)`,
+    starter: `s = input()\n# Viết lệnh đếm các nguyên âm (a, e, i, o, u) và in kết quả tại đây\n`,
+    solution: `s = input().lower()\ndem = sum(1 for ch in s if ch in "aeiou")\nprint(dem)`,
     tests: [
       { input: "Hello World", expected: "3" },
       { input: "Python", expected: "1" },
@@ -797,7 +837,8 @@ const PYTHON_CHALLENGES = [
     desc: "Đọc 1 dòng gồm các số nguyên cách nhau bởi dấu cách. In ra dãy số đã sắp xếp tăng dần, cách nhau 1 dấu cách.",
     exampleIn: "5 2 8 1",
     exampleOut: "1 2 5 8",
-    starter: `arr = list(map(int, input().split()))\narr.sort()\nprint(" ".join(map(str, arr)))`,
+    starter: `arr = list(map(int, input().split()))\n# Viết lệnh sắp xếp tăng dần và in các số cách nhau 1 dấu cách tại đây\n`,
+    solution: `arr = list(map(int, input().split()))\narr.sort()\nprint(" ".join(map(str, arr)))`,
     tests: [
       { input: "5 2 8 1", expected: "1 2 5 8" },
       { input: "-3 10 0 4", expected: "-3 0 4 10" },
@@ -817,33 +858,68 @@ function capNhatNhanHoanThanhDropdownPython() {
   if (cur) sel.value = cur;
 }
 
+function dongBoDropdownBaiMauPython(dangLamBaiTap) {
+  const group = document.getElementById("pythonPresetGroup");
+  const presetSel = document.getElementById("pythonPresetSelect");
+  if (group) group.hidden = Boolean(dangLamBaiTap);
+  if (!presetSel) return;
+  let placeholderOpt = presetSel.querySelector('option[data-challenge-placeholder="1"]');
+  if (dangLamBaiTap) {
+    if (!placeholderOpt) {
+      placeholderOpt = document.createElement("option");
+      placeholderOpt.value = "";
+      placeholderOpt.dataset.challengePlaceholder = "1";
+      placeholderOpt.textContent = "-- Đang làm bài tập tự chấm --";
+      placeholderOpt.hidden = true;
+      presetSel.insertBefore(placeholderOpt, presetSel.firstChild);
+    }
+    presetSel.value = "";
+  } else {
+    if (placeholderOpt) placeholderOpt.remove();
+    if (!presetSel.value) presetSel.value = "hello";
+  }
+}
+
 function chonBaiTapPython(id) {
   const ch = PYTHON_CHALLENGES.find((c) => c.id === String(id || ""));
   const descEl = document.getElementById("pythonChallengeDesc");
   const gradeBtn = document.getElementById("btnGradePython");
   const copyBtn = document.getElementById("btnCopyPythonLink");
+  const solBtn = document.getElementById("btnShowPythonSolution");
   const resultWrap = document.getElementById("pythonTestResultWrap");
 
   if (!ch) {
     if (descEl) descEl.hidden = true;
     if (gradeBtn) gradeBtn.hidden = true;
     if (copyBtn) copyBtn.hidden = true;
+    if (solBtn) solBtn.hidden = true;
     if (resultWrap) resultWrap.hidden = true;
+    dongBoDropdownBaiMauPython(false);
+    const codeEl = document.getElementById("pythonCodeInput");
+    if (codeEl && /^[0-9]+$/.test(codeEl.dataset.lastPreset || "")) {
+      codeEl.dataset.lastPreset = "";
+    }
     return;
   }
 
+  dongBoDropdownBaiMauPython(true);
   if (descEl) {
     descEl.hidden = false;
+    const viewedNote = pythonSolutionViewedIds.has(ch.id)
+      ? `<p class="hint-text" style="margin:6px 0 0;">ℹ️ Em đã xem lời giải mẫu của bài này trong phiên hiện tại nên sẽ không cộng thưởng XP tự làm.</p>`
+      : "";
     descEl.innerHTML = `
       <p><strong>Đề bài:</strong> ${maHoaHTML(ch.desc)}</p>
       <div class="tool-example-pair">
         <div><span>Ví dụ Input:</span><pre>${maHoaHTML(ch.exampleIn)}</pre></div>
         <div><span>Ví dụ Output:</span><pre>${maHoaHTML(ch.exampleOut)}</pre></div>
       </div>
+      ${viewedNote}
     `;
   }
   if (gradeBtn) gradeBtn.hidden = false;
   if (copyBtn) copyBtn.hidden = false;
+  if (solBtn) solBtn.hidden = false;
   if (resultWrap) {
     resultWrap.hidden = true;
     resultWrap.innerHTML = "";
@@ -857,6 +933,35 @@ function chonBaiTapPython(id) {
   if (stdinEl) stdinEl.value = ch.exampleIn;
 }
 
+function xemLoiGiaiMauPython() {
+  const id = document.getElementById("pythonChallengeSelect")?.value || "";
+  const ch = PYTHON_CHALLENGES.find((c) => c.id === id);
+  if (!ch || !ch.solution) return;
+  const ok = window.confirm(
+    `Bạn có chắc muốn xem và điền lời giải mẫu cho "${ch.title}"?\n(Nếu xem lời giải mẫu trong phiên này, bài này sẽ không cộng thưởng XP tự làm.)`
+  );
+  if (!ok) return;
+  pythonSolutionViewedIds.add(ch.id);
+  const codeEl = document.getElementById("pythonCodeInput");
+  if (codeEl) {
+    codeEl.value = ch.solution;
+    codeEl.dataset.lastPreset = ch.id;
+  }
+  const statusEl = document.getElementById("pythonStatus");
+  if (statusEl) {
+    statusEl.classList.remove("error", "success");
+    statusEl.textContent = "Đã điền lời giải mẫu (không cộng thưởng XP tự làm cho bài này trong phiên hiện tại).";
+  }
+  const descEl = document.getElementById("pythonChallengeDesc");
+  if (descEl && !descEl.hidden && !descEl.textContent.includes("không cộng thưởng XP")) {
+    const note = document.createElement("p");
+    note.className = "hint-text";
+    note.style.margin = "6px 0 0";
+    note.textContent = "ℹ️ Em đã xem lời giải mẫu của bài này trong phiên hiện tại nên sẽ không cộng thưởng XP tự làm.";
+    descEl.appendChild(note);
+  }
+}
+
 function copyLinkBaiTapPython() {
   const id = document.getElementById("pythonChallengeSelect")?.value || "";
   if (!id) return;
@@ -868,6 +973,7 @@ async function chamTestCasePython() {
   const ch = PYTHON_CHALLENGES.find((c) => c.id === id);
   const code = document.getElementById("pythonCodeInput")?.value || "";
   const resultWrap = document.getElementById("pythonTestResultWrap");
+  const outEl = document.getElementById("pythonOutput");
   const statusEl = document.getElementById("pythonStatus");
   const btn = document.getElementById("btnGradePython");
   if (!ch || !resultWrap) return;
@@ -881,12 +987,21 @@ async function chamTestCasePython() {
     btn.disabled = true;
     btn.textContent = "⏳ Đang chấm...";
   }
+  if (outEl) {
+    outEl.classList.remove("has-error");
+    outEl.textContent = `⏳ Đang chấm ${ch.tests.length} Test Case...`;
+  }
+  if (statusEl) {
+    statusEl.classList.remove("error", "success");
+    statusEl.textContent = `Đang chấm ${ch.tests.length} Test Case trên Pyodide...`;
+  }
   resultWrap.hidden = false;
   resultWrap.innerHTML = `<p class="hint-text">⏳ Đang chạy ${ch.tests.length} Test Case trên Pyodide...</p>`;
 
   try {
     const pyodide = await layPyodide();
     let passed = 0;
+    let firstError = null;
     const rows = [];
 
     for (let i = 0; i < ch.tests.length; i += 1) {
@@ -908,7 +1023,7 @@ async function chamTestCasePython() {
       };
 
       let actual = "";
-      let errText = "";
+      let errInfo = null;
       try {
         pyodide.globals.set("__td_user_code", code);
         await pyodide.runPythonAsync(`
@@ -920,12 +1035,13 @@ exec(compile(__td_user_code, "<bai_cham.py>", "exec"), {})
 `);
         actual = outChunks.join("\n").replace(/\r\n/g, "\n").trim();
       } catch (runErr) {
-        errText = String(runErr && runErr.message ? runErr.message : runErr).split("\n").slice(-1)[0];
-        actual = `[Lỗi] ${errText}`;
+        errInfo = phanTichLoiPython(runErr && runErr.message ? runErr.message : runErr);
+        if (!firstError) firstError = errInfo;
+        actual = errInfo.label;
       }
       const normActual = actual.split("\n").map((l) => l.trim()).join("\n").trim();
       const normExp = tc.expected.replace(/\r\n/g, "\n").split("\n").map((l) => l.trim()).join("\n").trim();
-      const ok = !errText && normActual === normExp;
+      const ok = !errInfo && normActual === normExp;
       if (ok) passed += 1;
       rows.push({ idx: i + 1, input: tc.input, expected: normExp, actual: normActual, ok });
     }
@@ -933,13 +1049,30 @@ exec(compile(__td_user_code, "<bai_cham.py>", "exec"), {})
     const allPass = passed === ch.tests.length;
     let rewardMsg = "";
     if (allPass) {
-      const rw = congThuongBaiThucHanh(`py-${ch.id}`, 30, `Hoàn thành bài tập Python: ${ch.title}`);
-      rewardMsg = rw.awarded ? " · 🎉 Đã cộng +30 XP vào Hồ sơ Học sinh!" : " · (Bài này đã nhận thưởng XP trước đó)";
+      if (pythonSolutionViewedIds.has(ch.id)) {
+        rewardMsg = " · (Đã xem lời giải mẫu trong phiên này — không cộng thưởng XP tự làm)";
+      } else {
+        const rw = congThuongBaiThucHanh(`py-${ch.id}`, 30, `Hoàn thành bài tập Python: ${ch.title}`);
+        rewardMsg = rw.awarded ? " · 🎉 Đã cộng +30 XP vào Hồ sơ Học sinh!" : " · (Bài này đã nhận thưởng XP trước đó)";
+      }
+    }
+
+    if (outEl) {
+      if (firstError) {
+        const hint = goiYLoiPython(firstError.full || firstError.shortLine);
+        outEl.classList.add("has-error");
+        outEl.textContent = `${firstError.shortLine}${hint ? `\n\n💡 ${hint}` : ""}`;
+      } else {
+        outEl.classList.remove("has-error");
+        outEl.textContent = allPass
+          ? `✅ Đã chấm xong: Pass ${passed}/${ch.tests.length} Test Case.`
+          : `📊 Đã chấm xong: Pass ${passed}/${ch.tests.length} Test Case. Hãy kiểm tra bảng kết quả bên trên để sửa lại code.`;
+      }
     }
 
     resultWrap.innerHTML = `
       <p class="tool-grade-banner ${allPass ? "is-pass" : "is-fail"}">
-        ${allPass ? `✅ Xuất sắc! Pass ${passed}/${ch.tests.length} Test Case${rewardMsg}` : `❌ Đạt ${passed}/${ch.tests.length} Test Case — Kiểm tra lại các dòng màu đỏ bên dưới.`}
+        ${allPass ? `✅ Xuất sắc! Pass ${passed}/${ch.tests.length} Test Case${rewardMsg}` : `❌ Đạt ${passed}/${ch.tests.length} Test Case — Kiểm tra lại các dòng bên dưới.`}
       </p>
       <div class="results-table-wrap">
         <table class="results-table steps-table">
@@ -960,9 +1093,26 @@ exec(compile(__td_user_code, "<bai_cham.py>", "exec"), {})
         </table>
       </div>
     `;
-    if (statusEl) statusEl.textContent = allPass ? `Đã chấm xong: ${passed}/${ch.tests.length} Test Case đạt!` : `Đã chấm xong: ${passed}/${ch.tests.length} Test Case đạt.`;
+    if (statusEl) {
+      statusEl.classList.toggle("error", Boolean(firstError) || !allPass);
+      statusEl.classList.toggle("success", allPass && !firstError);
+      statusEl.textContent = firstError
+        ? `Gặp ${firstError.label} khi chấm. Xem gợi ý ở khung Kết quả chạy.`
+        : `Đã chấm xong: ${passed}/${ch.tests.length} Test Case đạt${allPass ? "!" : "."}`;
+    }
   } catch (err) {
-    resultWrap.innerHTML = `<p class="tool-grade-banner is-fail">⚠️ Không thể chạy chấm điểm: ${maHoaHTML(err && err.message ? err.message : err)}</p>`;
+    const errInfo = phanTichLoiPython(err && err.message ? err.message : err);
+    if (outEl) {
+      const hint = goiYLoiPython(errInfo.full || errInfo.shortLine);
+      outEl.classList.add("has-error");
+      outEl.textContent = `${errInfo.shortLine}${hint ? `\n\n💡 ${hint}` : ""}`;
+    }
+    if (statusEl) {
+      statusEl.classList.remove("success");
+      statusEl.classList.add("error");
+      statusEl.textContent = "Không thể chạy chấm điểm. Xem chi tiết ở khung kết quả.";
+    }
+    resultWrap.innerHTML = `<p class="tool-grade-banner is-fail">⚠️ Không thể chạy chấm điểm: ${maHoaHTML(errInfo.shortLine)}</p>`;
   } finally {
     if (btn) {
       btn.disabled = false;
