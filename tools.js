@@ -25,7 +25,7 @@ function chuyenTabCongCu(tab) {
       btnEl.setAttribute("aria-selected", String(active));
     }
   });
-  if (tab === "playground") chayCodeHtml();
+  if (tab === "playground") requestAnimationFrame(() => chayCodeHtml());
   if (tab === "algo" && typeof khoiTaoAlgoUI === "function") khoiTaoAlgoUI();
   if (tab === "sql" && typeof khoiTaoSqlUI === "function") khoiTaoSqlUI();
   if (tab === "pixel" && typeof khoiTaoPixelUI === "function") khoiTaoPixelUI();
@@ -42,7 +42,7 @@ function chuyenNgonNguCode(lang) {
   if (htmlBox) htmlBox.hidden = isPy;
   if (btnPy) btnPy.classList.toggle("is-active", isPy);
   if (btnHtml) btnHtml.classList.toggle("is-active", !isPy);
-  if (!isPy) chayCodeHtml();
+  if (!isPy) requestAnimationFrame(() => chayCodeHtml());
 }
 
 // --- 1A. CHUYỂN ĐỔI HỆ ĐẾM ---
@@ -569,11 +569,32 @@ function xoaOutputPython() {
   }
 }
 
-function chayCodeHtml() {
-  const code = document.getElementById("htmlCodeInput")?.value || "";
-  const frame = document.getElementById("htmlPreviewFrame");
-  if (frame) {
-    frame.srcdoc = code;
+let htmlPreviewDebounceTimer = null;
+
+function chayCodeHtml(immediate = true) {
+  if (htmlPreviewDebounceTimer) {
+    clearTimeout(htmlPreviewDebounceTimer);
+    htmlPreviewDebounceTimer = null;
+  }
+  const render = () => {
+    const code = document.getElementById("htmlCodeInput")?.value || "";
+    const frame = document.getElementById("htmlPreviewFrame");
+    if (!frame) return;
+    const newFrame = document.createElement("iframe");
+    newFrame.id = "htmlPreviewFrame";
+    newFrame.className = frame.className;
+    newFrame.title = frame.title || "Kết quả HTML/CSS";
+    newFrame.setAttribute("sandbox", "allow-scripts");
+    newFrame.srcdoc = code;
+    frame.replaceWith(newFrame);
+  };
+  if (immediate) {
+    render();
+  } else {
+    htmlPreviewDebounceTimer = setTimeout(() => {
+      htmlPreviewDebounceTimer = null;
+      render();
+    }, 180);
   }
 }
 

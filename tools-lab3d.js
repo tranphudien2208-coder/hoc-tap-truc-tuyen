@@ -3004,14 +3004,18 @@ function moWorkstationLab3D(deviceSpec) {
   if (bar) bar.hidden = false;
   if (classicTabBar) classicTabBar.hidden = true;
 
+  const isFs = Boolean(labFsCtrl && labFsCtrl.isActive());
+
   if (host) {
     if (host.parentNode && !lab3dState.toolsHostAnchor) {
       lab3dState.toolsHostAnchor = document.createComment("tools-panels-host-anchor");
       host.parentNode.insertBefore(lab3dState.toolsHostAnchor, host);
     }
-    // Di chuyển #toolsPanelsHost vào trong #lab3DStageWrap để giữ nguyên Native Fullscreen
-    if (stageWrap && host.parentElement !== stageWrap) {
+    // Chỉ di chuyển #toolsPanelsHost vào trong #lab3DStageWrap khi đang Toàn màn hình
+    if (isFs && stageWrap && host.parentElement !== stageWrap) {
       stageWrap.appendChild(host);
+    } else if (!isFs) {
+      khoiPhucViTriToolsHost();
     }
     host.classList.remove("is-lab-hidden");
     host.classList.add("is-workstation-overlay");
@@ -3023,13 +3027,17 @@ function moWorkstationLab3D(deviceSpec) {
 
   // Công cụ gõ phím nhiều trên thiết bị cảm ứng -> tự xoay dọc khi đang Fullscreen
   const isTouch = laCamUngLab3D();
-  const isFs = Boolean(labFsCtrl && labFsCtrl.isActive());
   const wantPortrait = isTouch && isFs && LAB_PORTRAIT_TOOLS.has(deviceSpec.key);
   if (stageWrap) stageWrap.classList.toggle("is-tool-portrait-mode", wantPortrait);
   if (wantPortrait) khoaHuongManHinhLab3D("portrait");
 
   if (typeof window.chuyenTabCongCu === "function") {
     window.chuyenTabCongCu(deviceSpec.tabKey);
+  }
+  if (deviceSpec.key === "playground" || deviceSpec.tabKey === "playground") {
+    setTimeout(() => {
+      if (typeof window.chayCodeHtml === "function") window.chayCodeHtml();
+    }, 40);
   }
 
   const scroller = host ? host.querySelector(".workstation-inner-scroll") : null;

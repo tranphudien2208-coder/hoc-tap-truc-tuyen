@@ -1735,7 +1735,18 @@ body.dark-mode .lab3d-loading-badge {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  animation: fadeSlideUp 0.2s ease-out both;
+  animation: workstationModalIn 0.2s ease-out backwards;
+}
+
+@keyframes workstationModalIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 .lab3d-workstation-bar {
