@@ -11,7 +11,9 @@ const CONG_CU_TABS = [
   { key: "algo", btn: "tabBtnAlgo", panel: "panelAlgo" },
   { key: "sql", btn: "tabBtnSql", panel: "panelSql" },
   { key: "pixel", btn: "tabBtnPixel", panel: "panelPixel" },
-  { key: "sheet", btn: "tabBtnSheet", panel: "panelSheet" }
+  { key: "sheet", btn: "tabBtnSheet", panel: "panelSheet" },
+  { key: "logic", btn: "tabBtnLogic", panel: "panelLogic" },
+  { key: "shortcuts", btn: "tabBtnShortcuts", panel: "panelShortcuts" }
 ];
 
 function chuyenTabCongCu(tab) {
@@ -30,6 +32,8 @@ function chuyenTabCongCu(tab) {
   if (tab === "sql" && typeof khoiTaoSqlUI === "function") khoiTaoSqlUI();
   if (tab === "pixel" && typeof khoiTaoPixelUI === "function") khoiTaoPixelUI();
   if (tab === "sheet" && typeof khoiTaoSheetUI === "function") khoiTaoSheetUI();
+  if (tab === "logic" && typeof khoiTaoLogicUI === "function") khoiTaoLogicUI();
+  if (tab === "shortcuts" && typeof khoiTaoShortcutsUI === "function") khoiTaoShortcutsUI();
 }
 
 function chuyenNgonNguCode(lang) {

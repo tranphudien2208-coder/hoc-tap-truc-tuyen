@@ -3216,3 +3216,169 @@ body.dark-mode .mouse-rc-prompt {
     font-size: 8px;
   }
 }
+
+/* ==========================================================================
+   CÔNG CỤ 11 (CỔNG LOGIC) & CÔNG CỤ 12 (LUYỆN PHÍM TẮT THỰC CHIẾN)
+   ========================================================================== */
+
+.logic-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.9fr);
+  gap: 14px;
+  margin-top: 12px;
+  align-items: start;
+}
+
+.logic-svg-diagram {
+  width: 100%;
+  height: auto;
+  display: block;
+  border-radius: 14px;
+}
+
+.logic-switches-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.logic-switch-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 100px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  border: 2px solid var(--border-strong);
+  background: var(--bg-surface-muted);
+  color: var(--text-primary);
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+  transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+}
+
+.logic-switch-btn strong {
+  font-size: 15px;
+  margin-top: 2px;
+}
+
+.logic-switch-btn.is-on {
+  background: #dcfce7;
+  border-color: #16a34a;
+  color: #14532d;
+}
+
+body.dark-mode .logic-switch-btn.is-on {
+  background: rgba(34, 197, 94, 0.22);
+  border-color: #4ade80;
+  color: #bbf7d0;
+}
+
+.logic-truth-table tr.is-active-row {
+  background: rgba(37, 99, 235, 0.16) !important;
+  outline: 2px solid var(--brand-primary);
+  outline-offset: -1px;
+  font-weight: 700;
+}
+
+.logic-out-pill {
+  display: inline-block;
+  min-width: 26px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--bg-surface-muted);
+  color: var(--text-secondary);
+}
+
+.logic-out-pill.is-on {
+  background: #facc15;
+  color: #0f172a;
+}
+
+.logic-pick-gate-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+/* Shortcuts Trainer */
+.sc-kbd {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 7px;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 12px;
+  font-weight: 700;
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  border: 1.5px solid var(--border-strong);
+  box-shadow: 0 2px 0 rgba(15, 23, 42, 0.22);
+}
+
+.sc-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.sc-stat-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--bg-surface-muted);
+  border: 1px solid var(--border-color);
+  text-align: center;
+}
+
+.sc-stat-card span {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.sc-stat-card strong {
+  font-size: 18px;
+  color: var(--text-primary);
+}
+
+.sc-quiz-card {
+  background: var(--bg-surface-muted);
+  border: 1.5px solid var(--border-color);
+  border-radius: 16px;
+  padding: 18px 16px;
+  text-align: center;
+  margin-top: 12px;
+}
+
+.sc-quiz-prompt {
+  font-size: clamp(1rem, 1.8vw, 1.2rem);
+  margin: 8px 0 14px;
+  color: var(--text-primary);
+}
+
+.sc-virtual-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin: 12px 0;
+}
+
+.sc-virtual-btn {
+  padding: 10px 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+@media (max-width: 760px) {
+  .logic-workspace {
+    grid-template-columns: 1fr;
+  }
+}

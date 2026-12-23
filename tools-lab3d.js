@@ -13,7 +13,7 @@ const LAB_TOUR_STOPS = [
   {
     key: "overview",
     title: "🏠 1/5 · Toàn cảnh Phòng Lab 3D",
-    desc: "Khám phá 3 góc Tiểu học, THCS, THPT cùng 10 công cụ thực hành tương tác.",
+    desc: "Khám phá 3 góc Tiểu học, THCS, THPT cùng 12 công cụ thực hành tương tác.",
     pos: [0, 9.6, 14.4],
     target: [0, 1.4, -0.5]
   },
@@ -57,7 +57,9 @@ const LAB_DEVICE_ICONS = {
   sheet: "📑",
   playground: "💻",
   sql: "🗄️",
-  pixel: "🎨"
+  pixel: "🎨",
+  logic: "🔌",
+  shortcuts: "⚡"
 };
 
 const LAB_DEVICE_SPECS = [
@@ -180,6 +182,30 @@ const LAB_DEVICE_SPECS = [
     lookAt: [8.55, 2.95, 1.8],
     interactAt: [7.8, 1.8],
     lampPos: [0.95, 0.95, 0.14]
+  },
+  {
+    key: "logic",
+    tabKey: "logic",
+    zone: "high",
+    zoneLabel: "🟣 Góc THPT",
+    title: "🔌 Bàn Mạch Cổng Logic 3D · Bảng chân trị",
+    shortTitle: "🔌 Cổng Logic 3D (Lớp 10)",
+    camPos: [3.2, 3.0, 2.5],
+    lookAt: [5.95, 1.1, 0.25],
+    interactAt: [5.95, 0.25],
+    lampPos: [0.72, 0.96, -0.45]
+  },
+  {
+    key: "shortcuts",
+    tabKey: "shortcuts",
+    zone: "secondary",
+    zoneLabel: "🔵 Góc THCS",
+    title: "⚡ Trạm Phím tắt Thực chiến 3D · Ctrl + Z / C",
+    shortTitle: "⚡ Phím tắt Thực chiến 3D",
+    camPos: [-1.35, 3.1, 4.4],
+    lookAt: [-1.35, 1.15, 1.85],
+    interactAt: [-1.35, 1.85],
+    lampPos: [0.68, 0.96, -0.42]
   }
 ];
 
@@ -219,7 +245,9 @@ const LAB_COLLIDERS = [
   { minX: 7.55, maxX: 8.5, minZ: -0.35, maxZ: 0.75 },   // chậu cây phải (gần Pixel)
   { minX: -8.5, maxX: -7.55, minZ: 4.45, maxZ: 5.45 },   // chậu cây trước-trái
   { minX: -6.7, maxX: -4.5, minZ: -5.85, maxZ: -5.05 },  // kệ sách Tin học
-  { minX: 4.35, maxX: 6.45, minZ: -5.85, maxZ: -5.05 }   // kệ cúp trưng bày
+  { minX: 4.35, maxX: 6.45, minZ: -5.85, maxZ: -5.05 },   // kệ cúp trưng bày
+  { minX: 5.1, maxX: 6.8, minZ: -0.35, maxZ: 0.85 },      // bàn mạch cổng logic 3D
+  { minX: -2.15, maxX: -0.55, minZ: 1.3, maxZ: 2.4 }      // trạm phím tắt thực chiến 3D
 ];
 
 const LAB_CAMERA_PRESETS = {
@@ -682,11 +710,11 @@ function luuVaDanhDauDaKhamPha(deviceKey) {
     if (count === 5 && !lab3dState.rewardsClaimed.has("milestone_5")) {
       lab3dState.rewardsClaimed.add("milestone_5");
       bonusStars = 1;
-    } else if (count === 10 && !lab3dState.rewardsClaimed.has("milestone_10")) {
-      lab3dState.rewardsClaimed.add("milestone_10");
+    } else if (count === 12 && !lab3dState.rewardsClaimed.has("milestone_12")) {
+      lab3dState.rewardsClaimed.add("milestone_12");
       bonusStars = 1;
     }
-    congDiemDongBoLab3D(`dev_${deviceKey}`, 25, bonusStars ? `Đạt mốc ${count}/10 thiết bị` : "Khám phá thiết bị mới", bonusStars);
+    congDiemDongBoLab3D(`dev_${deviceKey}`, 25, bonusStars ? `Đạt mốc ${count}/${LAB_DEVICE_SPECS.length} thiết bị` : "Khám phá thiết bị mới", bonusStars);
   }
 }
 
@@ -1895,6 +1923,132 @@ function taoThietBiBangTinh(spec) {
   return item;
 }
 
+function taoThietBiCongLogic3D(spec) {
+  const THREE = lab3dState.THREE;
+  const g = new THREE.Group();
+  g.position.set(5.95, 0, 0.25);
+  g.rotation.y = -0.35;
+
+  g.add(taoBanHoc3D(1.7, 1.15, 0.86, 0x1e293b, 0x7c3aed, 0x22c55e));
+
+  // Bo mạch PCB xanh lá
+  const pcb = new THREE.Mesh(
+    new THREE.BoxGeometry(1.18, 0.04, 0.72),
+    new THREE.MeshStandardMaterial({ color: 0x065f46, roughness: 0.45, metalness: 0.2 })
+  );
+  pcb.position.set(0, 0.92, 0.02);
+  pcb.castShadow = true;
+  g.add(pcb);
+
+  // Chip IC cổng logic
+  const ic = new THREE.Mesh(
+    new THREE.BoxGeometry(0.42, 0.09, 0.26),
+    new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.35, metalness: 0.5 })
+  );
+  ic.position.set(0, 0.985, 0.02);
+  g.add(ic);
+
+  // Đường mạch sáng
+  const traceMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x38bdf8, emissiveIntensity: 0.7 });
+  lab3dState.keyboardGlowMats.push(traceMat);
+  const trace = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.015, 0.05), traceMat);
+  trace.position.set(0, 0.945, 0.02);
+  g.add(trace);
+
+  // 2 bóng đèn LED đầu ra (xanh / đỏ nhấp nháy)
+  if (!Array.isArray(lab3dState.logicLedMats)) lab3dState.logicLedMats = [];
+  [{ x: -0.38, col: 0x22c55e }, { x: 0.38, col: 0xef4444 }].forEach((ld) => {
+    const mat = new THREE.MeshStandardMaterial({ color: ld.col, emissive: ld.col, emissiveIntensity: 1.0 });
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.095, 16, 16), mat);
+    bulb.position.set(ld.x, 1.04, -0.14);
+    g.add(bulb);
+    lab3dState.logicLedMats.push({ mat });
+  });
+
+  // Bảng nhãn nhỏ nghiêng phía sau bàn
+  const boardTex = taoCanvasTexture(256, 110, (ctx, w, h) => {
+    ctx.fillStyle = "#0f172a";
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = "#a855f7";
+    ctx.lineWidth = 6;
+    ctx.strokeRect(4, 4, w - 8, h - 8);
+    ctx.fillStyle = "#f8fafc";
+    ctx.font = "bold 28px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("AND · OR · XOR", w / 2, 48);
+    ctx.fillStyle = "#4ade80";
+    ctx.font = "bold 22px monospace";
+    ctx.fillText("A=1, B=1 → 1", w / 2, 84);
+  });
+  const sign = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.95, 0.41),
+    new THREE.MeshStandardMaterial({ map: boardTex, emissive: 0xffffff, emissiveMap: boardTex, emissiveIntensity: 0.42 })
+  );
+  sign.position.set(0, 1.24, -0.38);
+  sign.rotation.x = -0.18;
+  g.add(sign);
+
+  return ganHitBoxVaMetadata(g, spec, [1.75, 1.65, 1.25], 0.8, 1.9);
+}
+
+function taoThietBiPhimTat3D(spec) {
+  const THREE = lab3dState.THREE;
+  const g = new THREE.Group();
+  g.position.set(-1.35, 0, 1.85);
+  g.rotation.y = 0.25;
+
+  g.add(taoBanHoc3D(1.55, 1.05, 0.86, 0xeff6ff, 0x0284c7, 0x38bdf8));
+
+  const keys = [
+    { txt: "Ctrl", x: -0.36, w: 0.5, col: "#2563eb" },
+    { txt: "Z", x: 0.14, w: 0.34, col: "#7c3aed" },
+    { txt: "C", x: 0.52, w: 0.34, col: "#0ea5e9" }
+  ];
+  keys.forEach((k) => {
+    const tex = taoCanvasTexture(128, 128, (ctx, w, h) => {
+      ctx.fillStyle = k.col;
+      ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = "#e0f2fe";
+      ctx.lineWidth = 8;
+      ctx.strokeRect(8, 8, w - 16, h - 16);
+      ctx.fillStyle = "#ffffff";
+      ctx.font = k.txt.length > 1 ? "bold 40px sans-serif" : "bold 62px sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(k.txt, w / 2, h / 2);
+    });
+    const capMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, emissive: 0x38bdf8, emissiveIntensity: 0.4 });
+    const topMat = new THREE.MeshStandardMaterial({ map: tex, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.55 });
+    lab3dState.keyboardGlowMats.push(capMat);
+    const cap = new THREE.Mesh(
+      new THREE.BoxGeometry(k.w, 0.18, 0.38),
+      [capMat, capMat, topMat, capMat, capMat, capMat]
+    );
+    cap.position.set(k.x, 1.04, 0);
+    cap.castShadow = true;
+    g.add(cap);
+  });
+
+  // Dấu "+" phát sáng nhỏ trên không
+  const badgeTex = taoCanvasTexture(220, 72, (ctx, w, h) => {
+    ctx.fillStyle = "rgba(15,23,42,0.9)";
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = "#38bdf8";
+    ctx.font = "bold 30px sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("Ctrl + Z / C", w / 2, h / 2);
+  });
+  const badge = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.95, 0.31),
+    new THREE.MeshStandardMaterial({ map: badgeTex, emissive: 0xffffff, emissiveMap: badgeTex, emissiveIntensity: 0.5 })
+  );
+  badge.position.set(0, 1.38, -0.25);
+  g.add(badge);
+
+  return ganHitBoxVaMetadata(g, spec, [1.6, 1.65, 1.15], 0.8, 1.9);
+}
+
 function taoThietBiLapTrinh(spec) {
   const THREE = lab3dState.THREE;
   const g = new THREE.Group();
@@ -2612,7 +2766,9 @@ function xayDungCanhPhongLab3D() {
     sheet: taoThietBiBangTinh,
     playground: taoThietBiLapTrinh,
     sql: taoThietBiServerSql,
-    pixel: taoThietBiPixelArt
+    pixel: taoThietBiPixelArt,
+    logic: taoThietBiCongLogic3D,
+    shortcuts: taoThietBiPhimTat3D
   };
 
   lab3dState.devices = [];
@@ -3374,6 +3530,12 @@ function vongLapLab3D(nowMs) {
   lab3dState.keyboardGlowMats.forEach((mat) => {
     mat.emissiveIntensity = 0.65 + 0.3 * Math.sin(t * 2.4);
   });
+  if (Array.isArray(lab3dState.logicLedMats)) {
+    lab3dState.logicLedMats.forEach((item, idx) => {
+      const on = Math.sin(t * 3.0 + idx * Math.PI) > 0;
+      item.mat.emissiveIntensity = on ? 1.25 : 0.2;
+    });
+  }
 
   const isDarkNow = document.body.classList.contains("dark-mode");
   capNhatDongHoTreotuong3D(isDarkNow, false);

@@ -1,6 +1,6 @@
 "use strict";
 
-const CACHE_NAME = "tdth-pwa-v4";
+const CACHE_NAME = "tdth-pwa-v5";
 const PRECACHE_ASSETS = [
   "./",
   "index.html",
@@ -26,6 +26,7 @@ const PRECACHE_ASSETS = [
   "tools-sql.js",
   "tools-pixel.js",
   "tools-sheet.js",
+  "tools-logic-shortcuts.js",
   "tools-lab3d-addons.js",
   "tools-lab3d.js",
   "games-core.js",

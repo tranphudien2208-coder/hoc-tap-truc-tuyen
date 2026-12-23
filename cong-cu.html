@@ -28,7 +28,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css?v=20261223">
-  <link rel="stylesheet" href="lab3d.css?v=20261223d">
+  <link rel="stylesheet" href="lab3d.css?v=20261223f">
   <script type="importmap">
     {
       "imports": {
@@ -89,12 +89,12 @@
 
     <section id="lab3DSection" class="lab3d-panel card" aria-label="Phòng Lab Tin Học 3D">
       <div id="lab3DStageWrap" class="lab3d-stage-wrap">
-        <canvas id="lab3DCanvas" aria-label="Mô hình Phòng Lab Tin Học 3D gồm 10 thiết bị thực hành"></canvas>
+        <canvas id="lab3DCanvas" aria-label="Mô hình Phòng Lab Tin Học 3D gồm 12 thiết bị thực hành"></canvas>
         <div id="lab3DHintBadge" class="lab3d-hint-badge">Kéo xoay · Bấm thiết bị</div>
         <div id="lab3DFsTopBar" class="lab3d-fs-topbar">
           <button type="button" id="lab3DFsWalkBtn" class="lab3d-fs-walk-btn" aria-pressed="false" onclick="xoayVongGocNhinLab3D()">🎥 Orbit</button>
         </div>
-        <div id="lab3DProgressBadge" class="lab3d-progress-badge" aria-live="polite">🧭 Đã khám phá 0/10 thiết bị</div>
+        <div id="lab3DProgressBadge" class="lab3d-progress-badge" aria-live="polite">🧭 Đã khám phá 0/12 thiết bị</div>
         <div id="lab3DXpToast" class="lab3d-xp-toast" hidden role="status" aria-live="polite"></div>
         <div id="lab3DWalkSkinBar" class="lab3d-walk-skin-bar" hidden aria-label="Chọn nhân vật 3D">
           <label for="lab3DSkinSelect">Nhân vật:</label>
@@ -124,8 +124,8 @@
           </div>
           <div class="lab3d-podium-actions">
             <button type="button" class="filter-chip" data-guide-zone="primary" onclick="chonCapHocDanHuongLab3D('primary')">🟢 Tiểu học (4)</button>
-            <button type="button" class="filter-chip" data-guide-zone="secondary" onclick="chonCapHocDanHuongLab3D('secondary')">🔵 THCS (3)</button>
-            <button type="button" class="filter-chip" data-guide-zone="high" onclick="chonCapHocDanHuongLab3D('high')">🟣 THPT (3)</button>
+            <button type="button" class="filter-chip" data-guide-zone="secondary" onclick="chonCapHocDanHuongLab3D('secondary')">🔵 THCS (4)</button>
+            <button type="button" class="filter-chip" data-guide-zone="high" onclick="chonCapHocDanHuongLab3D('high')">🟣 THPT (4)</button>
             <button type="button" class="filter-chip" data-guide-zone="none" onclick="chonCapHocDanHuongLab3D('none')">✨ Tắt dẫn hướng</button>
           </div>
         </div>
@@ -158,7 +158,7 @@
         </div>
       </div>
 
-      <nav id="lab3DKeyboardChips" class="lab3d-keyboard-chips" aria-label="Chọn nhanh 10 thiết bị 3D bằng bàn phím">
+      <nav id="lab3DKeyboardChips" class="lab3d-keyboard-chips" aria-label="Chọn nhanh 12 thiết bị 3D bằng bàn phím">
         <span class="lab3d-kb-label">⌨️ Mở nhanh thiết bị:</span>
         <button type="button" class="lab3d-kb-chip" tabindex="0" aria-label="Mở Gõ 10 ngón" onclick="moThietBiLab3D('typing')">⌨️ Gõ phím</button>
         <button type="button" class="lab3d-kb-chip" tabindex="0" aria-label="Mở Luyện chuột" onclick="moThietBiLab3D('mouse')">🖱️ Chuột</button>
@@ -167,9 +167,11 @@
         <button type="button" class="lab3d-kb-chip" tabindex="0" aria-label="Mở Hệ đếm và Đơn vị" onclick="moThietBiLab3D('converter')">🔢 Hệ đếm</button>
         <button type="button" class="lab3d-kb-chip" tabindex="0" aria-label="Mở Thuật toán" onclick="moThietBiLab3D('algo')">📊 Thuật toán</button>
         <button type="button" class="lab3d-kb-chip" tabindex="0" aria-label="Mở Bảng tính mini" onclick="moThietBiLab3D('sheet')">📑 Bảng tính</button>
+        <button type="button" class="lab3d-kb-chip" tabindex="0" aria-label="Mở Luyện Phím tắt" onclick="moThietBiLab3D('shortcuts')">⚡ Phím tắt</button>
         <button type="button" class="lab3d-kb-chip" tabindex="0" aria-label="Mở Python và HTML-CSS" onclick="moThietBiLab3D('playground')">💻 Code</button>
         <button type="button" class="lab3d-kb-chip" tabindex="0" aria-label="Mở SQLite trực tuyến" onclick="moThietBiLab3D('sql')">🗄️ SQL</button>
         <button type="button" class="lab3d-kb-chip" tabindex="0" aria-label="Mở Pixel và RGB" onclick="moThietBiLab3D('pixel')">🎨 Pixel</button>
+        <button type="button" class="lab3d-kb-chip" tabindex="0" aria-label="Mở Cổng Logic" onclick="moThietBiLab3D('logic')">🔌 Cổng Logic</button>
       </nav>
     </section>
 
@@ -195,6 +197,8 @@
       <button type="button" id="tabBtnSql" class="filter-chip" role="tab" aria-selected="false" onclick="chuyenTabCongCu('sql')">🗄️ SQL trực tuyến (Lớp 11)</button>
       <button type="button" id="tabBtnPixel" class="filter-chip" role="tab" aria-selected="false" onclick="chuyenTabCongCu('pixel')">🎨 Pixel &amp; RGB (Lớp 10)</button>
       <button type="button" id="tabBtnSheet" class="filter-chip" role="tab" aria-selected="false" onclick="chuyenTabCongCu('sheet')">📑 Bảng tính (Lớp 7–9)</button>
+      <button type="button" id="tabBtnLogic" class="filter-chip" role="tab" aria-selected="false" onclick="chuyenTabCongCu('logic')">🔌 Cổng Logic (Lớp 10)</button>
+      <button type="button" id="tabBtnShortcuts" class="filter-chip" role="tab" aria-selected="false" onclick="chuyenTabCongCu('shortcuts')">⚡ Phím tắt Thực chiến</button>
     </div>
 
     <!-- PHẦN 1: CHUYỂN ĐỔI HỆ ĐẾM & ĐƠN VỊ LƯU TRỮ -->
@@ -973,6 +977,98 @@
 
       <div id="sheetCheckFeedback" class="tool-notice">Chọn một ô bất kỳ để chỉnh giá trị hoặc nhập công thức ở thanh <strong>fx</strong> phía trên.</div>
     </section>
+
+    <!-- PHẦN 11: PHÒNG THÍ NGHIỆM CỔNG LOGIC & BẢNG CHÂN TRỊ -->
+    <section id="panelLogic" class="panel" role="tabpanel" aria-labelledby="tabBtnLogic" hidden>
+      <div class="section-head-row">
+        <div>
+          <h2>🔌 Phòng thí nghiệm Cổng Logic &amp; Bảng chân trị</h2>
+          <p class="subtitle">Bật/tắt công tắc A, B, C để quan sát dòng tín hiệu và bảng chân trị (Tin học 10).</p>
+        </div>
+        <div class="btn-group">
+          <select id="logicCircuitSelect" onchange="chonCongLogic(this.value)" aria-label="Chọn cổng logic hoặc mạch ghép">
+            <optgroup label="Cổng logic cơ bản">
+              <option value="AND" selected>Cổng AND (A · B)</option>
+              <option value="OR">Cổng OR (A + B)</option>
+              <option value="NOT">Cổng NOT (¬A)</option>
+              <option value="XOR">Cổng XOR (A ⊕ B)</option>
+              <option value="NAND">Cổng NAND (¬(A · B))</option>
+              <option value="NOR">Cổng NOR (¬(A + B))</option>
+            </optgroup>
+            <optgroup label="Mạch ghép 2 tầng">
+              <option value="COMP1">(A AND B) OR C</option>
+              <option value="COMP2">NOT (A OR B)</option>
+            </optgroup>
+          </select>
+        </div>
+      </div>
+
+      <div class="tool-challenge-box">
+        <div class="tool-challenge-head">
+          <div class="input-group" style="margin:0; flex:1 1 260px;">
+            <label for="logicPuzzleSelect">🎯 5 câu đố mạch logic tự chấm (+25 XP/câu):</label>
+            <select id="logicPuzzleSelect" onchange="chonCauDoLogic(this.value)">
+              <option value="">-- Chế độ tự do khám phá --</option>
+            </select>
+          </div>
+          <div class="btn-group">
+            <button type="button" id="logicCheckPuzzleBtn" class="btn btn-success btn-sm" onclick="kiemTraCauDoLogic()" hidden>✅ Kiểm tra mạch</button>
+          </div>
+        </div>
+        <div id="logicPuzzleDesc" class="tool-challenge-desc" hidden></div>
+        <div id="logicPickGateWrap" class="logic-pick-gate-wrap" hidden></div>
+        <div id="logicPuzzleStatus" class="tool-notice" hidden></div>
+      </div>
+
+      <div class="logic-workspace">
+        <div>
+          <div id="logicSvgWrap"></div>
+          <div id="logicSwitchesWrap" class="logic-switches-row"></div>
+        </div>
+        <div>
+          <h3 style="margin:0 0 8px; font-size:15px;">Bảng chân trị (Truth Table)</h3>
+          <div id="logicTruthTableWrap"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PHẦN 12: LUYỆN PHÍM TẮT THỰC CHIẾN -->
+    <section id="panelShortcuts" class="panel" role="tabpanel" aria-labelledby="tabBtnShortcuts" hidden>
+      <div class="section-head-row">
+        <div>
+          <h2>⚡ Luyện Phím tắt Thực chiến</h2>
+          <p class="subtitle">Tra cứu nhanh &amp; thi phản xạ bấm tổ hợp phím thật trên PC hoặc nút ảo trên Điện thoại.</p>
+        </div>
+        <div class="btn-group" style="flex-wrap:wrap;">
+          <select id="shortcutPackSelect" onchange="chonBoPhimTat(this.value)" aria-label="Chọn bộ phím tắt">
+            <option value="windows">🪟 Windows cơ bản</option>
+            <option value="word">📝 Soạn thảo Word</option>
+            <option value="excel">📊 Bảng tính Excel</option>
+            <option value="browser">🌐 Trình duyệt &amp; Cửa sổ</option>
+          </select>
+          <button type="button" id="shortcutModeLookupBtn" class="btn btn-primary btn-sm" onclick="chuyenCheDoPhimTat('lookup')">📖 Tra cứu nhanh</button>
+          <button type="button" id="shortcutModeQuizBtn" class="btn btn-secondary btn-sm" onclick="chuyenCheDoPhimTat('quiz')">🎯 Thi phản xạ</button>
+        </div>
+      </div>
+
+      <div id="shortcutLookupSection">
+        <div id="shortcutLookupTableWrap"></div>
+      </div>
+
+      <div id="shortcutQuizSection" hidden>
+        <div class="sc-stats-grid">
+          <div class="sc-stat-card"><span>Điểm số</span><strong id="scStatScore">0/6</strong></div>
+          <div class="sc-stat-card"><span>Chuỗi đúng</span><strong id="scStatStreak">0</strong></div>
+          <div class="sc-stat-card"><span>Tốc độ TB</span><strong id="scStatSpeed">0.0s</strong></div>
+        </div>
+        <div class="sc-quiz-card">
+          <span id="scQuizMeta" class="subpage-badge">Phản xạ phím tắt</span>
+          <p id="scQuizPrompt" class="sc-quiz-prompt"></p>
+          <div id="scVirtualButtonsWrap" class="sc-virtual-buttons"></div>
+          <div id="scQuizFeedback" class="tool-notice"></div>
+        </div>
+      </div>
+    </section>
         </div>
       </div>
     </div>
@@ -996,7 +1092,7 @@
 
   <script defer src="https://cdn.jsdelivr.net/npm/dompurify@3.2.4/dist/purify.min.js"></script>
   <script defer src="common.js?v=20261223"></script>
-  <script defer src="tools.js?v=20261223d"></script>
+  <script defer src="tools.js?v=20261223e"></script>
   <script defer src="tools-typing.js?v=20261223d"></script>
   <script defer src="tools-mouse-explorer.js?v=20261223d"></script>
   <script defer src="tools-maze.js?v=20261223d"></script>
@@ -1004,7 +1100,8 @@
   <script defer src="tools-sql.js?v=20261223"></script>
   <script defer src="tools-pixel.js?v=20261223d"></script>
   <script defer src="tools-sheet.js?v=20261217"></script>
+  <script defer src="tools-logic-shortcuts.js?v=20261223e"></script>
   <script defer src="tools-lab3d-addons.js?v=20261221u"></script>
-  <script type="module" src="tools-lab3d.js?v=20261223b"></script>
+  <script type="module" src="tools-lab3d.js?v=20261223e"></script>
 </body>
 </html>
