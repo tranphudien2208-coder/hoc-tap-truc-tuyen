@@ -5,6 +5,83 @@ let ketQuaChoLuu = null;
 let cauTrucBaiLamHienTai = null;
 let boDemGioBaiLam = null;
 let daHetGioBaiLam = false;
+let cauHoiCamCo = new Set();
+const KHOA_THONG_TIN_HS_GAN_NHAT = "hocTapLastStudentInfoV1";
+
+function tuDienThongTinHocSinh() {
+  const oHoTen = document.getElementById("hoTenHS");
+  const oLop = document.getElementById("lopHS");
+  if (!oHoTen || !oLop) return;
+  let savedName = "";
+  let savedClass = "";
+  try {
+    const rawLast = localStorage.getItem(KHOA_THONG_TIN_HS_GAN_NHAT);
+    if (rawLast) {
+      const parsed = JSON.parse(rawLast);
+      if (parsed && typeof parsed === "object") {
+        savedName = String(parsed.hoTen || "").trim();
+        savedClass = String(parsed.lop || "").trim();
+      }
+    }
+  } catch (_) {}
+  if (!savedName || !savedClass) {
+    try {
+      const rawPassport = localStorage.getItem("hocTapStudentPassportV1");
+      if (rawPassport) {
+        const pp = JSON.parse(rawPassport);
+        if (pp && typeof pp === "object") {
+          if (!savedName && pp.displayName) savedName = String(pp.displayName).trim();
+          if (!savedClass && pp.className) savedClass = String(pp.className).trim();
+        }
+      }
+    } catch (_) {}
+  }
+  if (!oHoTen.value.trim() && savedName) oHoTen.value = savedName;
+  if (!oLop.value.trim() && savedClass) oLop.value = savedClass;
+}
+
+function luuNhanhThongTinHocSinh() {
+  const hoTen = (document.getElementById("hoTenHS")?.value || "").trim();
+  const lop = (document.getElementById("lopHS")?.value || "").trim();
+  try {
+    localStorage.setItem(KHOA_THONG_TIN_HS_GAN_NHAT, JSON.stringify({ hoTen, lop }));
+  } catch (_) {}
+}
+
+function camCoCauHoi(originalIndex) {
+  if (cauHoiCamCo.has(originalIndex)) cauHoiCamCo.delete(originalIndex);
+  else cauHoiCamCo.add(originalIndex);
+  capNhatGiaoDienCamCo();
+}
+
+function capNhatGiaoDienCamCo() {
+  const countEl = document.getElementById("quizSideFlagCount");
+  if (countEl) countEl.textContent = `🚩 ${cauHoiCamCo.size}`;
+  document.querySelectorAll("#khuVucCauHoi .question-item").forEach((el) => {
+    const idx = Number(el.dataset.questionIndex);
+    const flagged = cauHoiCamCo.has(idx);
+    el.classList.toggle("is-flagged", flagged);
+    const btn = el.querySelector(".q-flag-btn");
+    if (btn) {
+      btn.classList.toggle("is-flagged", flagged);
+      btn.setAttribute("aria-pressed", String(flagged));
+      btn.textContent = flagged ? "🚩 Đã gắn cờ" : "🚩 Xem lại";
+    }
+  });
+  document.querySelectorAll(".q-nav-pill").forEach((pill) => {
+    const idx = Number(pill.dataset.questionIndex);
+    pill.classList.toggle("is-flagged", cauHoiCamCo.has(idx));
+  });
+}
+
+function daoCheDoHienThiMobile() {
+  chuyenCheDoHienThiCauHoi(quizDisplayMode === "single" ? "all" : "single");
+}
+
+function dongBoCheckDongYAI(checked) {
+  const mainChk = document.getElementById("dongYChamAI");
+  if (mainChk) mainChk.checked = Boolean(checked);
+}
 
 function khoiTaoSauKhiTaiBaiHoc({ baiHocDiaPhuong, loiKhoDiaPhuong, fromCatch }) {
   const selectBai = document.getElementById("chonBaiHoc");
@@ -340,6 +417,11 @@ function apDungCheDoHienThiCauHoi() {
     if (prevBtn) prevBtn.disabled = quizSingleIndex <= 0;
     if (nextBtn) nextBtn.disabled = quizSingleIndex >= items.length - 1;
   }
+  const dockToggle = document.getElementById("quizDockViewToggleBtn");
+  if (dockToggle) {
+    dockToggle.hidden = !hasMultiple;
+    dockToggle.textContent = isSingle ? "📜 Tất cả" : "🎯 Từng câu";
+  }
 }
 
 function chuyenCheDoHienThiCauHoi(mode) {
@@ -361,16 +443,9 @@ function chuyenCauHoiDonLe(delta) {
 }
 
 function capNhatViTriNutNoiQuizTheoFooter() {
-  const wrap = document.getElementById("quizMobileFloatActions");
   const pop = document.getElementById("quizFloatPopover");
-  const footer = document.querySelector(".site-footer");
-  if (!wrap || wrap.hidden || !footer) return;
-  const fRect = footer.getBoundingClientRect();
-  const overlap = Math.max(0, window.innerHeight - fRect.top);
-  const bottomPx = overlap > 0 ? Math.round(overlap + 14) : 16;
-  wrap.style.bottom = `${bottomPx}px`;
   if (pop && !pop.hidden) {
-    pop.style.bottom = `${bottomPx + 54}px`;
+    pop.style.bottom = "62px";
   }
 }
 
@@ -465,8 +540,10 @@ function capNhatTienDo(luuTienDo = true) {
         }
       }
     }
-    const navBtn = document.querySelector(`.q-nav-pill[data-question-index="${i}"]`);
-    if (navBtn) navBtn.classList.toggle("is-answered", daLamCau);
+    document.querySelectorAll(`.q-nav-pill[data-question-index="${i}"]`).forEach((navBtn) => {
+      navBtn.classList.toggle("is-answered", daLamCau);
+      navBtn.classList.toggle("is-flagged", cauHoiCamCo.has(i));
+    });
   });
 
   thanhThongKe.style.display = "flex";
@@ -476,8 +553,10 @@ function capNhatTienDo(luuTienDo = true) {
   vungTienDoBai.style.width = `${cauHoi.length ? (daLam / cauHoi.length) * 100 : 0}%`;
   const floatWrap = document.getElementById("quizMobileFloatActions");
   const floatCount = document.getElementById("quizFloatCount");
+  const dockSubmit = document.getElementById("quizDockSubmitBtn");
   if (floatCount) floatCount.textContent = `${daLam}/${cauHoi.length}`;
   if (floatWrap) floatWrap.hidden = cauHoi.length === 0;
+  if (dockSubmit) dockSubmit.disabled = daNopBai && !ketQuaChoLuu;
   capNhatThanhStickyQuiz();
   if (luuTienDo) luuTienDoBaiHoc(baiHoc, cauHoi);
 }
@@ -553,6 +632,7 @@ function hienThiBaiHoc() {
   daHetGioBaiLam = false;
   daNopBai = false;
   ketQuaChoLuu = null;
+  cauHoiCamCo = new Set();
   const laTrangLamBai = document.body.dataset.page === "quiz";
   const idx = document.getElementById("chonBaiHoc").value;
   const ketQuaBox = document.getElementById("ketQuaThi");
@@ -566,6 +646,7 @@ function hienThiBaiHoc() {
 
   if (idx === "") {
     document.getElementById("noiDungBaiHoc").style.display = "none";
+    document.body.classList.remove("quiz-focus-active");
     const timer = document.getElementById("quizTimer");
     if (timer) timer.hidden = true;
     if (laTrangLamBai) capNhatTienDo();
@@ -686,6 +767,8 @@ function hienThiBaiHoc() {
   }
 
   document.getElementById("noiDungBaiHoc").style.display = "block";
+  if (laTrangLamBai) document.body.classList.add("quiz-focus-active");
+  tuDienThongTinHocSinh();
   const stickyTitle = document.getElementById("quizStickyLessonTitle");
   if (stickyTitle) {
     stickyTitle.textContent = bai[1] || "Bài kiểm tra";
@@ -767,7 +850,7 @@ function hienThiBaiHoc() {
   cauTrucBaiLamHienTai.questionOrder.forEach((originalIndex, displayIndex) => {
     const item = cauHoi[originalIndex];
     const optionOrder = cauTrucBaiLamHienTai.optionOrders[originalIndex];
-    let html = `<div class="question-item" data-question-index="${originalIndex}"><div class="q-title" id="tieuDeCauHoi${originalIndex}"><span class="q-badge">Câu ${displayIndex + 1}</span> ${lamSachHTML(item.q)} <button type="button" class="btn-tts-inline" onclick="docVanBanTrong('tieuDeCauHoi${originalIndex}', this)" title="Nghe đọc câu hỏi">🔊</button></div>`;
+    let html = `<div class="question-item" data-question-index="${originalIndex}"><div class="q-title" id="tieuDeCauHoi${originalIndex}"><div class="q-title-main"><span class="q-badge">Câu ${displayIndex + 1}</span> ${lamSachHTML(item.q)} <button type="button" class="btn-tts-inline" onclick="docVanBanTrong('tieuDeCauHoi${originalIndex}', this)" title="Nghe đọc câu hỏi">🔊</button></div><button type="button" class="q-flag-btn" onclick="camCoCauHoi(${originalIndex})" aria-pressed="false" title="Đánh dấu câu cần xem lại">🚩 Xem lại</button></div>`;
     if (item.type === "essay") {
       const rubricHtml = Array.isArray(item.rubric) && item.rubric.length > 0
         ? `<details class="essay-rubric-preview" ${cheDoLamBaiHienTai === "practice" ? "" : "hidden"}>
@@ -893,6 +976,7 @@ function hienThiBaiHoc() {
     capNhatKhoaCheDoLamBai(bai, cauHoi);
   }
   capNhatTienDo();
+  capNhatGiaoDienCamCo();
   quizSingleIndex = 0;
   apDungCheDoHienThiCauHoi();
   capNhatViTriNutNoiQuizTheoFooter();
@@ -1274,8 +1358,104 @@ async function luuKetQuaLamBai(ketQua) {
   }
 }
 
-async function nopBai(tuDong = daHetGioBaiLam) {
+function moModalXacNhanNopBai() {
+  const idx = document.getElementById("chonBaiHoc")?.value;
+  if (idx === "" || !duLieuBaiHoc[idx]) return;
+  const bai = duLieuBaiHoc[idx];
+  const cauHoi = layCauHoi(bai);
+  if (!cauHoi || cauHoi.length === 0) return;
+
+  const modal = document.getElementById("modalConfirmSubmitQuiz");
+  if (!modal) {
+    nopBai(false, true);
+    return;
+  }
+
+  const order = (cauTrucBaiLamHienTai && Array.isArray(cauTrucBaiLamHienTai.questionOrder))
+    ? cauTrucBaiLamHienTai.questionOrder
+    : cauHoi.map((_, i) => i);
+  const dapAn = cauHoi.map((item, i) => layDapAnHocSinh(item, i));
+  let answered = 0;
+  const unanswered = [];
+  const flagged = [];
+  order.forEach((origIdx, dispIdx) => {
+    if (daTraLoiCauHoi(cauHoi[origIdx], dapAn[origIdx])) answered += 1;
+    else unanswered.push({ origIdx, num: dispIdx + 1 });
+    if (cauHoiCamCo.has(origIdx)) flagged.push({ origIdx, num: dispIdx + 1 });
+  });
+
+  const summaryEl = document.getElementById("confirmSubmitSummary");
+  if (summaryEl) {
+    summaryEl.innerHTML = `<p>Em đã hoàn thành <strong>${answered}/${cauHoi.length}</strong> câu hỏi${flagged.length ? ` · 🚩 <strong>${flagged.length}</strong> câu cắm cờ xem lại` : ""}.</p>`;
+  }
+
+  const oHoTen = document.getElementById("hoTenHS");
+  const oLop = document.getElementById("lopHS");
+  const missingWrap = document.getElementById("confirmSubmitMissingInfo");
+  const cTen = document.getElementById("confirmHoTenHS");
+  const cLop = document.getElementById("confirmLopHS");
+  const missingInfo = !oHoTen?.value.trim() || !oLop?.value.trim();
+  if (missingWrap) missingWrap.hidden = !missingInfo;
+  if (cTen) cTen.value = oHoTen?.value || "";
+  if (cLop) cLop.value = oLop?.value || "";
+
+  const coTuLuan = cauHoi.some((q, i) => q.type === "essay" && typeof dapAn[i] === "string" && dapAn[i].trim().length > 0);
+  const essayWarn = document.getElementById("confirmSubmitEssayNotice");
+  const mainAiChk = document.getElementById("dongYChamAI");
+  const confirmAiChk = document.getElementById("confirmDongYChamAI");
+  const needAiCheck = coTuLuan && !(mainAiChk && mainAiChk.checked);
+  if (essayWarn) essayWarn.hidden = !needAiCheck;
+  if (confirmAiChk) confirmAiChk.checked = Boolean(mainAiChk && mainAiChk.checked);
+
+  const listsEl = document.getElementById("confirmSubmitLists");
+  if (listsEl) {
+    const parts = [];
+    if (unanswered.length) {
+      parts.push(`<div><strong>Câu chưa làm (${unanswered.length}):</strong><div class="confirm-pill-row">${unanswered.map((u) => `<button type="button" class="q-nav-pill" onclick="dongModal('modalConfirmSubmitQuiz'); cuonDenCauHoi(${u.origIdx})">${u.num}</button>`).join("")}</div></div>`);
+    }
+    if (flagged.length) {
+      parts.push(`<div><strong>Câu đang cắm cờ 🚩 (${flagged.length}):</strong><div class="confirm-pill-row">${flagged.map((f) => `<button type="button" class="q-nav-pill is-flagged" onclick="dongModal('modalConfirmSubmitQuiz'); cuonDenCauHoi(${f.origIdx})">${f.num}</button>`).join("")}</div></div>`);
+    }
+    listsEl.innerHTML = parts.join("");
+  }
+
+  const errEl = document.getElementById("confirmSubmitError");
+  if (errEl) {
+    errEl.hidden = true;
+    errEl.textContent = "";
+  }
+  modal.hidden = false;
+}
+
+function xacNhanNopBaiTuModal() {
+  const missingWrap = document.getElementById("confirmSubmitMissingInfo");
+  const errEl = document.getElementById("confirmSubmitError");
+  const oHoTen = document.getElementById("hoTenHS");
+  const oLop = document.getElementById("lopHS");
+  if (missingWrap && !missingWrap.hidden) {
+    const cTen = (document.getElementById("confirmHoTenHS")?.value || "").trim();
+    const cLop = (document.getElementById("confirmLopHS")?.value || "").trim();
+    if (oHoTen && cTen) oHoTen.value = cTen;
+    if (oLop && cLop) oLop.value = cLop;
+    luuNhanhThongTinHocSinh();
+    if (!cTen || !cLop) {
+      if (errEl) {
+        errEl.hidden = false;
+        errEl.textContent = "Vui lòng nhập đầy đủ Họ tên và Lớp trước khi nộp bài.";
+      }
+      return;
+    }
+  }
+  dongModal("modalConfirmSubmitQuiz");
+  nopBai(false, true);
+}
+
+async function nopBai(tuDong = daHetGioBaiLam, boQuaModal = false) {
   if (dangNopBai || (daNopBai && !ketQuaChoLuu)) return;
+  if (!tuDong && !ketQuaChoLuu && !boQuaModal && document.body.dataset.page === "quiz") {
+    moModalXacNhanNopBai();
+    return;
+  }
   if (ketQuaChoLuu) {
     const nutNopBai = document.querySelector(".quiz-actions .btn-primary");
     dangNopBai = true;
@@ -1983,3 +2163,8 @@ window.addEventListener("scroll", capNhatViTriNutNoiQuizTheoFooter, { passive: t
 window.addEventListener("resize", capNhatViTriNutNoiQuizTheoFooter, { passive: true });
 window.chuyenCheDoHienThiCauHoi = chuyenCheDoHienThiCauHoi;
 window.chuyenCauHoiDonLe = chuyenCauHoiDonLe;
+window.camCoCauHoi = camCoCauHoi;
+window.daoCheDoHienThiMobile = daoCheDoHienThiMobile;
+window.luuNhanhThongTinHocSinh = luuNhanhThongTinHocSinh;
+window.dongBoCheckDongYAI = dongBoCheckDongYAI;
+window.xacNhanNopBaiTuModal = xacNhanNopBaiTuModal;

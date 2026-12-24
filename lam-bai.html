@@ -32,7 +32,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=20261223">
+  <link rel="stylesheet" href="style.css?v=20261224">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.21/dist/katex.min.css">
 </head>
 <body class="student-page" data-page="quiz" onload="taiDanhSachBaiHoc()">
@@ -65,38 +65,47 @@
         <p class="subtitle">Hoàn thành câu hỏi trắc nghiệm, Đúng/Sai &amp; tự luận chấm điểm AI</p>
       </div>
       <div class="btn-group">
-        <a id="linkOnTap" class="btn-secondary btn-sm button-link" href="index.html">← Quay lại ôn tập</a>
+        <a class="btn-secondary btn-sm button-link" href="index.html">← Quay lại ôn tập</a>
       </div>
     </div>
   </section>
 
+  <!-- 1 THANH HEADER THI TẬP TRUNG DUY NHẤT (56px) -->
   <div class="quiz-sticky-bar" id="quizStickyBar" hidden>
     <div class="container quiz-sticky-inner">
-      <span id="quizStickyLessonTitle" class="quiz-sticky-lesson-title" hidden></span>
-      <div id="quizTimer" class="quiz-timer" role="timer" aria-live="off" hidden>
-        <span>Thời gian còn lại</span>
-        <strong id="quizTimerValue">--:--</strong>
+      <div class="quiz-sticky-left">
+        <a id="linkOnTap" class="quiz-sticky-exit" href="index.html" title="Quay lại ôn tập">← Thoát</a>
+        <span id="quizStickyLessonTitle" class="quiz-sticky-lesson-title" hidden></span>
       </div>
-      <div class="stats-bar" id="thanhThongKe" style="display:none;">
-        <div class="stat-pill quiz-progress">
-          <div class="quiz-progress-label">
-            <span class="stat-label">Đã làm</span>
-            <strong id="soCauDaLam">0/0</strong>
-          </div>
-          <div
-            class="quiz-progress-track"
-            id="thanhTienDoBai"
-            role="progressbar"
-            aria-label="Tiến độ hoàn thành bài"
-            aria-valuemin="0"
-            aria-valuemax="0"
-            aria-valuenow="0"
-          >
-            <span id="vungTienDoBai"></span>
+      <div class="quiz-sticky-center">
+        <div id="quizTimer" class="quiz-timer" role="timer" aria-live="off" hidden>
+          <span class="quiz-timer-lbl">Còn lại</span>
+          <strong id="quizTimerValue">--:--</strong>
+        </div>
+        <div class="stats-bar" id="thanhThongKe" style="display:none;">
+          <div class="stat-pill quiz-progress">
+            <div class="quiz-progress-label">
+              <span class="stat-label">Đã làm</span>
+              <strong id="soCauDaLam">0/0</strong>
+            </div>
+            <div
+              class="quiz-progress-track"
+              id="thanhTienDoBai"
+              role="progressbar"
+              aria-label="Tiến độ hoàn thành bài"
+              aria-valuemin="0"
+              aria-valuemax="0"
+              aria-valuenow="0"
+            >
+              <span id="vungTienDoBai"></span>
+            </div>
           </div>
         </div>
       </div>
-      <button type="button" id="quizStickySubmitBtn" class="btn-primary btn-sm quiz-sticky-submit-btn" onclick="nopBai()" hidden>📤 Nộp bài nhanh</button>
+      <div class="quiz-sticky-right">
+        <button type="button" class="nav-icon-btn btn-theme-toggle quiz-sticky-theme-btn" data-icon-only="true" onclick="chuyenDoiGiaoDien()" title="Chuyển chế độ sáng/tối" aria-label="Chuyển chế độ sáng/tối">🌙</button>
+        <button type="button" id="quizStickySubmitBtn" class="btn-primary btn-sm quiz-sticky-submit-btn" onclick="nopBai()" hidden>📤 Nộp bài</button>
+      </div>
     </div>
   </div>
 
@@ -108,27 +117,16 @@
 
     <div id="noiDungBaiHoc" style="display:none;">
       <section class="card quiz-card">
-        <div class="lesson-header">
-          <span class="grade-tag" id="hienThiLopHocTag"></span>
-          <span class="subject-tag" id="hienThiMonHocTag"></span>
-          <span class="lesson-tag" id="hienThiChuDeTag"></span>
-          <h2 id="hienThiTieuDe"></h2>
-          <p id="hienThiGiaoVien" class="lesson-author"></p>
-          <div id="quizMetaBar" class="lesson-quick-meta" hidden></div>
-        </div>
-
-        <div class="quiz-header">
-          <div>
-            <h3>Bài tập củng cố</h3>
-            <p class="hint-text">Điền đầy đủ thông tin trước khi nộp bài để hệ thống ghi nhận kết quả.</p>
+        <div class="lesson-header quiz-compact-header">
+          <div class="quiz-header-tags">
+            <span class="grade-tag" id="hienThiLopHocTag"></span>
+            <span class="subject-tag" id="hienThiMonHocTag"></span>
+            <span class="lesson-tag" id="hienThiChuDeTag"></span>
           </div>
-          <div class="btn-group quiz-mode-bar">
-            <label for="cheDoLamBai" class="sr-only">Chế độ làm bài</label>
-            <select id="cheDoLamBai" onchange="doiCheDoLamBai()">
-              <option value="exam">Chế độ: Kiểm tra (tính điểm)</option>
-              <option value="practice">Chế độ: Luyện tập (xem đáp án ngay)</option>
-            </select>
-            <button type="button" class="btn-secondary btn-sm" onclick="moFlashcard()">🃏 Thẻ ghi nhớ</button>
+          <h2 id="hienThiTieuDe"></h2>
+          <div class="quiz-header-meta-line">
+            <p id="hienThiGiaoVien" class="lesson-author"></p>
+            <div id="quizMetaBar" class="lesson-quick-meta" hidden></div>
           </div>
         </div>
         <p id="trangThaiLichMoQuiz" class="inline-status error" hidden></p>
@@ -144,56 +142,90 @@
         </div>
 
         <div id="khuVucNoiDungLamBai">
-        <div class="student-info-grid">
-          <div class="input-group">
-            <label for="hoTenHS">Họ và tên học sinh *</label>
-            <input type="text" id="hoTenHS" placeholder="Ví dụ: Nguyễn Văn An" maxlength="100" required>
-          </div>
-          <div class="input-group">
-            <label for="lopHS">Lớp *</label>
-            <input type="text" id="lopHS" placeholder="Ví dụ: 6A1" maxlength="30" required>
-          </div>
-        </div>
+          <div class="quiz-workspace-grid">
+            <!-- CỘT TRÁI: KHU VỰC CÂU HỎI -->
+            <div class="quiz-main-col">
+              <p id="thongBaoTienDo" class="inline-status" role="status" aria-live="polite"></p>
+              <div id="khuVucCauHoi" class="questions-list"></div>
+              <div id="quizSingleNavBar" class="quiz-single-nav" hidden>
+                <button type="button" id="btnQuizPrevQ" class="btn-secondary btn-sm" onclick="chuyenCauHoiDonLe(-1)">← Câu trước</button>
+                <span id="quizSinglePos" class="quiz-single-pos">Câu 1 / 1</span>
+                <button type="button" id="btnQuizNextQ" class="btn-primary btn-sm" onclick="chuyenCauHoiDonLe(1)">Câu tiếp →</button>
+              </div>
+              <div id="aiEssayConsent" class="essay-consent" hidden>
+                <label for="dongYChamAI">
+                  <input type="checkbox" id="dongYChamAI">
+                  Tôi đồng ý gửi nội dung câu trả lời tự luận và barem đến Google Gemini để chấm điểm chi tiết theo từng tiêu chí, kèm nhận xét và gợi ý cải thiện. Tên và lớp không gửi cho Gemini; bài làm và kết quả sẽ được lưu trong bảng tính của nhà trường.
+                </label>
+                <p class="hint-text">Không ghi thông tin cá nhân nhạy cảm trong câu trả lời. AI chấm sơ bộ theo barem; giáo viên nên rà soát kết quả. Nếu không đồng ý, bạn chưa thể nộp bài có câu tự luận.</p>
+                <p id="trangThaiChamAI" class="inline-status" role="status" aria-live="polite"></p>
+              </div>
+              <p id="trangThaiNopBai" class="inline-status" role="status" aria-live="polite"></p>
 
-        <p id="thongBaoTienDo" class="inline-status" role="status" aria-live="polite"></p>
-        <div id="quizDisplayModeBar" class="quiz-display-mode-bar" hidden>
-          <span class="quiz-display-label">Chế độ hiển thị:</span>
-          <div class="quiz-display-switch" role="group" aria-label="Chọn chế độ hiển thị câu hỏi">
-            <button type="button" id="btnQuizViewAll" class="filter-chip is-active" aria-pressed="true" onclick="chuyenCheDoHienThiCauHoi('all')">📜 Tất cả câu</button>
-            <button type="button" id="btnQuizViewSingle" class="filter-chip" aria-pressed="false" onclick="chuyenCheDoHienThiCauHoi('single')">🎯 Xem từng câu</button>
+              <div id="ketQuaThi" class="result-box" style="display:none;" role="status" aria-live="polite">
+                <div id="ketQuaThongTin"></div>
+                <div id="ketQuaDiem" class="result-score"></div>
+                <div id="ketQuaSoCau"></div>
+                <div id="ketQuaTuLuan" class="essay-results"></div>
+              </div>
+            </div>
+
+            <!-- CỘT PHẢI: SIDEBAR PHÒNG THI CỐ ĐỊNH (DESKTOP >= 1024px) -->
+            <aside class="quiz-sidebar-col" aria-label="Bảng thông tin và phiếu trả lời">
+              <div class="quiz-side-card quiz-side-student">
+                <div class="student-info-grid quiz-side-info-grid">
+                  <div class="input-group">
+                    <label for="hoTenHS">Họ và tên học sinh *</label>
+                    <input type="text" id="hoTenHS" placeholder="Ví dụ: Nguyễn Văn An" maxlength="100" required oninput="luuNhanhThongTinHocSinh()">
+                  </div>
+                  <div class="input-group">
+                    <label for="lopHS">Lớp *</label>
+                    <input type="text" id="lopHS" placeholder="Ví dụ: 6A1" maxlength="30" required oninput="luuNhanhThongTinHocSinh()">
+                  </div>
+                </div>
+              </div>
+
+              <div class="quiz-side-card quiz-side-controls">
+                <div class="btn-group quiz-mode-bar">
+                  <label for="cheDoLamBai" class="sr-only">Chế độ làm bài</label>
+                  <select id="cheDoLamBai" onchange="doiCheDoLamBai()">
+                    <option value="exam">Chế độ: Kiểm tra (tính điểm)</option>
+                    <option value="practice">Chế độ: Luyện tập (xem đáp án ngay)</option>
+                  </select>
+                  <button type="button" class="btn-secondary btn-sm" onclick="moFlashcard()">🃏 Thẻ ghi nhớ</button>
+                </div>
+                <div id="quizDisplayModeBar" class="quiz-display-mode-bar" hidden>
+                  <span class="quiz-display-label">Hiển thị:</span>
+                  <div class="quiz-display-switch" role="group" aria-label="Chọn chế độ hiển thị câu hỏi">
+                    <button type="button" id="btnQuizViewAll" class="filter-chip is-active" aria-pressed="true" onclick="chuyenCheDoHienThiCauHoi('all')">📜 Tất cả</button>
+                    <button type="button" id="btnQuizViewSingle" class="filter-chip" aria-pressed="false" onclick="chuyenCheDoHienThiCauHoi('single')">🎯 Từng câu</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="quiz-side-card quiz-side-sheet">
+                <div class="quiz-sheet-head">
+                  <strong>Phiếu trả lời</strong>
+                  <span id="quizSideFlagCount" class="quiz-flag-count">🚩 0</span>
+                </div>
+                <div class="quiz-sheet-legend" aria-hidden="true">
+                  <span><i class="q-dot is-todo"></i>Chưa làm</span>
+                  <span><i class="q-dot is-done"></i>Đã làm</span>
+                  <span><i class="q-dot is-flag"></i>Cắm cờ</span>
+                </div>
+                <nav id="thanhDieuHuongCauHoi" class="question-nav-strip" aria-label="Chuyển nhanh câu hỏi" hidden></nav>
+              </div>
+
+              <div class="quiz-side-card quiz-side-actions quiz-actions">
+                <button type="button" class="btn-primary btn-lg quiz-submit-btn" onclick="nopBai()">📤 Nộp bài &amp; Xem điểm</button>
+                <button type="button" class="btn-secondary btn-sm quiz-reset-btn" onclick="lamLaiBai()">↺ Chọn lại đáp án</button>
+              </div>
+            </aside>
           </div>
-        </div>
-        <nav id="thanhDieuHuongCauHoi" class="question-nav-strip" aria-label="Chuyển nhanh câu hỏi" hidden></nav>
-        <div id="khuVucCauHoi" class="questions-list"></div>
-        <div id="quizSingleNavBar" class="quiz-single-nav" hidden>
-          <button type="button" id="btnQuizPrevQ" class="btn-secondary btn-sm" onclick="chuyenCauHoiDonLe(-1)">← Câu trước</button>
-          <span id="quizSinglePos" class="quiz-single-pos">Câu 1 / 1</span>
-          <button type="button" id="btnQuizNextQ" class="btn-primary btn-sm" onclick="chuyenCauHoiDonLe(1)">Câu tiếp →</button>
-        </div>
-        <div id="aiEssayConsent" class="essay-consent" hidden>
-          <label for="dongYChamAI">
-            <input type="checkbox" id="dongYChamAI">
-            Tôi đồng ý gửi nội dung câu trả lời tự luận và barem đến Google Gemini để chấm điểm chi tiết theo từng tiêu chí, kèm nhận xét và gợi ý cải thiện. Tên và lớp không gửi cho Gemini; bài làm và kết quả sẽ được lưu trong bảng tính của nhà trường.
-          </label>
-          <p class="hint-text">Không ghi thông tin cá nhân nhạy cảm trong câu trả lời. AI chấm sơ bộ theo barem; giáo viên nên rà soát kết quả. Nếu không đồng ý, bạn chưa thể nộp bài có câu tự luận.</p>
-          <p id="trangThaiChamAI" class="inline-status" role="status" aria-live="polite"></p>
-        </div>
-
-        <div class="quiz-actions quiz-actions-split">
-          <button type="button" class="btn-secondary quiz-reset-btn" onclick="lamLaiBai()">↺ Chọn lại đáp án</button>
-          <button type="button" class="btn-primary btn-lg quiz-submit-btn" onclick="nopBai()">Nộp bài & Xem điểm</button>
-        </div>
-        <p id="trangThaiNopBai" class="inline-status" role="status" aria-live="polite"></p>
-
-        <div id="ketQuaThi" class="result-box" style="display:none;" role="status" aria-live="polite">
-          <div id="ketQuaThongTin"></div>
-          <div id="ketQuaDiem" class="result-score"></div>
-          <div id="ketQuaSoCau"></div>
-          <div id="ketQuaTuLuan" class="essay-results"></div>
-        </div>
         </div>
       </section>
     </div>
+
     <div id="modalFlashcard" class="app-modal" hidden role="dialog" aria-modal="true" aria-labelledby="tieuDeFlashcard">
       <div class="app-modal-content card">
         <div class="app-modal-header">
@@ -204,18 +236,62 @@
       </div>
     </div>
 
+    <!-- MODAL XÁC NHẬN NỘP BÀI THÔNG MINH -->
+    <div id="modalConfirmSubmitQuiz" class="app-modal" hidden role="dialog" aria-modal="true" aria-labelledby="tieuDeConfirmSubmit">
+      <div class="app-modal-content card confirm-submit-modal">
+        <div class="app-modal-header">
+          <h4 id="tieuDeConfirmSubmit">📤 Xác nhận nộp bài</h4>
+          <button type="button" class="btn-secondary btn-sm" onclick="dongModal('modalConfirmSubmitQuiz')">Đóng</button>
+        </div>
+        <div id="confirmSubmitSummary" class="confirm-submit-summary"></div>
+        <div id="confirmSubmitMissingInfo" class="confirm-submit-missing-info" hidden>
+          <p class="hint-text" style="margin:0 0 8px;"><strong>Nhập thông tin học sinh để ghi nhận điểm:</strong></p>
+          <div class="student-info-grid">
+            <div class="input-group">
+              <label for="confirmHoTenHS">Họ và tên *</label>
+              <input type="text" id="confirmHoTenHS" placeholder="Ví dụ: Nguyễn Văn An" maxlength="100">
+            </div>
+            <div class="input-group">
+              <label for="confirmLopHS">Lớp *</label>
+              <input type="text" id="confirmLopHS" placeholder="Ví dụ: 6A1" maxlength="30">
+            </div>
+          </div>
+        </div>
+        <div id="confirmSubmitEssayNotice" class="confirm-submit-essay-warn" hidden>
+          ⚠️ Bài có câu tự luận nhưng em chưa tích đồng ý chấm điểm bằng AI. Em có thể tích ngay bên dưới trước khi nộp.
+          <label class="confirm-ai-inline-check">
+            <input type="checkbox" id="confirmDongYChamAI" onchange="dongBoCheckDongYAI(this.checked)">
+            Tôi đồng ý gửi câu trả lời tự luận cho Gemini AI chấm theo barem.
+          </label>
+        </div>
+        <div id="confirmSubmitLists" class="confirm-submit-lists"></div>
+        <p id="confirmSubmitError" class="inline-status error" hidden></p>
+        <div class="btn-group confirm-submit-actions">
+          <button type="button" class="btn-secondary" onclick="dongModal('modalConfirmSubmitQuiz')">← Kiểm tra lại</button>
+          <button type="button" id="btnConfirmSubmitNow" class="btn-primary" onclick="xacNhanNopBaiTuModal()">✅ Xác nhận nộp bài</button>
+        </div>
+      </div>
+    </div>
+
     <div id="quizFloatPopover" class="quiz-float-popover" hidden role="dialog" aria-label="Bảng câu hỏi nhanh">
       <div class="quiz-float-popover-head">
         <span>📋 Danh sách câu hỏi</span>
         <button type="button" class="btn-secondary btn-sm" onclick="chuyenDoiBangNhayCauHoiMobile(false)">Đóng</button>
       </div>
+      <div class="quiz-sheet-legend" style="margin-bottom:8px;" aria-hidden="true">
+        <span><i class="q-dot is-todo"></i>Chưa làm</span>
+        <span><i class="q-dot is-done"></i>Đã làm</span>
+        <span><i class="q-dot is-flag"></i>Cắm cờ</span>
+      </div>
       <div id="quizFloatPills" class="quiz-float-pills"></div>
     </div>
 
-    <div id="quizMobileFloatActions" class="quiz-mobile-float" hidden>
-      <button type="button" id="quizFloatNavBtn" class="quiz-float-btn" onclick="chuyenDoiBangNhayCauHoiMobile()">📋 Câu hỏi (<span id="quizFloatCount">0/0</span>)</button>
-      <button type="button" id="quizFloatTopBtn" class="quiz-float-top" onclick="window.scrollTo({ top: 0, behavior: 'smooth' })" aria-label="Cuộn lên đầu trang" title="Lên đầu trang">↑</button>
-    </div>
+    <!-- THANH DOCK ĐÁY CỐ ĐỊNH TRÊN MOBILE (<= 1023px, 54px) -->
+    <nav id="quizMobileFloatActions" class="quiz-mobile-dock" aria-label="Thanh thao tác nhanh khi làm bài" hidden>
+      <button type="button" id="quizFloatNavBtn" class="quiz-dock-btn" onclick="chuyenDoiBangNhayCauHoiMobile()">📋 Câu <span id="quizFloatCount">0/0</span></button>
+      <button type="button" id="quizDockViewToggleBtn" class="quiz-dock-btn" onclick="daoCheDoHienThiMobile()">🎯 Từng câu</button>
+      <button type="button" id="quizDockSubmitBtn" class="quiz-dock-btn is-submit" onclick="nopBai()">📤 Nộp bài</button>
+    </nav>
   </main>
 
   <footer class="site-footer">
@@ -238,7 +314,7 @@
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.21/dist/katex.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.21/dist/contrib/auto-render.min.js"></script>
   <script defer src="common.js?v=20261223"></script>
-  <script defer src="quiz.js?v=20261221v"></script>
-  <script defer src="ai-chatbot.js?v=20261223"></script>
+  <script defer src="quiz.js?v=20261224"></script>
+  <script defer src="ai-chatbot.js?v=20261224"></script>
 </body>
 </html>

@@ -247,8 +247,13 @@
     const btn = document.getElementById("aiChatToggleBtn");
     const win = document.getElementById("aiChatWindow");
     const hideFs = dangToanManHinh();
-    if (btn) btn.classList.toggle("is-hidden-fs", hideFs);
-    if (hideFs && win && !win.hidden) {
+    const hideExam = dangLamBaiKiemTraChuaNop();
+    const shouldHide = hideFs || hideExam;
+    if (btn) {
+      btn.classList.toggle("is-hidden-fs", hideFs);
+      btn.classList.toggle("is-hidden-exam", hideExam);
+    }
+    if (shouldHide && win && !win.hidden) {
       dongCuaSoChat();
     }
 
@@ -298,7 +303,13 @@
       input.placeholder = locked ? "Gia sư AI tạm nghỉ trong giờ kiểm tra..." : "Nhập câu hỏi Tin học của em...";
     }
     if (sendBtn) sendBtn.disabled = locked || chatBusy;
-    if (toggleBtn) toggleBtn.classList.toggle("is-exam-locked", locked);
+    if (toggleBtn) {
+      toggleBtn.classList.toggle("is-exam-locked", locked);
+      toggleBtn.classList.toggle("is-hidden-exam", locked);
+    }
+    if (locked && chatOpen) {
+      dongCuaSoChat();
+    }
   }
 
   function ganSuKienCopyCode(container) {
