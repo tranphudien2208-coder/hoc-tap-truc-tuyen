@@ -1478,7 +1478,7 @@ body.dark-mode .lab3d-stage-wrap {
 #lab3DCanvas {
   display: block;
   width: 100%;
-  height: 520px;
+  height: clamp(470px, 60vh, 580px);
   touch-action: none;
   outline: none;
 }
@@ -2461,11 +2461,24 @@ body.dark-mode .lab3d-walk-skin-bar {
   }
 
   body[data-page="tools"] .lab3d-stage-wrap:not(.is-immersive-fullscreen) #lab3DCanvas {
-    height: clamp(360px, calc(100dvh - 300px), 460px);
+    height: clamp(430px, 55vh, 520px);
   }
 
   body[data-page="tools"] .lab3d-quick-dock {
     margin-top: 8px;
+    gap: 6px;
+  }
+
+  body[data-page="tools"] .lab3d-dock-zones,
+  body[data-page="tools"] .lab3d-dock-actions {
+    gap: 5px;
+  }
+
+  body[data-page="tools"] .lab3d-quick-dock .filter-chip,
+  body[data-page="tools"] .lab3d-quick-dock .btn-sm {
+    padding: 5px 9px;
+    font-size: 12px;
+    min-height: 32px;
   }
 }
 

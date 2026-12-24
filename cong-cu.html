@@ -28,7 +28,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css?v=20261223">
-  <link rel="stylesheet" href="lab3d.css?v=20261223f">
+  <link rel="stylesheet" href="lab3d.css?v=20261224f">
   <script type="importmap">
     {
       "imports": {
@@ -123,8 +123,8 @@
             <button type="button" id="lab3DPodiumCloseBtn" class="btn btn-secondary btn-sm" aria-label="Đóng bảng trợ lý">✕</button>
           </div>
           <div class="lab3d-podium-actions">
-            <button type="button" class="filter-chip" data-guide-zone="primary" onclick="chonCapHocDanHuongLab3D('primary')">🟢 Tiểu học (4)</button>
-            <button type="button" class="filter-chip" data-guide-zone="secondary" onclick="chonCapHocDanHuongLab3D('secondary')">🔵 THCS (4)</button>
+            <button type="button" class="filter-chip" data-guide-zone="primary" onclick="chonCapHocDanHuongLab3D('primary')">🟢 Tiểu học (5)</button>
+            <button type="button" class="filter-chip" data-guide-zone="secondary" onclick="chonCapHocDanHuongLab3D('secondary')">🔵 THCS (3)</button>
             <button type="button" class="filter-chip" data-guide-zone="high" onclick="chonCapHocDanHuongLab3D('high')">🟣 THPT (4)</button>
             <button type="button" class="filter-chip" data-guide-zone="none" onclick="chonCapHocDanHuongLab3D('none')">✨ Tắt dẫn hướng</button>
           </div>
@@ -145,6 +145,7 @@
           <button type="button" class="filter-chip" data-cam-zone="secondary" onclick="datGocNhinLab3D('secondary')">🔵 THCS</button>
           <button type="button" class="filter-chip" data-cam-zone="high" onclick="datGocNhinLab3D('high')">🟣 THPT</button>
           <button type="button" id="lab3DTourBtn" class="filter-chip" onclick="batDauThamQuanLab3D()" title="Tự động lướt qua 5 điểm nhấn Phòng Lab">🎬 Tham quan</button>
+          <button type="button" id="lab3DResetCamBtn" class="filter-chip" onclick="datGocNhinLab3D('overview')" title="Đưa góc nhìn về vị trí ban đầu">🎯 Reset góc nhìn</button>
         </div>
         <div class="lab3d-dock-actions">
           <div class="lab3d-view-switch" role="group" aria-label="Chọn 3 chế độ góc nhìn 3D">
@@ -1101,8 +1102,8 @@
   <script defer src="tools-pixel.js?v=20261223d"></script>
   <script defer src="tools-sheet.js?v=20261217"></script>
   <script defer src="tools-logic-shortcuts.js?v=20261223e"></script>
-  <script defer src="tools-lab3d-addons.js?v=20261221u"></script>
-  <script type="module" src="tools-lab3d.js?v=20261223e"></script>
+  <script defer src="tools-lab3d-addons.js?v=20261224f"></script>
+  <script type="module" src="tools-lab3d.js?v=20261224f"></script>
   <script defer src="ai-chatbot.js?v=20261223"></script>
 </body>
 </html>

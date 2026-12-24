@@ -13,37 +13,37 @@ const LAB_TOUR_STOPS = [
   {
     key: "overview",
     title: "🏠 1/5 · Toàn cảnh Phòng Lab 3D",
-    desc: "Khám phá 3 góc Tiểu học, THCS, THPT cùng 12 công cụ thực hành tương tác.",
-    pos: [0, 9.6, 14.4],
-    target: [0, 1.4, -0.5]
+    desc: "Không gian rộng 28×20 với 3 góc Tiểu học, THCS, THPT cùng 12 công cụ thực hành tương tác.",
+    pos: [0, 14.5, 22.5],
+    target: [0, 1.4, -0.8]
   },
   {
     key: "primary",
-    title: "🟢 2/5 · Góc Tiểu học",
-    desc: "Bàn phím 10 ngón, luyện chuột, cây thư mục và sa bàn robot mê cung khối lệnh.",
-    pos: [-1.4, 5.4, 6.2],
-    target: [-5.5, 1.2, -0.4]
+    title: "🟢 2/5 · Góc Tiểu học (5 thiết bị)",
+    desc: "Bàn phím 10 ngón, luyện chuột, cây thư mục, sa bàn robot mê cung và trạm phím tắt.",
+    pos: [-2.2, 7.6, 8.2],
+    target: [-9.2, 1.3, 0.2]
   },
   {
     key: "secondary",
-    title: "🔵 3/5 · Góc THCS & Mạng LAN",
-    desc: "Bảng LED nhị phân, thuật toán, Laptop Excel và Router Wi-Fi truyền gói tin tới Server.",
-    pos: [0.5, 4.4, 3.6],
-    target: [1.1, 2.2, -4.6]
+    title: "🔵 3/5 · Góc THCS & Bảng Thông Minh",
+    desc: "Bảng trắng thông minh trung tâm, LED nhị phân, cột thuật toán và Laptop Excel.",
+    pos: [0.0, 6.2, 2.8],
+    target: [0.0, 2.4, -7.8]
   },
   {
     key: "hardware",
-    title: "🔧 4/5 · Bàn Phần cứng PC 3D",
-    desc: "Thùng máy kính trong suốt cho phép tách rời 7 linh kiện và làm quiz nhanh.",
-    pos: [2.0, 2.5, 5.4],
-    target: [3.65, 1.45, 2.55]
+    title: "🔧 4/5 · Đảo Phần cứng PC 3D",
+    desc: "Thùng máy kính đặt tại đảo tròn trung tâm — tách rời 7 linh kiện và làm quiz nhanh.",
+    pos: [-2.4, 3.0, 6.4],
+    target: [0, 1.48, 1.8]
   },
   {
     key: "high",
-    title: "🟣 5/5 · Góc THPT",
-    desc: "Bàn 2 màn hình lập trình Python/HTML, Tủ Rack Server SQL và Tranh LED Pixel RGB.",
-    pos: [1.8, 5.2, 6.4],
-    target: [5.8, 1.6, -1.2]
+    title: "🟣 5/5 · Góc THPT & Mạng LAN",
+    desc: "Bàn 2 màn hình lập trình Python/HTML, Tủ Rack Server SQL, Cổng Logic và Tranh LED Pixel RGB.",
+    pos: [2.2, 7.6, 8.0],
+    target: [9.8, 1.8, -1.6]
   }
 ];
 const LAB_PORTRAIT_TOOLS = new Set(["typing", "playground", "sql"]);
@@ -70,9 +70,9 @@ const LAB_DEVICE_SPECS = [
     zoneLabel: "🟢 Góc Tiểu học",
     title: "⌨️ Bàn phím cơ 3D · Gõ 10 ngón & Telex/VNI",
     shortTitle: "⌨️ Bàn phím cơ 3D (Gõ 10 ngón)",
-    camPos: [-3.4, 3.3, 0.2],
-    lookAt: [-6.5, 1.0, -2.5],
-    interactAt: [-6.5, -2.5],
+    camPos: [-6.0, 3.5, -1.4],
+    lookAt: [-10.2, 1.0, -4.8],
+    interactAt: [-10.2, -4.8],
     lampPos: [0.85, 0.96, -0.45]
   },
   {
@@ -82,9 +82,9 @@ const LAB_DEVICE_SPECS = [
     zoneLabel: "🟢 Góc Tiểu học",
     title: "🖱️ Bàn di chuột & Chuột 3D · Luyện chuột",
     shortTitle: "🖱️ Chuột 3D (Luyện chuột)",
-    camPos: [-3.4, 3.3, 4.1],
-    lookAt: [-6.5, 1.0, 1.4],
-    interactAt: [-6.5, 1.4],
+    camPos: [-6.0, 3.5, 3.0],
+    lookAt: [-10.2, 1.0, -0.4],
+    interactAt: [-10.2, -0.4],
     lampPos: [0.78, 0.96, -0.45]
   },
   {
@@ -94,9 +94,9 @@ const LAB_DEVICE_SPECS = [
     zoneLabel: "🟢 Góc Tiểu học",
     title: "📁 Máy tính & Tủ hồ sơ 3D · Cây thư mục",
     shortTitle: "📁 PC & Tủ hồ sơ 3D (Cây thư mục)",
-    camPos: [-1.5, 3.4, -0.3],
-    lookAt: [-4.0, 1.3, -3.5],
-    interactAt: [-3.6, -3.5],
+    camPos: [-6.2, 3.6, 7.6],
+    lookAt: [-10.0, 1.3, 4.0],
+    interactAt: [-9.6, 4.0],
     lampPos: [-0.82, 0.96, 0.45]
   },
   {
@@ -106,9 +106,9 @@ const LAB_DEVICE_SPECS = [
     zoneLabel: "🟢 Góc Tiểu học",
     title: "🤖 Bàn Sa bàn Robot 3D · Mê cung khối lệnh",
     shortTitle: "🤖 Sa bàn Mê cung 3D (Khối lệnh)",
-    camPos: [-1.5, 3.6, 5.2],
-    lookAt: [-4.0, 1.15, 2.3],
-    interactAt: [-4.0, 2.3],
+    camPos: [-4.2, 3.8, 9.2],
+    lookAt: [-7.0, 1.15, 6.0],
+    interactAt: [-7.0, 6.0],
     lampPos: [0.76, 0.96, -0.76]
   },
   {
@@ -118,9 +118,9 @@ const LAB_DEVICE_SPECS = [
     zoneLabel: "🔵 Góc THCS",
     title: "🔢 Bảng LED Nhị phân 3D · Hệ đếm & Đơn vị",
     shortTitle: "🔢 Bảng LED Nhị phân 3D (Hệ đếm)",
-    camPos: [-1.6, 3.3, -1.6],
-    lookAt: [-1.6, 3.05, -5.65],
-    interactAt: [-1.6, -4.9],
+    camPos: [-5.6, 3.8, -4.8],
+    lookAt: [-5.6, 3.35, -9.65],
+    interactAt: [-5.6, -8.5],
     lampPos: [1.22, 0.65, 0.14]
   },
   {
@@ -130,9 +130,9 @@ const LAB_DEVICE_SPECS = [
     zoneLabel: "🔵 Góc THCS",
     title: "📊 Màn hình Thuật toán 3D · Tìm kiếm & Sắp xếp",
     shortTitle: "📊 Cột Thuật toán 3D (Lớp 7)",
-    camPos: [1.6, 3.3, -1.6],
-    lookAt: [1.6, 3.05, -5.65],
-    interactAt: [1.6, -4.9],
+    camPos: [5.6, 3.8, -4.8],
+    lookAt: [5.6, 3.35, -9.65],
+    interactAt: [5.6, -8.5],
     lampPos: [1.22, 0.65, 0.14]
   },
   {
@@ -142,9 +142,9 @@ const LAB_DEVICE_SPECS = [
     zoneLabel: "🔵 Góc THCS",
     title: "📑 Bàn Laptop Bảng tính · Công thức Excel",
     shortTitle: "📑 Laptop Bảng tính 3D (Lớp 7–9)",
-    camPos: [0.0, 3.2, 2.3],
-    lookAt: [0.0, 1.1, -1.6],
-    interactAt: [0.0, -1.6],
+    camPos: [-2.0, 3.4, -0.4],
+    lookAt: [-2.0, 1.1, -4.8],
+    interactAt: [-2.0, -4.8],
     lampPos: [-0.82, 0.96, 0.45]
   },
   {
@@ -154,9 +154,9 @@ const LAB_DEVICE_SPECS = [
     zoneLabel: "🟣 Góc THPT",
     title: "💻 Bàn 2 màn hình cong 3D · Python & HTML/CSS",
     shortTitle: "💻 Bàn 2 màn hình 3D (Code)",
-    camPos: [1.2, 3.5, 0.8],
-    lookAt: [4.1, 1.4, -2.6],
-    interactAt: [4.1, -2.6],
+    camPos: [4.2, 3.7, -0.6],
+    lookAt: [7.6, 1.4, -4.6],
+    interactAt: [7.6, -4.6],
     lampPos: [-1.05, 0.96, 0.48]
   },
   {
@@ -166,9 +166,9 @@ const LAB_DEVICE_SPECS = [
     zoneLabel: "🟣 Góc THPT",
     title: "🗄️ Tủ Rack Server 3D · SQL trực tuyến",
     shortTitle: "🗄️ Tủ Server 3D (SQLite)",
-    camPos: [3.4, 3.4, 0.6],
-    lookAt: [7.2, 1.75, -3.1],
-    interactAt: [7.2, -3.1],
+    camPos: [7.2, 3.6, -0.2],
+    lookAt: [11.2, 1.75, -4.8],
+    interactAt: [11.2, -4.8],
     lampPos: [0.55, 3.2, 0.48]
   },
   {
@@ -178,9 +178,9 @@ const LAB_DEVICE_SPECS = [
     zoneLabel: "🟣 Góc THPT",
     title: "🎨 Tranh LED Pixel Art 3D · Bit & Mã màu RGB",
     shortTitle: "🎨 Tranh LED Pixel 3D (RGB)",
-    camPos: [4.4, 3.3, 2.1],
-    lookAt: [8.55, 2.95, 1.8],
-    interactAt: [7.8, 1.8],
+    camPos: [8.4, 3.5, 2.2],
+    lookAt: [13.55, 3.2, 1.8],
+    interactAt: [12.4, 1.8],
     lampPos: [0.95, 0.95, 0.14]
   },
   {
@@ -190,21 +190,21 @@ const LAB_DEVICE_SPECS = [
     zoneLabel: "🟣 Góc THPT",
     title: "🔌 Bàn Mạch Cổng Logic 3D · Bảng chân trị",
     shortTitle: "🔌 Cổng Logic 3D (Lớp 10)",
-    camPos: [3.2, 3.0, 2.5],
-    lookAt: [5.95, 1.1, 0.25],
-    interactAt: [5.95, 0.25],
+    camPos: [4.8, 3.2, 4.2],
+    lookAt: [8.2, 1.1, 1.4],
+    interactAt: [8.2, 1.4],
     lampPos: [0.72, 0.96, -0.45]
   },
   {
     key: "shortcuts",
     tabKey: "shortcuts",
-    zone: "secondary",
-    zoneLabel: "🔵 Góc THCS",
+    zone: "primary",
+    zoneLabel: "🟢 Góc Tiểu học",
     title: "⚡ Trạm Phím tắt Thực chiến 3D · Ctrl + Z / C",
     shortTitle: "⚡ Phím tắt Thực chiến 3D",
-    camPos: [-1.35, 3.1, 4.4],
-    lookAt: [-1.35, 1.15, 1.85],
-    interactAt: [-1.35, 1.85],
+    camPos: [-4.6, 3.1, 1.4],
+    lookAt: [-6.8, 1.15, -2.0],
+    interactAt: [-6.8, -2.0],
     lampPos: [0.68, 0.96, -0.42]
   }
 ];
@@ -217,8 +217,8 @@ const LAB_EXTRA_PROPS = [
     zoneLabel: "👨‍🏫 Trợ lý Thầy Điền",
     title: "👨‍🏫 Bục Trợ lý Thầy Điền",
     shortTitle: "👨‍🏫 Trợ lý (Chọn cấp học)",
-    interactAt: [0, 4.35],
-    radius: 2.05
+    interactAt: [-4.2, 6.8],
+    radius: 2.2
   },
   {
     key: "door",
@@ -227,34 +227,34 @@ const LAB_EXTRA_PROPS = [
     zoneLabel: "🎮 Quảng trường Trò chơi",
     title: "🎮 Sang Quảng trường Trò chơi 2D",
     shortTitle: "🎮 Cửa sang Trò chơi",
-    interactAt: [8.25, 4.25],
-    radius: 2.25
+    interactAt: [12.9, 7.2],
+    radius: 2.4
   }
 ];
 
 const LAB_COLLIDERS = [
-  { minX: -7.7, maxX: -5.3, minZ: -3.35, maxZ: -1.65 }, // typing
-  { minX: -7.6, maxX: -5.4, minZ: 0.65, maxZ: 2.15 },   // mouse
-  { minX: -5.1, maxX: -2.15, minZ: -4.25, maxZ: -2.75 }, // explorer + cabinet
-  { minX: -5.05, maxX: -2.95, minZ: 1.25, maxZ: 3.35 }, // maze
-  { minX: -1.15, maxX: 1.15, minZ: -2.35, maxZ: -0.85 }, // sheet
-  { minX: 2.75, maxX: 5.45, minZ: -3.45, maxZ: -1.75 }, // playground
-  { minX: 6.4, maxX: 8.0, minZ: -3.85, maxZ: -2.35 },   // sql rack
-  { minX: -0.78, maxX: 0.78, minZ: 3.82, maxZ: 4.92 },  // podium
-  { minX: -8.5, maxX: -7.55, minZ: -5.45, maxZ: -4.45 }, // chậu cây sau-trái
-  { minX: 7.55, maxX: 8.5, minZ: -0.35, maxZ: 0.75 },   // chậu cây phải (gần Pixel)
-  { minX: -8.5, maxX: -7.55, minZ: 4.45, maxZ: 5.45 },   // chậu cây trước-trái
-  { minX: -6.7, maxX: -4.5, minZ: -5.85, maxZ: -5.05 },  // kệ sách Tin học
-  { minX: 4.35, maxX: 6.45, minZ: -5.85, maxZ: -5.05 },   // kệ cúp trưng bày
-  { minX: 5.1, maxX: 6.8, minZ: -0.35, maxZ: 0.85 },      // bàn mạch cổng logic 3D
-  { minX: -2.15, maxX: -0.55, minZ: 1.3, maxZ: 2.4 }      // trạm phím tắt thực chiến 3D
+  { minX: -11.4, maxX: -9.0, minZ: -5.8, maxZ: -3.8 },   // typing
+  { minX: -11.4, maxX: -9.0, minZ: -1.4, maxZ: 0.6 },    // mouse
+  { minX: -11.4, maxX: -8.35, minZ: 2.8, maxZ: 4.95 },   // explorer + cabinet
+  { minX: -8.1, maxX: -5.9, minZ: 4.9, maxZ: 7.1 },      // maze
+  { minX: -7.75, maxX: -5.85, minZ: -2.75, maxZ: -1.25 }, // shortcuts
+  { minX: -3.15, maxX: -0.85, minZ: -5.6, maxZ: -3.95 }, // sheet
+  { minX: 6.1, maxX: 9.1, minZ: -5.6, maxZ: -3.6 },      // playground
+  { minX: 10.2, maxX: 12.2, minZ: -5.7, maxZ: -3.9 },    // sql rack
+  { minX: 7.15, maxX: 9.25, minZ: 0.55, maxZ: 2.25 },    // logic
+  { minX: -5.0, maxX: -3.4, minZ: 6.25, maxZ: 7.4 },     // podium
+  { minX: -13.4, maxX: -12.1, minZ: -9.1, maxZ: -7.9 },  // chậu cây sau-trái
+  { minX: -13.4, maxX: -12.1, minZ: 7.6, maxZ: 8.8 },    // chậu cây trước-trái
+  { minX: 12.0, maxX: 13.3, minZ: -2.2, maxZ: -1.0 },    // chậu cây phải (gần Pixel)
+  { minX: -13.7, maxX: -12.85, minZ: -7.65, maxZ: -5.35 }, // kệ sách Tin học (tường trái)
+  { minX: 10.65, maxX: 12.95, minZ: -9.85, maxZ: -9.0 }  // kệ cúp trưng bày (tường sau)
 ];
 
 const LAB_CAMERA_PRESETS = {
-  overview: { pos: [0, 9.6, 14.4], mobilePos: [0, 11.4, 17.8], target: [0, 1.4, -0.5] },
-  primary: { pos: [-1.4, 6.2, 7.6], mobilePos: [-1.2, 7.2, 9.4], target: [-5.5, 1.3, -0.4] },
-  secondary: { pos: [0, 5.2, 6.4], mobilePos: [0, 6.0, 8.2], target: [0, 2.1, -3.4] },
-  high: { pos: [1.4, 6.2, 7.6], mobilePos: [1.2, 7.2, 9.4], target: [5.5, 1.6, -0.6] }
+  overview: { pos: [0, 14.5, 22.5], mobilePos: [0, 17.5, 26.5], target: [0, 1.4, -0.8] },
+  primary: { pos: [-1.8, 7.8, 9.6], mobilePos: [-1.5, 9.2, 12.2], target: [-9.2, 1.3, 0.2] },
+  secondary: { pos: [0, 6.8, 5.2], mobilePos: [0, 8.2, 7.4], target: [0, 2.3, -7.2] },
+  high: { pos: [1.8, 7.8, 9.6], mobilePos: [1.5, 9.2, 12.2], target: [9.4, 1.8, -1.2] }
 };
 
 const lab3dState = {
@@ -287,7 +287,7 @@ const lab3dState = {
   themeElements: null,
   player: {
     x: 0,
-    z: 2.2,
+    z: 5.8,
     radius: 0.36,
     speed: 4.2,
     walkPhase: 0,
@@ -343,7 +343,8 @@ const lab3dState = {
   pendantMats: [],
   baseboardMats: [],
   floatingBadges: [],
-  toolsHostAnchor: null
+  toolsHostAnchor: null,
+  wallGroups: null
 };
 
 /* --- Chất lượng đồ họa (hocTapLab3dQualityV1: "high" | "low") --- */
@@ -1261,7 +1262,7 @@ function taoTuCupTrungBay3D(x, z) {
 function taoDenThaTranLed3D(x, z, accentColor) {
   const THREE = lab3dState.THREE;
   const g = new THREE.Group();
-  g.position.set(x, 5.42, z);
+  g.position.set(x, 6.35, z);
 
   const wireMat = new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.7, roughness: 0.35 });
   [-1.05, 1.05].forEach((wx) => {
@@ -1531,8 +1532,8 @@ function ganHitBoxVaMetadata(group, spec, boxSize, boxOffsetY, anchorY) {
 function taoThietBiBanPhim(spec) {
   const THREE = lab3dState.THREE;
   const g = new THREE.Group();
-  g.position.set(-6.5, 0, -2.5);
-  g.rotation.y = 0.35;
+  g.position.set(-10.2, 0, -4.8);
+  g.rotation.y = 0.55;
 
   g.add(taoBanHoc3D(2.1, 1.3, 0.85, 0xf1f5f9, 0x475569, 0x22c55e));
   const chairTyping = taoGheXoayCongThaiHoc3D(0x16a34a, 0, 1.02);
@@ -1586,8 +1587,8 @@ function taoThietBiBanPhim(spec) {
 function taoThietBiChuot(spec) {
   const THREE = lab3dState.THREE;
   const g = new THREE.Group();
-  g.position.set(-6.5, 0, 1.4);
-  g.rotation.y = 0.26;
+  g.position.set(-10.2, 0, -0.4);
+  g.rotation.y = 0.55;
 
   g.add(taoBanHoc3D(1.9, 1.25, 0.85, 0xf1f5f9, 0x475569, 0x10b981));
   const chairMouse = taoGheXoayCongThaiHoc3D(0x059669, 0, 0.98);
@@ -1645,8 +1646,8 @@ function taoThietBiChuot(spec) {
 function taoThietBiCayThuMuc(spec) {
   const THREE = lab3dState.THREE;
   const g = new THREE.Group();
-  g.position.set(-4.0, 0, -3.5);
-  g.rotation.y = 0.1;
+  g.position.set(-10.2, 0, 4.0);
+  g.rotation.y = 0.4;
 
   g.add(taoBanHoc3D(2.0, 1.25, 0.85, 0xe2e8f0, 0x334155, 0x22c55e));
   const chairExplorer = taoGheXoayCongThaiHoc3D(0x10b981, -0.22, 1.0);
@@ -1722,7 +1723,8 @@ function taoThietBiCayThuMuc(spec) {
 function taoThietBiMeCung(spec) {
   const THREE = lab3dState.THREE;
   const g = new THREE.Group();
-  g.position.set(-4.0, 0, 2.3);
+  g.position.set(-7.0, 0, 6.0);
+  g.rotation.y = 0.25;
 
   g.add(taoBanHoc3D(1.85, 1.85, 0.86, 0xdcfce7, 0x15803d));
 
@@ -1793,7 +1795,7 @@ function taoThietBiMeCung(spec) {
 function taoThietBiHeDem(spec) {
   const THREE = lab3dState.THREE;
   const g = new THREE.Group();
-  g.position.set(-1.6, 3.05, -5.65);
+  g.position.set(-5.6, 3.35, -9.65);
 
   const frame = new THREE.Mesh(
     new THREE.BoxGeometry(2.75, 1.55, 0.18),
@@ -1837,7 +1839,7 @@ function taoThietBiHeDem(spec) {
 function taoThietBiThuatToan(spec) {
   const THREE = lab3dState.THREE;
   const g = new THREE.Group();
-  g.position.set(1.6, 3.05, -5.65);
+  g.position.set(5.6, 3.35, -9.65);
 
   const frame = new THREE.Mesh(
     new THREE.BoxGeometry(2.75, 1.55, 0.18),
@@ -1875,7 +1877,8 @@ function taoThietBiThuatToan(spec) {
 function taoThietBiBangTinh(spec) {
   const THREE = lab3dState.THREE;
   const g = new THREE.Group();
-  g.position.set(0, 0, -1.6);
+  g.position.set(-2.0, 0, -4.8);
+  g.rotation.y = 0.1;
 
   g.add(taoBanHoc3D(2.05, 1.28, 0.86, 0xeff6ff, 0x1d4ed8, 0x3b82f6));
   const chairSheet = taoGheXoayCongThaiHoc3D(0x2563eb, 0, 1.02);
@@ -1926,8 +1929,8 @@ function taoThietBiBangTinh(spec) {
 function taoThietBiCongLogic3D(spec) {
   const THREE = lab3dState.THREE;
   const g = new THREE.Group();
-  g.position.set(5.95, 0, 0.25);
-  g.rotation.y = -0.35;
+  g.position.set(8.2, 0, 1.4);
+  g.rotation.y = -0.5;
 
   g.add(taoBanHoc3D(1.7, 1.15, 0.86, 0x1e293b, 0x7c3aed, 0x22c55e));
 
@@ -1994,8 +1997,8 @@ function taoThietBiCongLogic3D(spec) {
 function taoThietBiPhimTat3D(spec) {
   const THREE = lab3dState.THREE;
   const g = new THREE.Group();
-  g.position.set(-1.35, 0, 1.85);
-  g.rotation.y = 0.25;
+  g.position.set(-6.8, 0, -2.0);
+  g.rotation.y = 0.4;
 
   g.add(taoBanHoc3D(1.55, 1.05, 0.86, 0xeff6ff, 0x0284c7, 0x38bdf8));
 
@@ -2052,8 +2055,8 @@ function taoThietBiPhimTat3D(spec) {
 function taoThietBiLapTrinh(spec) {
   const THREE = lab3dState.THREE;
   const g = new THREE.Group();
-  g.position.set(4.1, 0, -2.6);
-  g.rotation.y = -0.35;
+  g.position.set(7.6, 0, -4.6);
+  g.rotation.y = -0.45;
 
   g.add(taoBanHoc3D(2.5, 1.32, 0.86, 0x1e293b, 0x7c3aed, 0xa855f7));
   const chairCode = taoGheXoayCongThaiHoc3D(0x7c3aed, 0, 1.06);
@@ -2108,8 +2111,8 @@ function taoThietBiLapTrinh(spec) {
 function taoThietBiServerSql(spec) {
   const THREE = lab3dState.THREE;
   const g = new THREE.Group();
-  g.position.set(7.2, 0, -3.1);
-  g.rotation.y = -0.3;
+  g.position.set(11.2, 0, -4.8);
+  g.rotation.y = -0.4;
 
   const rack = new THREE.Mesh(
     new THREE.BoxGeometry(1.38, 3.15, 1.15),
@@ -2150,7 +2153,7 @@ function taoThietBiServerSql(spec) {
 function taoThietBiPixelArt(spec) {
   const THREE = lab3dState.THREE;
   const g = new THREE.Group();
-  g.position.set(8.62, 2.95, 1.8);
+  g.position.set(13.62, 3.2, 1.8);
   g.rotation.y = -Math.PI / 2;
 
   const frame = new THREE.Mesh(
@@ -2202,7 +2205,7 @@ function taoThietBiPixelArt(spec) {
 function taoBucTroLy3D(spec) {
   const THREE = lab3dState.THREE;
   const g = new THREE.Group();
-  g.position.set(0, 0, 4.35);
+  g.position.set(-4.2, 0, 6.8);
 
   const podium = new THREE.Mesh(
     new THREE.BoxGeometry(1.25, 1.05, 0.78),
@@ -2274,7 +2277,7 @@ function taoBucTroLy3D(spec) {
 function taoCuaKinhTroChoi3D(spec) {
   const THREE = lab3dState.THREE;
   const g = new THREE.Group();
-  g.position.set(8.76, 0, 4.25);
+  g.position.set(13.76, 0, 7.2);
   g.rotation.y = -Math.PI / 2;
 
   const frameMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.3, metalness: 0.5 });
@@ -2523,69 +2526,83 @@ function xayDungCanhPhongLab3D() {
   scene.add(hemi);
 
   const sun = new THREE.DirectionalLight(isDark ? 0x93c5fd : 0xfff7ed, isDark ? 0.78 : 1.35);
-  sun.position.set(-6, 13, 9);
+  sun.position.set(-8, 17, 13);
   sun.castShadow = true;
   sun.shadow.mapSize.width = 2048;
   sun.shadow.mapSize.height = 2048;
   sun.shadow.camera.near = 1;
-  sun.shadow.camera.far = 34;
-  sun.shadow.camera.left = -12;
-  sun.shadow.camera.right = 12;
-  sun.shadow.camera.top = 10;
-  sun.shadow.camera.bottom = -10;
+  sun.shadow.camera.far = 48;
+  sun.shadow.camera.left = -18;
+  sun.shadow.camera.right = 18;
+  sun.shadow.camera.top = 14;
+  sun.shadow.camera.bottom = -14;
   sun.shadow.bias = -0.0005;
   scene.add(sun);
 
-  const ptLeft = new THREE.PointLight(0x22c55e, isDark ? 2.4 : 0.35, 11);
-  ptLeft.position.set(-5.6, 4.2, -0.5);
+  const ptLeft = new THREE.PointLight(0x22c55e, isDark ? 2.6 : 0.35, 18);
+  ptLeft.position.set(-9.5, 5.2, -0.5);
   scene.add(ptLeft);
 
-  const ptMid = new THREE.PointLight(0x38bdf8, isDark ? 2.4 : 0.35, 11);
-  ptMid.position.set(0, 4.4, -2.5);
+  const ptMid = new THREE.PointLight(0x38bdf8, isDark ? 2.6 : 0.35, 18);
+  ptMid.position.set(0, 5.4, -3.5);
   scene.add(ptMid);
 
-  const ptRight = new THREE.PointLight(0xa855f7, isDark ? 2.8 : 0.35, 11);
-  ptRight.position.set(5.6, 4.2, -0.5);
+  const ptRight = new THREE.PointLight(0xa855f7, isDark ? 2.9 : 0.35, 18);
+  ptRight.position.set(9.5, 5.2, -0.5);
   scene.add(ptRight);
 
   const floorTexLight = veSanGoTexture(false);
   const floorTexDark = veSanGoTexture(true);
+  [floorTexLight, floorTexDark].forEach((tx) => {
+    tx.wrapS = THREE.RepeatWrapping;
+    tx.wrapT = THREE.RepeatWrapping;
+    tx.repeat.set(3, 2);
+  });
   const floorMat = new THREE.MeshStandardMaterial({
     map: isDark ? floorTexDark : floorTexLight,
     roughness: isDark ? 0.45 : 0.75
   });
-  const floor = new THREE.Mesh(new THREE.BoxGeometry(18, 0.4, 12), floorMat);
+  const floor = new THREE.Mesh(new THREE.BoxGeometry(28, 0.4, 20), floorMat);
   floor.position.y = -0.2;
   floor.receiveShadow = true;
   scene.add(floor);
   lab3dState.floorMesh = floor;
+
+  // 3 nhóm tường thông minh tự ẩn (Auto-Cutaway Walls) khi xoay camera ra sau tường
+  const backWallGroup = new THREE.Group();
+  const leftWallGroup = new THREE.Group();
+  const rightWallGroup = new THREE.Group();
+  scene.add(backWallGroup);
+  scene.add(leftWallGroup);
+  scene.add(rightWallGroup);
+  lab3dState.wallGroups = { backWallGroup, leftWallGroup, rightWallGroup };
 
   const wallMat = new THREE.MeshStandardMaterial({
     color: isDark ? 0x1e293b : 0xf8fafc,
     roughness: 0.85
   });
 
-  const backWall = new THREE.Mesh(new THREE.BoxGeometry(18.4, 6.2, 0.35), wallMat);
-  backWall.position.set(0, 2.9, -6.0);
+  const backWall = new THREE.Mesh(new THREE.BoxGeometry(28.4, 7.2, 0.35), wallMat);
+  backWall.position.set(0, 3.4, -10.0);
   backWall.receiveShadow = true;
-  scene.add(backWall);
+  backWallGroup.add(backWall);
 
-  const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.35, 6.2, 12.2), wallMat);
-  leftWall.position.set(-9.0, 2.9, 0);
+  const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.35, 7.2, 20.2), wallMat);
+  leftWall.position.set(-14.0, 3.4, 0);
   leftWall.receiveShadow = true;
-  scene.add(leftWall);
+  leftWallGroup.add(leftWall);
 
-  const rightWall = new THREE.Mesh(new THREE.BoxGeometry(0.35, 6.2, 12.2), wallMat);
-  rightWall.position.set(9.0, 2.9, 0);
+  const rightWall = new THREE.Mesh(new THREE.BoxGeometry(0.35, 7.2, 20.2), wallMat);
+  rightWall.position.set(14.0, 3.4, 0);
   rightWall.receiveShadow = true;
-  scene.add(rightWall);
+  rightWallGroup.add(rightWall);
 
   const winFrame = new THREE.Mesh(
-    new THREE.BoxGeometry(0.18, 2.25, 2.45),
+    new THREE.BoxGeometry(0.18, 2.6, 3.2),
     new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.55, roughness: 0.3 })
   );
-  winFrame.position.set(-8.82, 3.6, 3.8);
-  scene.add(winFrame);
+  winFrame.position.set(-13.82, 4.0, 4.2);
+  leftWallGroup.add(winFrame);
 
   const winCanvas = document.createElement("canvas");
   winCanvas.width = 256;
@@ -2600,9 +2617,9 @@ function xayDungCanhPhongLab3D() {
     roughness: 0.08,
     metalness: 0.15
   });
-  const winGlass = new THREE.Mesh(new THREE.BoxGeometry(0.22, 1.98, 2.18), winGlassMat);
-  winGlass.position.set(-8.82, 3.6, 3.8);
-  scene.add(winGlass);
+  const winGlass = new THREE.Mesh(new THREE.BoxGeometry(0.22, 2.3, 2.9), winGlassMat);
+  winGlass.position.set(-13.82, 4.0, 4.2);
+  leftWallGroup.add(winGlass);
 
   lab3dState.windowObj = {
     canvas: winCanvas,
@@ -2624,7 +2641,7 @@ function xayDungCanhPhongLab3D() {
 
   // Vệt nắng nghiêng dịu chiếu xuống sàn (chỉ hiện Ban ngày + Đồ họa Cao)
   const sunBeam = new THREE.Mesh(
-    new THREE.PlaneGeometry(3.8, 3.1),
+    new THREE.PlaneGeometry(4.8, 3.8),
     new THREE.MeshBasicMaterial({
       color: 0xfef3c7,
       transparent: true,
@@ -2635,90 +2652,97 @@ function xayDungCanhPhongLab3D() {
   );
   sunBeam.rotation.x = -Math.PI / 2;
   sunBeam.rotation.z = -0.18;
-  sunBeam.position.set(-6.4, 0.04, 3.9);
+  sunBeam.position.set(-11.0, 0.04, 4.3);
   sunBeam.visible = !isDark && lab3dState.quality === "high";
-  scene.add(sunBeam);
+  leftWallGroup.add(sunBeam);
   lab3dState.sunBeam = sunBeam;
 
-  // Dải LED neon chân tường (sau, trái, phải)
+  // Dải LED neon chân tường (sau, trái, phải) gắn vào từng nhóm tường
   const baseBackMat = new THREE.MeshStandardMaterial({
     color: 0x38bdf8,
     emissive: 0x6366f1,
     emissiveIntensity: isDark ? 1.05 : 0.12
   });
-  const baseBack = new THREE.Mesh(new THREE.BoxGeometry(17.7, 0.08, 0.08), baseBackMat);
-  baseBack.position.set(0, 0.04, -5.8);
-  scene.add(baseBack);
+  const baseBack = new THREE.Mesh(new THREE.BoxGeometry(27.7, 0.08, 0.08), baseBackMat);
+  baseBack.position.set(0, 0.04, -9.8);
+  backWallGroup.add(baseBack);
 
   const baseLeftMat = new THREE.MeshStandardMaterial({
     color: 0x22c55e,
     emissive: 0x22c55e,
     emissiveIntensity: isDark ? 0.95 : 0.1
   });
-  const baseLeft = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 11.6), baseLeftMat);
-  baseLeft.position.set(-8.8, 0.04, 0);
-  scene.add(baseLeft);
+  const baseLeft = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 19.6), baseLeftMat);
+  baseLeft.position.set(-13.8, 0.04, 0);
+  leftWallGroup.add(baseLeft);
 
   const baseRightMat = new THREE.MeshStandardMaterial({
     color: 0xa855f7,
     emissive: 0xa855f7,
     emissiveIntensity: isDark ? 0.95 : 0.1
   });
-  const baseRight = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 11.6), baseRightMat);
-  baseRight.position.set(8.8, 0.04, 0);
-  scene.add(baseRight);
+  const baseRight = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 19.6), baseRightMat);
+  baseRight.position.set(13.8, 0.04, 0);
+  rightWallGroup.add(baseRight);
   lab3dState.baseboardMats = [baseBackMat, baseLeftMat, baseRightMat];
   const baseboardMat = baseBackMat;
 
-  // Đồng hồ treo tường 3D thời gian thực
+  // Đồng hồ treo tường 3D thời gian thực (tường hậu góc phải)
   const clockCanvas = document.createElement("canvas");
   clockCanvas.width = 256;
   clockCanvas.height = 256;
   const clockTex = new THREE.CanvasTexture(clockCanvas);
   clockTex.colorSpace = THREE.SRGBColorSpace;
   const clockRim = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.59, 0.59, 0.09, 28),
+    new THREE.CylinderGeometry(0.64, 0.64, 0.09, 28),
     new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.65, roughness: 0.25 })
   );
   clockRim.rotation.x = Math.PI / 2;
-  clockRim.position.set(3.95, 4.18, -5.78);
+  clockRim.position.set(9.2, 5.2, -9.78);
   clockRim.castShadow = true;
-  scene.add(clockRim);
+  backWallGroup.add(clockRim);
 
   const clockFace = new THREE.Mesh(
-    new THREE.CircleGeometry(0.54, 28),
+    new THREE.CircleGeometry(0.58, 28),
     new THREE.MeshStandardMaterial({ map: clockTex, emissive: 0xffffff, emissiveMap: clockTex, emissiveIntensity: 0.22 })
   );
-  clockFace.position.set(3.95, 4.18, -5.725);
-  scene.add(clockFace);
+  clockFace.position.set(9.2, 5.2, -9.725);
+  backWallGroup.add(clockFace);
   lab3dState.clockObj = { canvas: clockCanvas, tex: clockTex };
   capNhatDongHoTreotuong3D(isDark, true);
 
   // Nội thất phòng học Low-Poly: 3 chậu cây xanh, kệ sách Tin học, tủ cúp trưng bày, 3 đèn thả trần LED
-  scene.add(taoCayXanhLowPoly3D(-8.05, -4.95, 1.05));
-  scene.add(taoCayXanhLowPoly3D(8.05, 0.2, 0.96));
-  scene.add(taoCayXanhLowPoly3D(-8.05, 4.95, 0.92));
-  scene.add(taoKeSachTinHoc3D(-5.6, -5.45));
-  scene.add(taoTuCupTrungBay3D(5.4, -5.45));
-  scene.add(taoDenThaTranLed3D(-5.6, -0.8, 0x22c55e));
-  scene.add(taoDenThaTranLed3D(5.6, -0.8, 0xa855f7));
-  // Thay dải đèn trần trắng mảnh trên tường giữa bằng 2 đèn âm tường hai bên biển GÓC THCS (không tạo vệt trắng cắt ngang)
+  scene.add(taoCayXanhLowPoly3D(-12.75, -8.5, 1.15));
+  scene.add(taoCayXanhLowPoly3D(-12.75, 8.2, 1.05));
+  scene.add(taoCayXanhLowPoly3D(12.65, -1.6, 1.08));
+
+  const bookshelf = taoKeSachTinHoc3D(-13.35, -6.5);
+  bookshelf.rotation.y = Math.PI / 2;
+  leftWallGroup.add(bookshelf);
+
+  backWallGroup.add(taoTuCupTrungBay3D(11.8, -9.45));
+
+  scene.add(taoDenThaTranLed3D(-9.5, -1.0, 0x22c55e));
+  scene.add(taoDenThaTranLed3D(0, -4.5, 0x38bdf8));
+  scene.add(taoDenThaTranLed3D(9.5, -1.0, 0xa855f7));
+
   const centerCorniceMat = new THREE.MeshStandardMaterial({
     color: isDark ? 0x38bdf8 : 0xdbeafe,
     emissive: isDark ? 0x38bdf8 : 0x60a5fa,
     emissiveIntensity: isDark ? 0.9 : 0.08
   });
-  [-2.35, 2.35].forEach((cx) => {
-    const sconce = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.55, 0.1), centerCorniceMat);
-    sconce.position.set(cx, 5.05, -5.78);
-    scene.add(sconce);
+  [-2.65, 2.65].forEach((cx) => {
+    const sconce = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.62, 0.1), centerCorniceMat);
+    sconce.position.set(cx, 6.22, -9.78);
+    backWallGroup.add(sconce);
   });
   lab3dState.pendantMats.push({ mat: centerCorniceMat, accentColor: 0x38bdf8 });
 
+  // 3 thảm khu vực thoáng rộng + lối đi chữ thập ~4,5m
   const rugs = [
-    { x: -5.8, z: 0.2, w: 5.4, d: 9.6, color: 0x22c55e },
-    { x: 0.0, z: 0.2, w: 5.6, d: 9.6, color: 0x3b82f6 },
-    { x: 5.8, z: 0.2, w: 5.4, d: 9.6, color: 0xa855f7 }
+    { x: -9.8, z: 0.0, w: 6.8, d: 17.2, color: 0x22c55e },
+    { x: 0.0, z: -4.8, w: 9.2, d: 8.2, color: 0x3b82f6 },
+    { x: 9.8, z: 0.0, w: 6.8, d: 17.2, color: 0xa855f7 }
   ];
   rugs.forEach((rg) => {
     const rug = new THREE.Mesh(
@@ -2726,7 +2750,7 @@ function xayDungCanhPhongLab3D() {
       new THREE.MeshStandardMaterial({
         color: rg.color,
         transparent: true,
-        opacity: isDark ? 0.2 : 0.15,
+        opacity: isDark ? 0.2 : 0.14,
         roughness: 0.9
       })
     );
@@ -2735,19 +2759,33 @@ function xayDungCanhPhongLab3D() {
     scene.add(rug);
   });
 
-  const signs = [
-    { pos: [-8.76, 4.9, -0.4], rotY: Math.PI / 2, tex: veBienKhuVucTexture("#16a34a", "#059669", "🟢", "GÓC TIỂU HỌC") },
-    { pos: [0, 5.05, -5.76], rotY: 0, tex: veBienKhuVucTexture("#2563eb", "#0284c7", "🔵", "GÓC THCS") },
-    { pos: [8.76, 4.9, -0.4], rotY: -Math.PI / 2, tex: veBienKhuVucTexture("#7c3aed", "#a855f7", "🟣", "GÓC THPT") }
+  // Đảo tròn trung tâm cho Thùng máy PC kính 3D
+  const pcIslandRug = new THREE.Mesh(
+    new THREE.CylinderGeometry(2.55, 2.65, 0.04, 40),
+    new THREE.MeshStandardMaterial({
+      color: 0xf59e0b,
+      transparent: true,
+      opacity: isDark ? 0.22 : 0.16,
+      roughness: 0.85
+    })
+  );
+  pcIslandRug.position.set(0, 0.02, 1.8);
+  pcIslandRug.receiveShadow = true;
+  scene.add(pcIslandRug);
+
+  const signSpecs = [
+    { grp: leftWallGroup, pos: [-13.76, 5.8, -0.5], rotY: Math.PI / 2, tex: veBienKhuVucTexture("#16a34a", "#059669", "🟢", "GÓC TIỂU HỌC") },
+    { grp: backWallGroup, pos: [0, 6.22, -9.76], rotY: 0, tex: veBienKhuVucTexture("#2563eb", "#0284c7", "🔵", "GÓC THCS") },
+    { grp: rightWallGroup, pos: [13.76, 5.8, -0.5], rotY: -Math.PI / 2, tex: veBienKhuVucTexture("#7c3aed", "#a855f7", "🟣", "GÓC THPT") }
   ];
-  signs.forEach((sg) => {
+  signSpecs.forEach((sg) => {
     const board = new THREE.Mesh(
-      new THREE.PlaneGeometry(3.2, 0.88),
+      new THREE.PlaneGeometry(3.8, 1.02),
       new THREE.MeshStandardMaterial({ map: sg.tex, emissive: 0xffffff, emissiveMap: sg.tex, emissiveIntensity: 0.25 })
     );
     board.position.set(sg.pos[0], sg.pos[1], sg.pos[2]);
     board.rotation.y = sg.rotY;
-    scene.add(board);
+    sg.grp.add(board);
   });
 
   lab3dState.themeElements = {
@@ -2771,6 +2809,12 @@ function xayDungCanhPhongLab3D() {
     shortcuts: taoThietBiPhimTat3D
   };
 
+  const wallDeviceMap = {
+    converter: backWallGroup,
+    algo: backWallGroup,
+    pixel: rightWallGroup
+  };
+
   lab3dState.devices = [];
   lab3dState.extraProps = [];
   lab3dState.interactables = [];
@@ -2778,7 +2822,7 @@ function xayDungCanhPhongLab3D() {
     const buildFn = builders[spec.key];
     if (!buildFn) return;
     const item = buildFn(spec);
-    scene.add(item.group);
+    (wallDeviceMap[spec.key] || scene).add(item.group);
     lab3dState.devices.push(item);
     lab3dState.interactables.push(item.group);
   });
@@ -2789,7 +2833,7 @@ function xayDungCanhPhongLab3D() {
   lab3dState.interactables.push(podiumItem.group);
 
   const doorItem = taoCuaKinhTroChoi3D(LAB_EXTRA_PROPS[1]);
-  scene.add(doorItem.group);
+  rightWallGroup.add(doorItem.group);
   lab3dState.extraProps.push(doorItem);
   lab3dState.interactables.push(doorItem.group);
 
@@ -2855,7 +2899,7 @@ function apDungGiaoDienLab3D() {
 /* --- Va chạm AABB & Điều khiển Walk Mode --- */
 function viTriHopLeLab3D(px, pz) {
   const r = lab3dState.player.radius;
-  if (px < -8.5 + r || px > 8.5 - r || pz < -5.3 + r || pz > 5.45 - r) return false;
+  if (px < -13.3 + r || px > 13.3 - r || pz < -9.2 + r || pz > 9.2 - r) return false;
   for (let i = 0; i < LAB_COLLIDERS.length; i += 1) {
     const b = LAB_COLLIDERS[i];
     const cx = Math.max(b.minX, Math.min(px, b.maxX));
@@ -3109,6 +3153,7 @@ function capNhatKichThuocLab3D() {
 
   lab3dState.renderer.setSize(w, h, false);
   lab3dState.camera.aspect = w / h;
+  lab3dState.camera.fov = window.innerWidth <= 640 ? 48 : 44;
   lab3dState.camera.updateProjectionMatrix();
   capNhatBadgeTienDoLab3D();
   capNhatGoiYLab3D();
@@ -3466,9 +3511,9 @@ function vongLapLab3D(nowMs) {
       } else {
         const isCompact = window.innerWidth <= 640;
         const isShort = window.innerHeight <= 480;
-        const camY = isCompact ? 5.1 : (isShort ? 4.5 : 4.3);
-        const camZOff = isCompact ? 6.4 : (isShort ? 5.8 : 5.4);
-        const camGoalPos = new THREE.Vector3(p.x * 0.72, camY, Math.min(11.4, p.z + camZOff));
+        const camY = isCompact ? 5.6 : (isShort ? 4.8 : 4.6);
+        const camZOff = isCompact ? 7.2 : (isShort ? 6.4 : 6.0);
+        const camGoalPos = new THREE.Vector3(p.x * 0.85, camY, Math.min(16.5, p.z + camZOff));
         const camGoalTarget = new THREE.Vector3(p.x, 1.15, p.z - 0.7);
         lab3dState.camera.position.lerp(camGoalPos, Math.min(1, dt * 6));
         lab3dState.controls.target.lerp(camGoalTarget, Math.min(1, dt * 7));
@@ -3607,6 +3652,20 @@ function vongLapLab3D(nowMs) {
     hoverLabel.hidden = true;
   }
 
+  // Tự ẩn tường thông minh (Auto-Cutaway Walls) khi xoay camera ra sau tường
+  if (lab3dState.wallGroups && lab3dState.camera) {
+    const wg = lab3dState.wallGroups;
+    if (lab3dState.viewMode === "fps") {
+      wg.leftWallGroup.visible = true;
+      wg.rightWallGroup.visible = true;
+      wg.backWallGroup.visible = true;
+    } else {
+      wg.leftWallGroup.visible = lab3dState.camera.position.x >= -11.5;
+      wg.rightWallGroup.visible = lab3dState.camera.position.x <= 11.5;
+      wg.backWallGroup.visible = lab3dState.camera.position.z >= -7.5;
+    }
+  }
+
   if (lab3dState.controls) lab3dState.controls.update();
   if (lab3dState.renderer && lab3dState.scene && lab3dState.camera) {
     lab3dState.renderer.render(lab3dState.scene, lab3dState.camera);
@@ -3631,6 +3690,15 @@ function dungVongLapLab3D() {
 }
 
 /* --- Sự kiện chuột, cảm ứng, bàn phím, Joystick & Đồng bộ công cụ --- */
+function doiTuongDangHien3D(obj) {
+  let cur = obj;
+  while (cur) {
+    if (cur.visible === false) return false;
+    cur = cur.parent;
+  }
+  return true;
+}
+
 function timThietBiTaiToaDo(clientX, clientY) {
   const canvas = document.getElementById("lab3DCanvas");
   if (!canvas || !lab3dState.raycaster || !lab3dState.camera) return null;
@@ -3641,6 +3709,7 @@ function timThietBiTaiToaDo(clientX, clientY) {
   lab3dState.raycaster.setFromCamera(lab3dState.pointerNdc, lab3dState.camera);
   const hits = lab3dState.raycaster.intersectObjects(lab3dState.interactables, true);
   for (let i = 0; i < hits.length; i += 1) {
+    if (!doiTuongDangHien3D(hits[i].object)) continue;
     const key = hits[i].object && hits[i].object.userData ? hits[i].object.userData.deviceKey : null;
     if (key) {
       return LAB_DEVICE_SPECS.find((d) => d.key === key)
@@ -3721,8 +3790,8 @@ function ganSuKienLab3D() {
         const hits = lab3dState.raycaster.intersectObject(lab3dState.floorMesh, false);
         if (hits.length > 0) {
           const pt = hits[0].point;
-          const tx = Math.max(-8.2, Math.min(8.2, pt.x));
-          const tz = Math.max(-5.1, Math.min(5.2, pt.z));
+          const tx = Math.max(-13.0, Math.min(13.0, pt.x));
+          const tz = Math.max(-9.0, Math.min(9.0, pt.z));
           lab3dState.player.walkTarget = { x: tx, z: tz };
           lab3dState.player.stuckTimer = 0;
           if (lab3dState.walkMarker) {
@@ -3922,18 +3991,20 @@ async function khoiTaoPhongLab3D() {
     const scene = new THREE.Scene();
     lab3dState.envMap = taoEnvMapPMREM(renderer);
     scene.environment = lab3dState.quality === "high" ? lab3dState.envMap : null;
-    const camera = new THREE.PerspectiveCamera(44, 16 / 9, 0.1, 80);
+    const camera = new THREE.PerspectiveCamera(window.innerWidth <= 640 ? 48 : 44, 16 / 9, 0.1, 120);
     const initPreset = window.innerWidth <= 640 ? LAB_CAMERA_PRESETS.overview.mobilePos : LAB_CAMERA_PRESETS.overview.pos;
     camera.position.set(initPreset[0], initPreset[1], initPreset[2]);
 
     const controls = new OrbitControls(camera, canvas);
     controls.enableDamping = true;
     controls.dampingFactor = 0.08;
-    controls.minDistance = 4.2;
-    controls.maxDistance = 24;
-    controls.minPolarAngle = 0.25;
-    controls.maxPolarAngle = Math.PI * 0.47;
-    controls.target.set(0, 1.4, -0.5);
+    controls.minDistance = 5.0;
+    controls.maxDistance = 36;
+    controls.minAzimuthAngle = -Math.PI * 0.48;
+    controls.maxAzimuthAngle = Math.PI * 0.48;
+    controls.minPolarAngle = 0.22;
+    controls.maxPolarAngle = Math.PI * 0.46;
+    controls.target.set(0, 1.4, -0.8);
     controls.addEventListener("start", () => {
       lab3dState.cameraGoal = null;
       if (lab3dState.tourActive) dungThamQuanLab3D();

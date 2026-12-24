@@ -122,8 +122,8 @@
       zoneLabel: "🔧 Phần cứng PC 3D",
       title: "🔧 Thùng máy PC kính 3D (Tách 7 linh kiện)",
       shortTitle: "🔧 Khám phá Phần cứng PC",
-      interactAt: [3.65, 2.55],
-      radius: 2.15
+      interactAt: [0, 1.8],
+      radius: 2.65
     },
     {
       key: "router_3d",
@@ -132,8 +132,8 @@
       zoneLabel: "🌐 Mạng Máy Tính 3D",
       title: "🌐 Router Wi-Fi 3D & Gói tin LAN",
       shortTitle: "🌐 Router & Mô phỏng Mạng",
-      interactAt: [3.95, -4.65],
-      radius: 2.35
+      interactAt: [9.2, -8.3],
+      radius: 2.4
     },
     {
       key: "smart_board",
@@ -142,13 +142,13 @@
       zoneLabel: "🖥️ Bảng Thông Minh",
       title: "🖥️ Bảng Trắng Thông Minh Thầy Điền",
       shortTitle: "🖥️ Bảng Thông Minh (Bài mới)",
-      interactAt: [-5.1, -4.55],
-      radius: 2.45
+      interactAt: [0, -8.3],
+      radius: 2.8
     }
   ];
 
   const ADDON_COLLIDERS = [
-    { minX: 2.75, maxX: 4.55, minZ: 1.85, maxZ: 3.25 } // Bàn PC kính 3D
+    { minX: -1.1, maxX: 1.1, minZ: 0.9, maxZ: 2.7 } // Đảo bàn PC kính 3D trung tâm
   ];
 
   const state = {
@@ -347,8 +347,26 @@
   function buildPcHardwareStation(THREE) {
     const spec = ADDON_SPECS[0];
     const g = new THREE.Group();
-    g.position.set(3.65, 0, 2.55);
-    g.rotation.y = -0.34;
+    g.position.set(0, 0, 1.8);
+    g.rotation.y = 0.0;
+
+    // Bục đảo tròn trung tâm sang trọng bên dưới bàn kính PC 3D
+    const dais = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.42, 1.52, 0.14, 36),
+      new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4, metalness: 0.35 })
+    );
+    dais.position.y = 0.07;
+    dais.receiveShadow = true;
+    dais.castShadow = true;
+    g.add(dais);
+
+    const daisRing = new THREE.Mesh(
+      new THREE.TorusGeometry(1.44, 0.03, 10, 48),
+      new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xf59e0b, emissiveIntensity: 0.65 })
+    );
+    daisRing.rotation.x = Math.PI / 2;
+    daisRing.position.y = 0.14;
+    g.add(daisRing);
 
     // Bàn trưng bày phần cứng
     const deskTop = new THREE.Mesh(
@@ -618,7 +636,7 @@
   function buildRouterAndNetwork(THREE, scene) {
     const spec = ADDON_SPECS[1];
     const g = new THREE.Group();
-    g.position.set(3.95, 2.85, -5.52);
+    g.position.set(9.2, 3.3, -9.52);
 
     // Kệ treo Router sát tường sau (ngay dưới đồng hồ)
     const shelf = new THREE.Mesh(
@@ -679,12 +697,12 @@
     state.routerBadgeSprite = badge;
     state.routerGroup = g;
 
-    // 4 tuyến cáp mạng phát sáng chạy gọn theo chân tường/sàn
+    // 4 tuyến cáp mạng phát sáng chạy gọn theo chân tường/sàn (phòng 28×20)
     const routes = [
-      { pts: [[-4.0, 0.055, -3.9], [-4.0, 0.055, -5.68], [3.8, 0.055, -5.68], [3.8, 2.75, -5.68]], color: 0x22c55e }, // Tiểu học -> Router
-      { pts: [[0.0, 0.055, -2.0], [0.0, 0.055, -5.64], [3.9, 0.055, -5.64], [3.9, 2.75, -5.64]], color: 0x3b82f6 },  // THCS -> Router
-      { pts: [[4.1, 0.055, -3.0], [4.1, 0.055, -5.6], [4.0, 2.75, -5.6]], color: 0xa855f7 },                         // THPT -> Router
-      { pts: [[4.15, 2.75, -5.66], [4.15, 0.055, -5.66], [7.2, 0.055, -5.66], [7.2, 0.055, -3.3]], color: 0x0ea5e9 } // Router -> SQL Server
+      { pts: [[-10.2, 0.055, 3.0], [-12.2, 0.055, 3.0], [-12.2, 0.055, -9.66], [9.0, 0.055, -9.66], [9.0, 3.2, -9.66]], color: 0x22c55e }, // Tiểu học -> Router
+      { pts: [[-2.0, 0.055, -5.2], [-2.0, 0.055, -9.62], [9.1, 0.055, -9.62], [9.1, 3.2, -9.62]], color: 0x3b82f6 },                      // THCS -> Router
+      { pts: [[7.6, 0.055, -5.1], [7.6, 0.055, -9.58], [9.2, 0.055, -9.58], [9.2, 3.2, -9.58]], color: 0xa855f7 },                        // THPT -> Router
+      { pts: [[9.35, 3.2, -9.64], [9.35, 0.055, -9.64], [11.2, 0.055, -9.64], [11.2, 0.055, -5.2]], color: 0x0ea5e9 }                     // Router -> SQL Server
     ];
 
     state.networkCables = routes.map((rt) => {
@@ -823,7 +841,7 @@
   function buildSmartBoard(THREE) {
     const spec = ADDON_SPECS[2];
     const g = new THREE.Group();
-    g.position.set(-5.1, 3.85, -5.74);
+    g.position.set(0, 3.45, -9.74);
 
     const frame = new THREE.Mesh(
       new THREE.BoxGeometry(3.04, 1.82, 0.1),
@@ -1002,9 +1020,9 @@
       const isNarrow = window.innerWidth <= 640;
       state.lab.cameraGoal = {
         pos: isNarrow
-          ? new THREE.Vector3(2.05, 2.55, 6.25)
-          : new THREE.Vector3(2.25, 2.38, 5.25),
-        target: new THREE.Vector3(3.65, isNarrow ? 1.72 : 1.48, 2.55)
+          ? new THREE.Vector3(-1.4, 2.7, 5.8)
+          : new THREE.Vector3(-1.85, 2.48, 5.05),
+        target: new THREE.Vector3(0, isNarrow ? 1.72 : 1.48, 1.8)
       };
     }
     selectPcPart("cpu");
@@ -1044,15 +1062,15 @@
       state.lab.cameraGoal = state.pcExploded
         ? {
             pos: isNarrow
-              ? new THREE.Vector3(1.25, 2.85, 7.6)
-              : new THREE.Vector3(1.55, 2.55, 6.25),
-            target: new THREE.Vector3(3.65, isNarrow ? 1.85 : 1.52, 2.55)
+              ? new THREE.Vector3(-2.1, 2.95, 7.2)
+              : new THREE.Vector3(-2.4, 2.7, 6.1),
+            target: new THREE.Vector3(0, isNarrow ? 1.85 : 1.52, 1.8)
           }
         : {
             pos: isNarrow
-              ? new THREE.Vector3(2.05, 2.55, 6.25)
-              : new THREE.Vector3(2.25, 2.38, 5.25),
-            target: new THREE.Vector3(3.65, isNarrow ? 1.72 : 1.48, 2.55)
+              ? new THREE.Vector3(-1.4, 2.7, 5.8)
+              : new THREE.Vector3(-1.85, 2.48, 5.05),
+            target: new THREE.Vector3(0, isNarrow ? 1.72 : 1.48, 1.8)
           };
     }
   }
@@ -1235,14 +1253,15 @@
       const scene = lab.scene;
 
       ensureOverlayUI();
+      const backParent = (lab.wallGroups && lab.wallGroups.backWallGroup) || scene;
       const pcItem = buildPcHardwareStation(THREE);
       scene.add(pcItem.group);
 
       const routerItem = buildRouterAndNetwork(THREE, scene);
-      scene.add(routerItem.group);
+      backParent.add(routerItem.group);
 
       const boardItem = buildSmartBoard(THREE);
-      scene.add(boardItem.group);
+      backParent.add(boardItem.group);
 
       // Bắn sẵn 3 gói tin nền để mở phòng đã thấy chuyển động ngay
       spawnPacket(0, false, false);
