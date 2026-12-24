@@ -28,7 +28,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css?v=20261223">
-  <link rel="stylesheet" href="lab3d.css?v=20261224g">
+  <link rel="stylesheet" href="lab3d.css?v=20261224j">
   <script type="importmap">
     {
       "imports": {
@@ -89,12 +89,12 @@
 
     <section id="lab3DSection" class="lab3d-panel card" aria-label="Phòng Lab Tin Học 3D">
       <div id="lab3DStageWrap" class="lab3d-stage-wrap">
-        <canvas id="lab3DCanvas" aria-label="Mô hình Phòng Lab Tin Học 3D gồm 12 thiết bị thực hành"></canvas>
+        <canvas id="lab3DCanvas" aria-label="Mô hình Phòng Lab Tin Học 3D gồm 13 thiết bị thực hành"></canvas>
         <div id="lab3DHintBadge" class="lab3d-hint-badge">Kéo xoay · Bấm thiết bị</div>
         <div id="lab3DFsTopBar" class="lab3d-fs-topbar">
           <button type="button" id="lab3DFsWalkBtn" class="lab3d-fs-walk-btn" aria-pressed="false" onclick="xoayVongGocNhinLab3D()">🎥 Orbit</button>
         </div>
-        <div id="lab3DProgressBadge" class="lab3d-progress-badge" aria-live="polite">🧭 Đã khám phá 0/12 thiết bị</div>
+        <div id="lab3DProgressBadge" class="lab3d-progress-badge" aria-live="polite">🧭 Đã khám phá 0/13 thiết bị</div>
         <div id="lab3DXpToast" class="lab3d-xp-toast" hidden role="status" aria-live="polite"></div>
         <div id="lab3DWalkSkinBar" class="lab3d-walk-skin-bar" hidden aria-label="Chọn nhân vật 3D">
           <label for="lab3DSkinSelect">Nhân vật:</label>
@@ -124,7 +124,7 @@
           </div>
           <div class="lab3d-podium-actions">
             <button type="button" class="filter-chip" data-guide-zone="primary" onclick="chonCapHocDanHuongLab3D('primary')">🟢 Tiểu học (5)</button>
-            <button type="button" class="filter-chip" data-guide-zone="secondary" onclick="chonCapHocDanHuongLab3D('secondary')">🔵 THCS (3)</button>
+            <button type="button" class="filter-chip" data-guide-zone="secondary" onclick="chonCapHocDanHuongLab3D('secondary')">🔵 THCS (4)</button>
             <button type="button" class="filter-chip" data-guide-zone="high" onclick="chonCapHocDanHuongLab3D('high')">🟣 THPT (4)</button>
             <button type="button" class="filter-chip" data-guide-zone="none" onclick="chonCapHocDanHuongLab3D('none')">✨ Tắt dẫn hướng</button>
           </div>
@@ -159,7 +159,7 @@
         </div>
       </div>
 
-      <nav id="lab3DKeyboardChips" class="lab3d-keyboard-chips" aria-label="Chọn nhanh 12 thiết bị 3D bằng bàn phím">
+      <nav id="lab3DKeyboardChips" class="lab3d-keyboard-chips" aria-label="Chọn nhanh 13 thiết bị 3D bằng bàn phím">
         <span class="lab3d-kb-label">⌨️ Mở nhanh thiết bị:</span>
         <button type="button" class="lab3d-kb-chip" tabindex="0" aria-label="Mở Gõ 10 ngón" onclick="moThietBiLab3D('typing')">⌨️ Gõ phím</button>
         <button type="button" class="lab3d-kb-chip" tabindex="0" aria-label="Mở Luyện chuột" onclick="moThietBiLab3D('mouse')">🖱️ Chuột</button>
@@ -173,6 +173,7 @@
         <button type="button" class="lab3d-kb-chip" tabindex="0" aria-label="Mở SQLite trực tuyến" onclick="moThietBiLab3D('sql')">🗄️ SQL</button>
         <button type="button" class="lab3d-kb-chip" tabindex="0" aria-label="Mở Pixel và RGB" onclick="moThietBiLab3D('pixel')">🎨 Pixel</button>
         <button type="button" class="lab3d-kb-chip" tabindex="0" aria-label="Mở Cổng Logic" onclick="moThietBiLab3D('logic')">🔌 Cổng Logic</button>
+        <button type="button" class="lab3d-kb-chip" tabindex="0" aria-label="Mở Sơ đồ tư duy AI" onclick="moThietBiLab3D('mindmap')">🧠 Sơ đồ tư duy AI</button>
       </nav>
     </section>
 
@@ -200,6 +201,7 @@
       <button type="button" id="tabBtnSheet" class="filter-chip" role="tab" aria-selected="false" onclick="chuyenTabCongCu('sheet')">📑 Bảng tính (Lớp 7–9)</button>
       <button type="button" id="tabBtnLogic" class="filter-chip" role="tab" aria-selected="false" onclick="chuyenTabCongCu('logic')">🔌 Cổng Logic (Lớp 10)</button>
       <button type="button" id="tabBtnShortcuts" class="filter-chip" role="tab" aria-selected="false" onclick="chuyenTabCongCu('shortcuts')">⚡ Phím tắt Thực chiến</button>
+      <button type="button" id="tabBtnMindmap" class="filter-chip" role="tab" aria-selected="false" onclick="chuyenTabCongCu('mindmap')">🧠 Sơ đồ tư duy AI</button>
     </div>
 
     <!-- PHẦN 1: CHUYỂN ĐỔI HỆ ĐẾM & ĐƠN VỊ LƯU TRỮ -->
@@ -1070,6 +1072,107 @@
         </div>
       </div>
     </section>
+
+    <!-- PHẦN 13: TẠO SƠ ĐỒ TƯ DUY BẰNG AI (PROMPT -> SVG TƯƠNG TÁC) -->
+    <section id="panelMindmap" class="panel" role="tabpanel" aria-labelledby="tabBtnMindmap" hidden>
+      <div class="card mindmap-card">
+        <div class="section-head-row">
+          <div>
+            <h2>🧠 Tạo Sơ đồ Tư duy bằng AI</h2>
+            <p class="hint-text">Nhập yêu cầu hoặc dán tóm tắt bài học để AI tự vẽ sơ đồ tư duy tương tác, chỉnh sửa trực tiếp và tải ảnh PNG nộp bài.</p>
+          </div>
+          <span id="mindmapQuotaBadge" class="subpage-badge mindmap-quota-badge" aria-live="polite">✨ Còn 8/8 lượt tạo AI hôm nay</span>
+        </div>
+
+        <div class="mindmap-prompt-box">
+          <label for="mindmapPromptInput" class="sr-only">Yêu cầu tạo sơ đồ tư duy</label>
+          <textarea id="mindmapPromptInput" class="form-control mindmap-prompt-input" rows="3" maxlength="4000" placeholder="Nhập yêu cầu tạo sơ đồ tư duy (VD: Tạo sơ đồ tư duy bài Mạng máy tính và Internet lớp 6 gồm 4 nhánh chính có ví dụ thực tế) hoặc dán tóm tắt bài học..."></textarea>
+
+          <div class="mindmap-controls-row">
+            <div class="mindmap-select-group">
+              <label for="mindmapLevelSelect">Mức độ:</label>
+              <select id="mindmapLevelSelect" class="form-control form-control-sm">
+                <option value="primary">Tiểu học</option>
+                <option value="secondary" selected>THCS</option>
+                <option value="high">THPT</option>
+                <option value="general">Tự do</option>
+              </select>
+            </div>
+            <div class="mindmap-select-group">
+              <label for="mindmapDetailSelect">Độ chi tiết:</label>
+              <select id="mindmapDetailSelect" class="form-control form-control-sm">
+                <option value="brief">Ngắn gọn</option>
+                <option value="standard" selected>Tiêu chuẩn</option>
+                <option value="deep">Chuyên sâu</option>
+              </select>
+            </div>
+            <div class="mindmap-ai-btns">
+              <button type="button" id="mindmapGenerateBtn" class="btn btn-primary btn-sm">✨ Tạo sơ đồ bằng AI</button>
+              <button type="button" id="mindmapEditAiBtn" class="btn btn-secondary btn-sm">🛠️ Chỉnh sửa sơ đồ hiện tại theo Prompt</button>
+            </div>
+          </div>
+
+          <div class="mindmap-presets-row">
+            <div id="mindmapPromptChips" class="mindmap-prompt-chips" aria-label="Gợi ý prompt mẫu 1 chạm"></div>
+            <div class="mindmap-offline-wrap">
+              <label for="mindmapTemplateSelect">📚 Mẫu Offline:</label>
+              <select id="mindmapTemplateSelect" class="form-control form-control-sm">
+                <option value="">-- Chọn mẫu sẵn (không tốn lượt) --</option>
+              </select>
+            </div>
+          </div>
+          <p id="mindmapStatus" class="mindmap-status" hidden role="status" aria-live="polite"></p>
+        </div>
+
+        <div class="mindmap-toolbar">
+          <div class="mindmap-layout-pills" role="group" aria-label="Chọn kiểu bố cục sơ đồ">
+            <button type="button" class="filter-chip is-active" data-mm-layout="radial" onclick="chonBoCucMindmap('radial')">🌳 Tỏa tròn 2 phía</button>
+            <button type="button" class="filter-chip" data-mm-layout="horizontal" onclick="chonBoCucMindmap('horizontal')">➡️ Cây logic ngang</button>
+            <button type="button" class="filter-chip" data-mm-layout="vertical" onclick="chonBoCucMindmap('vertical')">⬇️ Phân cấp dọc</button>
+          </div>
+          <div class="mindmap-tool-btns">
+            <button type="button" id="mindmapStudyBtn" class="btn btn-outline btn-sm">🎯 Tự ôn (Ẩn nhánh con)</button>
+            <button type="button" id="mindmapUndoBtn" class="btn btn-outline btn-sm" title="Hoàn tác (Ctrl+Z)" disabled>↩️</button>
+            <button type="button" id="mindmapRedoBtn" class="btn btn-outline btn-sm" title="Làm lại (Ctrl+Y)" disabled>↪️</button>
+          </div>
+        </div>
+
+        <div id="mindmapStageWrap" class="mindmap-stage-wrap">
+          <div id="mindmapNodeBar" class="mindmap-node-bar" hidden role="toolbar" aria-label="Thao tác nhánh đang chọn">
+            <span id="mindmapSelectedLabel" class="mindmap-selected-lbl"></span>
+            <button type="button" id="mmBtnEdit" class="btn btn-secondary btn-sm">✏️ Sửa</button>
+            <button type="button" id="mmBtnAddChild" class="btn btn-secondary btn-sm">➕ Thêm con</button>
+            <button type="button" id="mmBtnColor" class="btn btn-secondary btn-sm">🎨 Đổi màu</button>
+            <button type="button" id="mmBtnToggleFold" class="btn btn-secondary btn-sm">🙈 Ẩn con</button>
+            <button type="button" id="mmBtnDelete" class="btn btn-outline btn-sm">🗑️ Xóa</button>
+          </div>
+
+          <svg id="mindmapSvg" class="mindmap-svg" role="img" aria-label="Khung vẽ Sơ đồ tư duy SVG tương tác"></svg>
+
+          <div class="mindmap-zoom-controls">
+            <button type="button" id="mindmapZoomOutBtn" class="btn btn-secondary btn-sm" aria-label="Thu nhỏ">➖</button>
+            <span id="mindmapZoomLabel" class="mindmap-zoom-lbl">100%</span>
+            <button type="button" id="mindmapZoomInBtn" class="btn btn-secondary btn-sm" aria-label="Phóng to">➕</button>
+            <button type="button" id="mindmapFitBtn" class="btn btn-secondary btn-sm" title="Vừa màn hình">🎯 Vừa màn hình</button>
+            <button type="button" id="mindmapFsBtn" class="btn btn-secondary btn-sm">⛶ Toàn màn hình</button>
+          </div>
+        </div>
+
+        <div class="mindmap-export-bar">
+          <div class="mindmap-stamp-inputs">
+            <input type="text" id="mindmapStudentName" class="form-control form-control-sm" placeholder="Họ và tên (đóng dấu ảnh)" maxlength="60">
+            <input type="text" id="mindmapStudentClass" class="form-control form-control-sm" placeholder="Lớp (VD: 6A1)" maxlength="20">
+          </div>
+          <div class="mindmap-export-btns">
+            <button type="button" id="mindmapExportPngBtn" class="btn btn-primary btn-sm">⬇️ Tải ảnh PNG nét (2×)</button>
+            <button type="button" id="mindmapPrintPdfBtn" class="btn btn-secondary btn-sm">🖨️ In / Lưu PDF A4 ngang</button>
+            <button type="button" id="mindmapSaveJsonBtn" class="btn btn-outline btn-sm">💾 Lưu .json</button>
+            <label class="btn btn-outline btn-sm mindmap-open-label" for="mindmapOpenJsonInput">📂 Mở .json</label>
+            <input type="file" id="mindmapOpenJsonInput" accept=".json,application/json" hidden>
+          </div>
+        </div>
+      </div>
+    </section>
         </div>
       </div>
     </div>
@@ -1093,7 +1196,7 @@
 
   <script defer src="https://cdn.jsdelivr.net/npm/dompurify@3.2.4/dist/purify.min.js"></script>
   <script defer src="common.js?v=20261223"></script>
-  <script defer src="tools.js?v=20261223e"></script>
+  <script defer src="tools.js?v=20261224i"></script>
   <script defer src="tools-typing.js?v=20261223d"></script>
   <script defer src="tools-mouse-explorer.js?v=20261223d"></script>
   <script defer src="tools-maze.js?v=20261223d"></script>
@@ -1102,8 +1205,9 @@
   <script defer src="tools-pixel.js?v=20261223d"></script>
   <script defer src="tools-sheet.js?v=20261217"></script>
   <script defer src="tools-logic-shortcuts.js?v=20261223e"></script>
+  <script defer src="tools-mindmap.js?v=20261224i"></script>
   <script defer src="tools-lab3d-addons.js?v=20261224h"></script>
-  <script type="module" src="tools-lab3d.js?v=20261224f"></script>
+  <script type="module" src="tools-lab3d.js?v=20261224i"></script>
   <script defer src="ai-chatbot.js?v=20261223"></script>
 </body>
 </html>

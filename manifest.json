@@ -41,7 +41,7 @@
     {
       "name": "Phòng Lab 3D",
       "short_name": "Lab 3D",
-      "description": "Mở 10 công cụ thực hành Tin học trong Phòng Lab 3D",
+      "description": "Mở 13 công cụ thực hành Tin học trong Phòng Lab 3D",
       "url": "/cong-cu.html",
       "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     },

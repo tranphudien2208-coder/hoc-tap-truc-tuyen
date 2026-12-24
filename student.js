@@ -494,7 +494,25 @@ document.addEventListener("keydown", (event) => {
   }
 });
 
+function taoSoDoTuDuyTuTomTat() {
+  const titleEl = document.getElementById("hienThiTieuDe");
+  const summaryEl = document.getElementById("hienThiTomTat");
+  const title = titleEl ? String(titleEl.textContent || "").trim() : "";
+  const rawBody = summaryEl ? String(summaryEl.innerText || summaryEl.textContent || "").replace(/\s+/g, " ").trim() : "";
+  if (!title && !rawBody) {
+    window.location.href = "cong-cu.html?tab=mindmap";
+    return;
+  }
+  const snippet = rawBody.slice(0, 3200);
+  const promptText = `Tạo sơ đồ tư duy súc tích cho bài học "${title || "Tin học"}" dựa trên tóm tắt sau:\n${snippet}`;
+  try {
+    sessionStorage.setItem("hocTapPendingMindmapPrompt", promptText);
+  } catch (_) {}
+  window.location.href = "cong-cu.html?tab=mindmap";
+}
+
 window.dongTomTatBaiHoc = dongTomTatBaiHoc;
+window.taoSoDoTuDuyTuTomTat = taoSoDoTuDuyTuTomTat;
 
 function moModalCauLamSai() {
   const modal = document.getElementById("modalOnCauSai");
