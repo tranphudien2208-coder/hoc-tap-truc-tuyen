@@ -32,10 +32,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=20261223">
+  <link rel="stylesheet" href="style.css?v=20261224d">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.21/dist/katex.min.css">
 </head>
-<body class="student-page" onload="taiDanhSachBaiHoc()">
+<body class="student-page" data-page="home" onload="taiDanhSachBaiHoc()">
   <a class="skip-link" href="#main-content">Bỏ qua đến nội dung chính</a>
 
   <header class="saas-navbar" id="saasNavbar">
@@ -194,8 +194,7 @@
         </p>
         <div class="saas-hero-actions">
           <a class="hero-cta-primary" href="#danhSachTheBaiHoc">✨ Bắt đầu ôn tập →</a>
-          <a class="hero-cta-soft" href="cong-cu.html">🔧 Công cụ Tin học</a>
-          <button type="button" class="hero-cta-white" onclick="moDeCuongTongHop()">📖 Đề cương tổng hợp</button>
+          <a class="hero-cta-soft" href="cong-cu.html">🧊 Phòng Lab 3D</a>
         </div>
         <div class="hero-trust-row">
           <div class="hero-avatar-stack" aria-hidden="true">
@@ -211,7 +210,7 @@
         </div>
       </div>
 
-      <div>
+      <div class="hero-visual-col">
         <div class="hero-browser-window">
           <div class="hero-browser-chrome">
             <div class="hero-mac-dots" aria-hidden="true">
@@ -250,57 +249,35 @@
             </div>
           </div>
         </div>
-
-        <div class="hero-feature-strip">
-          <a class="hero-feature-tile" href="#danhSachTheBaiHoc">
-            <span class="hero-tile-icon is-purple">📖</span>
-            <span>Ôn tập</span>
-          </a>
-          <a class="hero-feature-tile" href="lam-bai.html">
-            <span class="hero-tile-icon is-sky">✏️</span>
-            <span>Làm bài</span>
-          </a>
-          <a class="hero-feature-tile" href="cong-cu.html">
-            <span class="hero-tile-icon is-green">🔧</span>
-            <span>Công cụ</span>
-          </a>
-          <button type="button" class="hero-feature-tile" onclick="moDeCuongTongHop()">
-            <span class="hero-tile-icon is-amber">📑</span>
-            <span>Đề cương</span>
-          </button>
-          <button type="button" class="hero-feature-tile" onclick="moPhieuTongKet()">
-            <span class="hero-tile-icon is-pink">🏆</span>
-            <span>Phiếu điểm</span>
-          </button>
-          <a class="hero-feature-tile" href="tro-choi.html">
-            <span class="hero-tile-icon is-indigo">🎮</span>
-            <span>Trò chơi</span>
-          </a>
-        </div>
       </div>
     </div>
   </section>
 
   <main class="container main-content" id="main-content">
-    <!-- Bước 1: Chọn chủ đề & bài học -->
+    <!-- Bước 1: Thanh công cụ 2 dòng gọn gàng + Lưới bài học -->
     <section class="card selector-card">
-      <div class="student-search-hero">
-        <div class="student-search-input-wrap">
-          <label for="timKiemBaiHoc" class="field-label">🔍 Tìm kiếm bài học nhanh:</label>
-          <div class="selector-row">
-            <input type="search" id="timKiemBaiHoc" placeholder="Nhập tên bài, chủ đề, môn học hoặc tên giáo viên..." oninput="locBaiHocTheoChuDe()">
-            <button type="button" id="btnXoaLocHocSinh" class="btn-secondary btn-sm" onclick="datLaiBoLocHocSinh()" hidden>✕ Xóa lọc</button>
-            <button type="button" class="btn-outline btn-sm" onclick="taiDanhSachBaiHoc(true)">🔄 Làm mới</button>
-          </div>
+      <div class="student-toolbar-row1">
+        <div class="student-search-compact">
+          <label for="timKiemBaiHoc" class="sr-only">Tìm kiếm bài học nhanh</label>
+          <input type="search" id="timKiemBaiHoc" placeholder="🔍 Tìm tên bài, chủ đề, giáo viên..." oninput="locBaiHocTheoChuDe()">
+          <button type="button" id="btnXoaLocHocSinh" class="btn-secondary btn-sm" onclick="datLaiBoLocHocSinh()" hidden title="Xóa bộ lọc">✕</button>
+          <button type="button" class="btn-outline btn-sm" onclick="taiDanhSachBaiHoc(true)" title="Làm mới danh sách bài học" aria-label="Làm mới">🔄</button>
+          <button type="button" id="btnToggleAdvancedFilters" class="btn-secondary btn-sm" onclick="const d=document.getElementById('boLocNangCaoChiTiet'); if(d) d.open=!d.open;">🎛️ Lọc</button>
+        </div>
+        <div class="student-toolbar-utils">
+          <button type="button" class="btn-outline btn-sm" onclick="moDeCuongTongHop()">📖 Đề cương</button>
+          <button type="button" class="btn-outline btn-sm" onclick="moPhieuTongKet()">📄 Phiếu điểm</button>
+          <button type="button" class="btn-outline btn-sm" onclick="moModalChuyenTienDo()">💾 Mã tiến độ</button>
+          <button type="button" id="btnOnCauSai" class="btn-secondary btn-sm" onclick="moModalCauLamSai()" hidden>Ôn câu sai (0)</button>
         </div>
       </div>
 
-      <div id="boLocNhanhMonHoc" class="quick-filter-chips" aria-label="Lọc nhanh theo môn học"></div>
+      <div id="boLocNhanhMonHoc" class="quick-filter-chips" aria-label="Lọc nhanh theo môn học" hidden></div>
 
       <details id="boLocNangCaoChiTiet" class="advanced-filters-details">
-        <summary class="advanced-filters-toggle">🎛️ Bộ lọc chi tiết (Lớp, Môn, Chủ đề, Học kỳ, Trạng thái)</summary>
-        <div class="lesson-filters">
-          <div class="input-group">
+        <summary class="sr-only">Bộ lọc chi tiết</summary>
+        <div class="lesson-filters lesson-filters-4col">
+          <div class="input-group" hidden>
             <label for="chonLopHoc" class="field-label">Khối lớp:</label>
             <select id="chonLopHoc" onchange="locBaiHocTheoChuDe()">
               <option value="">-- Tất cả các lớp --</option>
@@ -333,7 +310,7 @@
               <option value="review">Cần ôn lại (&lt; 7.0đ)</option>
             </select>
           </div>
-          <div class="input-group">
+          <div class="input-group" hidden>
             <label for="chonBaiHoc" class="field-label">Chọn nhanh bài học:</label>
             <select id="chonBaiHoc" onchange="hienThiBaiHoc()">
               <option value="">-- Chọn bài học --</option>
@@ -342,17 +319,11 @@
         </div>
       </details>
 
-      <p id="trangThaiBaiHoc" class="inline-status" role="status" aria-live="polite">Đang tải danh sách bài học...</p>
-      <div class="btn-group" style="margin-top:10px;">
-        <button type="button" id="btnOnCauSai" class="btn-secondary btn-sm" onclick="moModalCauLamSai()" hidden>Ôn câu hay sai (0)</button>
-        <button type="button" class="btn-secondary btn-sm" onclick="moModalChuyenTienDo()">💾 Lưu / Nhập mã tiến độ</button>
-      </div>
-      <div id="khungTienDoOnTap" class="study-checklist-panel" hidden></div>
       <div id="thanhChonKhoiLopNhanh" class="student-grade-bar" aria-label="Chọn khối lớp mặc định">
         <span class="student-grade-label">🎓 Lớp của em:</span>
         <div class="student-grade-pills" id="nutChonKhoiLopNhanh">
           <button type="button" class="filter-chip grade-chip" data-grade="" onclick="chonKhoiLopNhanh('')">Tất cả</button>
-          <button type="button" class="filter-chip grade-chip" data-grade="primary" onclick="chonKhoiLopNhanh('primary')">Tiểu học (Lớp 3–5)</button>
+          <button type="button" class="filter-chip grade-chip" data-grade="primary" onclick="chonKhoiLopNhanh('primary')">Tiểu học (3–5)</button>
           <button type="button" class="filter-chip grade-chip" data-grade="6" onclick="chonKhoiLopNhanh('6')">Lớp 6</button>
           <button type="button" class="filter-chip grade-chip" data-grade="7" onclick="chonKhoiLopNhanh('7')">Lớp 7</button>
           <button type="button" class="filter-chip grade-chip" data-grade="8" onclick="chonKhoiLopNhanh('8')">Lớp 8</button>
@@ -362,6 +333,9 @@
           <button type="button" class="filter-chip grade-chip" data-grade="12" onclick="chonKhoiLopNhanh('12')">Lớp 12</button>
         </div>
       </div>
+
+      <p id="trangThaiBaiHoc" class="inline-status" role="status" aria-live="polite">Đang tải danh sách bài học...</p>
+      <div id="khungTienDoOnTap" class="study-checklist-panel" hidden></div>
       <div id="danhSachTheBaiHoc" class="student-lesson-grid" aria-live="polite">
         <div class="lesson-skeleton-card" aria-hidden="true">
           <div class="skeleton-line is-short"></div>
@@ -384,35 +358,44 @@
       </div>
     </section>
 
-    <!-- Nội dung ôn tập -->
-    <div id="noiDungBaiHoc" style="display:none;">
-      <section class="card lesson-card">
-        <div class="lesson-header">
-          <span class="grade-tag" id="hienThiLopHocTag"></span>
-          <span class="subject-tag" id="hienThiMonHocTag"></span>
-          <span class="lesson-tag" id="hienThiChuDeTag">Tóm tắt bài học</span>
-          <h2 id="hienThiTieuDe"></h2>
-          <p id="hienThiGiaoVien" class="lesson-author"></p>
+    <!-- Cửa sổ Đọc Bài Tập Trung (Reader Modal) -->
+    <div id="noiDungBaiHoc" class="lesson-reader-backdrop" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="hienThiTieuDe" onclick="if(event.target===this) dongTomTatBaiHoc()">
+      <div class="lesson-reader-modal">
+        <header class="lesson-reader-header">
+          <div class="lesson-reader-header-info">
+            <div class="lesson-reader-tags">
+              <span class="grade-tag" id="hienThiLopHocTag"></span>
+              <span class="subject-tag" id="hienThiMonHocTag"></span>
+              <span class="lesson-tag" id="hienThiChuDeTag">Tóm tắt bài học</span>
+            </div>
+            <h2 id="hienThiTieuDe"></h2>
+            <p id="hienThiGiaoVien" class="lesson-author"></p>
+          </div>
+          <div class="lesson-reader-header-actions">
+            <button type="button" class="btn-secondary btn-sm" onclick="docVanBanTrong('hienThiTomTat', this)">🔊 Nghe tóm tắt</button>
+            <button type="button" class="btn-outline btn-sm" onclick="dongTomTatBaiHoc()" aria-label="Đóng tóm tắt bài học">✕ Đóng</button>
+          </div>
+        </header>
+
+        <div class="lesson-reader-body">
+          <p id="trangThaiLichMo" class="inline-status" hidden></p>
+          <div class="summary-box">
+            <div id="hienThiTomTat" class="summary-content"></div>
+          </div>
+          <section id="phanMucVideoBaiGiang" class="card media-resource-card" hidden>
+            <h3>🎬 Video bài giảng</h3>
+            <div id="noiDungVideoBaiGiang"></div>
+          </section>
+          <section id="phanMucTaiLieuBaiGiang" class="card media-resource-card" hidden>
+            <h3>📚 Tài liệu PDF &amp; Học liệu đính kèm</h3>
+            <div id="noiDungTaiLieuBaiGiang" class="materials-list"></div>
+          </section>
+        </div>
+
+        <footer class="lesson-reader-footer">
           <div id="hienThiThongTinBai" class="lesson-quick-meta" hidden></div>
-        </div>
-        <div class="summary-tools">
-          <button type="button" class="btn-secondary btn-sm" onclick="docVanBanTrong('hienThiTomTat', this)">🔊 Nghe tóm tắt</button>
-        </div>
-        <p id="trangThaiLichMo" class="inline-status" hidden></p>
-        <div class="summary-box">
-          <div id="hienThiTomTat" class="summary-content"></div>
-        </div>
-      </section>
-      <section id="phanMucVideoBaiGiang" class="card media-resource-card" hidden>
-        <h3>🎬 Video bài giảng</h3>
-        <div id="noiDungVideoBaiGiang"></div>
-      </section>
-      <section id="phanMucTaiLieuBaiGiang" class="card media-resource-card" hidden>
-        <h3>📚 Tài liệu PDF &amp; Học liệu đính kèm</h3>
-        <div id="noiDungTaiLieuBaiGiang" class="materials-list"></div>
-      </section>
-      <div class="study-actions">
-        <a id="btnLamBai" class="btn-primary btn-lg button-link" href="lam-bai.html">Bắt đầu làm bài</a>
+          <a id="btnLamBai" class="btn-primary button-link" href="lam-bai.html">✏️ Bắt đầu làm bài ngay</a>
+        </footer>
       </div>
     </div>
     <div id="modalOnCauSai" class="app-modal" hidden role="dialog" aria-modal="true" aria-labelledby="tieuDeOnCauSai">
@@ -524,7 +507,7 @@
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.21/dist/katex.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.21/dist/contrib/auto-render.min.js"></script>
   <script defer src="common.js?v=20261223"></script>
-  <script defer src="student.js?v=20261221v"></script>
+  <script defer src="student.js?v=20261224b"></script>
   <script defer src="ai-chatbot.js?v=20261223"></script>
 </body>
 </html>

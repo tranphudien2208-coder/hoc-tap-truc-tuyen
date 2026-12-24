@@ -116,12 +116,12 @@ function hienThiBaiHoc() {
   const noiDung = document.getElementById("noiDungBaiHoc");
   if (!noiDung) return;
   if (idx === "") {
-    noiDung.style.display = "none";
+    dongTomTatBaiHoc();
     return;
   }
   const bai = duLieuBaiHoc[idx];
   if (!bai) {
-    noiDung.style.display = "none";
+    dongTomTatBaiHoc();
     return;
   }
 
@@ -140,7 +140,10 @@ function hienThiBaiHoc() {
     lichMsgEl.textContent = thongBaoLich;
   }
 
-  noiDung.style.display = "block";
+  noiDung.style.display = "flex";
+  document.body.classList.add("lesson-reader-open");
+  const bodyScroll = noiDung.querySelector(".lesson-reader-body");
+  if (bodyScroll) bodyScroll.scrollTop = 0;
   document.getElementById("hienThiMonHocTag").textContent = bai[5] || "Chưa phân loại";
   if (document.getElementById("hienThiLopHocTag")) {
     document.getElementById("hienThiLopHocTag").textContent = bai[10] ? `Lớp ${bai[10]}` : "Chưa phân lớp";
@@ -257,6 +260,12 @@ function capNhatBoLocBaiHoc() {
 function renderBoLocNhanhMonHoc(monHocList) {
   const container = document.getElementById("boLocNhanhMonHoc");
   if (!container) return;
+  if (!Array.isArray(monHocList) || monHocList.length <= 1) {
+    container.hidden = true;
+    container.innerHTML = "";
+    return;
+  }
+  container.hidden = false;
   const monDangChon = document.getElementById("chonMonHoc")?.value || "";
   const counts = new Map();
   duLieuBaiHoc.forEach((row) => {
@@ -458,11 +467,34 @@ function chonVaXemBaiHoc(index) {
   if (!selectBai) return;
   selectBai.value = String(index);
   hienThiBaiHoc();
-  const noiDung = document.getElementById("noiDungBaiHoc");
-  if (noiDung && noiDung.style.display !== "none") {
-    noiDung.scrollIntoView({ behavior: "smooth", block: "start" });
-  }
 }
+
+function dongTomTatBaiHoc() {
+  const noiDung = document.getElementById("noiDungBaiHoc");
+  if (noiDung) noiDung.style.display = "none";
+  document.body.classList.remove("lesson-reader-open");
+  try {
+    if (typeof phienDocVanBanId !== "undefined") phienDocVanBanId += 1;
+    if (typeof dungAudioTTS === "function") dungAudioTTS();
+    if ("speechSynthesis" in window && typeof window.speechSynthesis.cancel === "function") {
+      window.speechSynthesis.cancel();
+    }
+    if (typeof khoiPhucNutDocVanBan === "function" && typeof nutDocDangHoatDong !== "undefined" && nutDocDangHoatDong) {
+      khoiPhucNutDocVanBan(nutDocDangHoatDong);
+    }
+  } catch (_) {}
+}
+
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") {
+    const noiDung = document.getElementById("noiDungBaiHoc");
+    if (noiDung && noiDung.style.display !== "none" && noiDung.classList.contains("lesson-reader-backdrop")) {
+      dongTomTatBaiHoc();
+    }
+  }
+});
+
+window.dongTomTatBaiHoc = dongTomTatBaiHoc;
 
 function moModalCauLamSai() {
   const modal = document.getElementById("modalOnCauSai");
