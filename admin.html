@@ -33,7 +33,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css?v=20261223">
-  <link rel="stylesheet" href="admin.css?v=20261222">
+  <link rel="stylesheet" href="admin.css?v=20261224">
+  <link rel="stylesheet" href="mindmap.css?v=20261224">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.21/dist/katex.min.css">
   <!-- Thư viện SheetJS xuất file Excel -->
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -105,6 +106,7 @@
       <a href="#soanBai">Soạn bài</a>
       <a href="#quanLyBaiHoc">Bài đã đăng</a>
       <a id="linkKetQuaHocTap" href="#ketQuaHocTap" hidden>Kết quả học tập</a>
+      <a id="linkBaiNopSoDoTuDuy" href="#baiNopSoDoTuDuy">Sơ đồ tư duy</a>
       <a id="linkQuanLyTaiKhoan" href="#quanLyTaiKhoan" hidden>Quản lý tài khoản</a>
     </div>
   </nav>
@@ -510,6 +512,85 @@
       <div id="bangThongKeKetQua" class="results-stats-panel" hidden></div>
     </section>
 
+    <section class="card" id="baiNopSoDoTuDuy" aria-label="Quản lý bài nộp Sơ đồ tư duy">
+      <div class="section-head-row">
+        <div>
+          <h3>4. Bài nộp Sơ đồ Tư duy (Cá nhân &amp; Nhóm)</h3>
+          <p class="teacher-data-note">Xem trực quan sơ đồ SVG của từng nhóm, nhập điểm 0–10 kèm nhận xét và xuất Excel tách sẵn 2 sheet (Theo nhóm &amp; Từng học sinh).</p>
+        </div>
+      </div>
+      <div class="mm-admin-filters">
+        <div class="input-group">
+          <label for="locLopMindmapAdmin">Lọc theo lớp</label>
+          <select id="locLopMindmapAdmin" onchange="locVaHienThiBaiNopMindmapAdmin()">
+            <option value="">-- Tất cả lớp --</option>
+          </select>
+        </div>
+        <div class="input-group">
+          <label for="timKiemMindmapAdmin">Tìm kiếm</label>
+          <input type="text" id="timKiemMindmapAdmin" placeholder="Tên học sinh, tên nhóm, chủ đề hoặc mã MM-..." oninput="locVaHienThiBaiNopMindmapAdmin()">
+        </div>
+      </div>
+      <div class="btn-group mm-admin-actions">
+        <button type="button" class="btn-primary" onclick="taiBaiNopMindmapAdmin()">🔄 Tải bài nộp</button>
+        <button type="button" class="btn-success" onclick="xuatExcelMindmapAdmin()">⬇️ Xuất Excel bảng điểm (.xlsx)</button>
+      </div>
+      <p id="trangThaiMindmapAdmin" class="inline-status" role="status" aria-live="polite"></p>
+      <div id="danhSachBaiNopMindmap" class="mm-admin-table-wrap"></div>
+    </section>
+
+    <div id="modalXemChamMindmap" class="app-modal" hidden role="dialog" aria-modal="true" aria-labelledby="tieuDeModalChamMindmap">
+      <div class="app-modal-content card mm-admin-modal-content">
+        <div class="app-modal-header">
+          <div>
+            <h4 id="tieuDeModalChamMindmap">🧠 Xem &amp; Chấm Sơ đồ Tư duy</h4>
+            <p id="mmAdminModalSub" class="teacher-data-note" style="margin:2px 0 0;"></p>
+          </div>
+          <button type="button" class="btn-secondary btn-sm" onclick="dongModalChamMindmap()">✕ Đóng</button>
+        </div>
+
+        <div class="mm-admin-meta-box">
+          <div id="mmAdminMembersBadges" class="mm-admin-members-badges"></div>
+          <div class="mm-admin-prompt-line">
+            <strong>Prompt học sinh đã dùng:</strong>
+            <span id="mmAdminPromptText">(Không có)</span>
+          </div>
+        </div>
+
+        <div class="mm-admin-viewer-bar">
+          <div class="btn-group">
+            <button type="button" class="filter-chip is-active" data-adm-mm-layout="radial" onclick="doiBoCucXemMindmapAdmin('radial')">🌳 Tỏa tròn</button>
+            <button type="button" class="filter-chip" data-adm-mm-layout="right" onclick="doiBoCucXemMindmapAdmin('right')">➡️ Cây ngang</button>
+            <button type="button" class="filter-chip" data-adm-mm-layout="topdown" onclick="doiBoCucXemMindmapAdmin('topdown')">⬇️ Dọc</button>
+          </div>
+          <div class="btn-group">
+            <button type="button" class="btn-secondary btn-sm" onclick="zoomMindmapAdmin(0.85)" aria-label="Thu nhỏ">➖</button>
+            <span id="mmAdminZoomLbl" class="mm-admin-zoom-lbl">100%</span>
+            <button type="button" class="btn-secondary btn-sm" onclick="zoomMindmapAdmin(1.18)" aria-label="Phóng to">➕</button>
+            <button type="button" class="btn-secondary btn-sm" onclick="fitMindmapAdmin()">🎯</button>
+            <button type="button" class="btn-primary btn-sm" onclick="taiAnhPngMindmapAdmin()">⬇️ Tải ảnh PNG bài này</button>
+          </div>
+        </div>
+
+        <div class="mm-admin-svg-stage">
+          <svg id="adminMindmapSvg" class="mm-admin-svg" role="img" aria-label="Sơ đồ tư duy bài nộp"></svg>
+        </div>
+
+        <div class="mm-admin-grade-bar">
+          <div class="input-group mm-admin-score-field">
+            <label for="mmGradeScoreInput">Điểm (0–10)</label>
+            <input type="number" id="mmGradeScoreInput" min="0" max="10" step="0.25" placeholder="VD: 9.5">
+          </div>
+          <div class="input-group mm-admin-note-field">
+            <label for="mmGradeNoteInput">Nhận xét của giáo viên</label>
+            <input type="text" id="mmGradeNoteInput" maxlength="1000" placeholder="VD: Bố cục rõ ràng, đủ ý chính và ví dụ thực tế hay!">
+          </div>
+          <button type="button" id="btnLuuDiemMindmap" class="btn-primary" onclick="luuDiemMindmapAdmin()">💾 Lưu điểm &amp; Nhận xét</button>
+        </div>
+        <p id="trangThaiChamMindmap" class="inline-status" role="status" aria-live="polite"></p>
+      </div>
+    </div>
+
     <div id="modalNhapHangLoat" class="app-modal" hidden role="dialog" aria-modal="true" aria-labelledby="tieuDeModalNhapHangLoat">
       <div class="app-modal-content card">
         <div class="app-modal-header">
@@ -816,7 +897,8 @@
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/katex@0.16.21/dist/katex.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/katex@0.16.21/dist/contrib/auto-render.min.js"></script>
-  <script src="common.js?v=20261223"></script>
-  <script src="admin.js?v=20261222"></script>
+  <script src="common.js?v=20261224l"></script>
+  <script src="mindmap.js?v=20261224l"></script>
+  <script src="admin.js?v=20261224l"></script>
 </body>
 </html>

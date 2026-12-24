@@ -950,3 +950,219 @@ body.dark-mode .ai-gen-level-badge {
   }
 }
 
+
+
+/* ==========================================================================
+   4. QUẢN LÝ, XEM SVG & CHẤM ĐIỂM BÀI NỘP SƠ ĐỒ TƯ DUY (#baiNopSoDoTuDuy)
+   ========================================================================== */
+.mm-admin-filters {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.mm-admin-actions {
+  margin-bottom: 8px;
+}
+
+.mm-admin-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.mm-admin-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.mm-admin-table th,
+.mm-admin-table td {
+  padding: 9px 10px;
+  border-bottom: 1px solid var(--border-color);
+  text-align: left;
+  vertical-align: top;
+}
+
+.mm-admin-table th {
+  font-weight: 800;
+  color: var(--text-secondary);
+  background: rgba(148, 163, 184, 0.1);
+  white-space: nowrap;
+}
+
+.mm-col-time {
+  white-space: nowrap;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.mm-col-members {
+  min-width: 190px;
+  line-height: 1.45;
+}
+
+.mm-col-note {
+  max-width: 220px;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+
+.mm-col-score {
+  white-space: nowrap;
+  text-align: center !important;
+  font-size: 14px;
+}
+
+.mm-col-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.mm-code-badge {
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: rgba(37, 99, 235, 0.12);
+  color: #1d4ed8;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+body.dark-mode .mm-code-badge {
+  background: rgba(56, 189, 248, 0.18);
+  color: #7dd3fc;
+}
+
+.mm-count-pill {
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #dcfce7;
+  color: #15803d;
+  font-size: 11px;
+  font-weight: 800;
+  margin-right: 4px;
+}
+
+body.dark-mode .mm-count-pill {
+  background: rgba(22, 163, 74, 0.25);
+  color: #86efac;
+}
+
+.mm-admin-ungraded {
+  font-size: 12px;
+  color: var(--text-secondary);
+  font-style: italic;
+}
+
+.mm-admin-modal-content {
+  width: min(1040px, 96vw) !important;
+  max-width: 96vw !important;
+  max-height: 92vh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mm-admin-meta-box {
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border-color);
+  background: rgba(148, 163, 184, 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.mm-admin-members-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.mm-admin-member-badge {
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 700;
+  background: #dbeafe;
+  color: #1e40af;
+}
+
+body.dark-mode .mm-admin-member-badge {
+  background: rgba(59, 130, 246, 0.24);
+  color: #bfdbfe;
+}
+
+.mm-admin-prompt-line {
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  line-height: 1.45;
+  max-height: 64px;
+  overflow-y: auto;
+}
+
+.mm-admin-viewer-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.mm-admin-zoom-lbl {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  font-size: 12px;
+  font-weight: 800;
+  font-family: "JetBrains Mono", monospace;
+}
+
+.mm-admin-svg-stage {
+  width: 100%;
+  height: clamp(320px, 48vh, 460px);
+  border-radius: 14px;
+  border: 1px solid var(--border-color);
+  background: #f8fafc;
+  overflow: hidden;
+}
+
+body.dark-mode .mm-admin-svg-stage {
+  background: #0b1120;
+}
+
+.mm-admin-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.mm-admin-grade-bar {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: end;
+}
+
+.mm-admin-grade-bar .input-group {
+  margin-bottom: 0;
+}
+
+@media (max-width: 720px) {
+  .mm-admin-filters,
+  .mm-admin-grade-bar {
+    grid-template-columns: 1fr;
+  }
+
+  .mm-admin-svg-stage {
+    height: 300px;
+  }
+}

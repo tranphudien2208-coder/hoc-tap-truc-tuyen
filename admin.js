@@ -296,6 +296,7 @@ function moKhoGiaoVienSauDangNhap() {
     taiDanhSachLopKetQua();
     capNhatQuyenSoHuuBaiHocCu();
   }
+  taiBaiNopMindmapAdmin(true);
 }
 
 async function capNhatQuyenSoHuuBaiHocCu() {
@@ -3588,11 +3589,442 @@ function apDungAiSoanBai(mode) {
 
 document.addEventListener("keydown", (event) => {
   if (event.key !== "Escape") return;
+  const mmModal = document.getElementById("modalXemChamMindmap");
+  if (mmModal && !mmModal.hidden) {
+    dongModalChamMindmap();
+    return;
+  }
   const modal = document.getElementById("modalAiSoanBai");
   if (modal && !modal.hidden) {
     huyHoacDongModalAiSoanBai();
   }
 });
+
+/* ==========================================================================
+   4. QUẢN LÝ, XEM SVG, CHẤM ĐIỂM & XUẤT EXCEL 2 SHEET SƠ ĐỒ TƯ DUY NHÓM
+   ========================================================================== */
+let danhSachMindmapAdmin = [];
+let mmAdminDangXem = null;
+let mmAdminTreeDangXem = null;
+let mmAdminLayout = "radial";
+let mmAdminZoom = 1;
+let mmAdminPanX = 0;
+let mmAdminPanY = 0;
+let mmAdminBounds = null;
+
+function escMmAdmin(val) {
+  return String(val === undefined || val === null ? "" : val)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function datTrangThaiMindmapAdmin(msg, isError) {
+  const el = document.getElementById("trangThaiMindmapAdmin");
+  if (!el) return;
+  el.textContent = msg || "";
+  el.classList.toggle("error-text", Boolean(isError));
+}
+
+function datTrangThaiChamMindmap(msg, isError) {
+  const el = document.getElementById("trangThaiChamMindmap");
+  if (!el) return;
+  el.textContent = msg || "";
+  el.classList.toggle("error-text", Boolean(isError));
+}
+
+function parseMembersMindmapAdmin(item) {
+  if (item && Array.isArray(item.members)) return item.members;
+  try {
+    const arr = JSON.parse(item && item.danhSachHocSinh ? item.danhSachHocSinh : "[]");
+    if (Array.isArray(arr)) return arr;
+  } catch (_) {}
+  return [];
+}
+
+function layDanhSachMindmapDaLoc() {
+  const lopLoc = String(document.getElementById("locLopMindmapAdmin")?.value || "").trim().toLowerCase();
+  const tuKhoa = String(document.getElementById("timKiemMindmapAdmin")?.value || "").trim().toLowerCase();
+  return danhSachMindmapAdmin.filter((item) => {
+    if (lopLoc && String(item.lop || "").trim().toLowerCase() !== lopLoc) return false;
+    if (!tuKhoa) return true;
+    const membersText = parseMembersMindmapAdmin(item).map((m) => `${m.hoTen || ""} ${m.vaiTro || ""}`).join(" ");
+    const haystack = `${item.maBaiNop || ""} ${item.lop || ""} ${item.tenNhom || ""} ${item.chuDeBaiNop || ""} ${membersText}`.toLowerCase();
+    return haystack.includes(tuKhoa);
+  });
+}
+
+function capNhatDropdownLopMindmapAdmin() {
+  const sel = document.getElementById("locLopMindmapAdmin");
+  if (!sel) return;
+  const oldVal = sel.value;
+  const lopSet = new Set();
+  danhSachMindmapAdmin.forEach((it) => {
+    const l = String(it.lop || "").trim();
+    if (l) lopSet.add(l);
+  });
+  const sorted = Array.from(lopSet).sort((a, b) => a.localeCompare(b, "vi"));
+  sel.innerHTML = `<option value="">-- Tất cả lớp --</option>`
+    + sorted.map((l) => `<option value="${escMmAdmin(l)}">${escMmAdmin(l)}</option>`).join("");
+  if (oldVal && sorted.includes(oldVal)) sel.value = oldVal;
+}
+
+function locVaHienThiBaiNopMindmapAdmin() {
+  const wrap = document.getElementById("danhSachBaiNopMindmap");
+  if (!wrap) return;
+  const rows = layDanhSachMindmapDaLoc();
+  if (!rows.length) {
+    wrap.innerHTML = `<p class="teacher-data-note">Chưa có bài nộp sơ đồ tư duy nào phù hợp bộ lọc.</p>`;
+    return;
+  }
+  const laAdmin = Boolean(taiKhoanDangNhap && taiKhoanDangNhap.role === "admin");
+  const bodyHtml = rows.map((item) => {
+    const members = parseMembersMindmapAdmin(item);
+    const memberNames = members.map((m) => escMmAdmin(m.hoTen || "") + (m.vaiTro ? ` <small>(${escMmAdmin(m.vaiTro)})</small>` : "")).join(", ");
+    const diemStr = item.diem !== "" && item.diem !== undefined ? `<strong>${escMmAdmin(item.diem)}</strong>` : `<span class="mm-admin-ungraded">Chưa chấm</span>`;
+    const delBtn = laAdmin
+      ? `<button type="button" class="btn-outline btn-sm" onclick="xoaBaiNopMindmapAdmin(${item.rowNumber}, '${escMmAdmin(item.maBaiNop)}')">🗑️ Xóa</button>`
+      : "";
+    return `
+      <tr>
+        <td class="mm-col-time">${escMmAdmin(item.thoiGian)}</td>
+        <td><code class="mm-code-badge">${escMmAdmin(item.maBaiNop)}</code></td>
+        <td><strong>${escMmAdmin(item.lop)}</strong></td>
+        <td>${escMmAdmin(item.tenNhom || "Cá nhân")}</td>
+        <td class="mm-col-members"><span class="mm-count-pill">${members.length} HS</span> ${memberNames || "—"}</td>
+        <td>${escMmAdmin(item.chuDeBaiNop)}</td>
+        <td class="mm-col-score">${diemStr}</td>
+        <td class="mm-col-note">${escMmAdmin(item.nhanXetGv || "—")}</td>
+        <td class="mm-col-actions">
+          <button type="button" class="btn-primary btn-sm" onclick="moModalChamMindmap(${item.rowNumber})">👁️ Xem &amp; Chấm</button>
+          ${delBtn}
+        </td>
+      </tr>`;
+  }).join("");
+
+  wrap.innerHTML = `
+    <table class="mm-admin-table">
+      <thead>
+        <tr>
+          <th>Thời gian</th>
+          <th>Mã bài</th>
+          <th>Lớp</th>
+          <th>Tên nhóm</th>
+          <th>Thành viên</th>
+          <th>Chủ đề</th>
+          <th>Điểm</th>
+          <th>Nhận xét</th>
+          <th>Thao tác</th>
+        </tr>
+      </thead>
+      <tbody>${bodyHtml}</tbody>
+    </table>`;
+}
+
+async function taiBaiNopMindmapAdmin(silent) {
+  if (!taiKhoanDangNhap || !taiKhoanDangNhap.sessionToken) return;
+  if (!silent) datTrangThaiMindmapAdmin("⏳ Đang tải danh sách bài nộp sơ đồ tư duy...");
+  try {
+    const res = await postAuthenticatedApi("getMindmapSubmissions");
+    danhSachMindmapAdmin = Array.isArray(res.data) ? res.data.slice().reverse() : [];
+    capNhatDropdownLopMindmapAdmin();
+    locVaHienThiBaiNopMindmapAdmin();
+    datTrangThaiMindmapAdmin(`Đã tải ${danhSachMindmapAdmin.length} bài nộp sơ đồ tư duy.`);
+  } catch (err) {
+    if (!silent) datTrangThaiMindmapAdmin(`Không thể tải bài nộp sơ đồ tư duy: ${err.message}`, true);
+  }
+}
+
+function apDungTransformMindmapAdmin() {
+  const vp = document.getElementById("adminMindmapViewport");
+  if (vp) vp.setAttribute("transform", `translate(${mmAdminPanX} ${mmAdminPanY}) scale(${mmAdminZoom})`);
+  const lbl = document.getElementById("mmAdminZoomLbl");
+  if (lbl) lbl.textContent = `${Math.round(mmAdminZoom * 100)}%`;
+}
+
+function fitMindmapAdmin() {
+  const svg = document.getElementById("adminMindmapSvg");
+  if (!svg || !mmAdminBounds) return;
+  const rect = svg.getBoundingClientRect();
+  const w = rect.width > 50 ? rect.width : 820;
+  const h = rect.height > 50 ? rect.height : 420;
+  const scale = Math.max(0.32, Math.min(1.3, Math.min(w / mmAdminBounds.w, h / mmAdminBounds.h) * 0.92));
+  mmAdminZoom = scale;
+  mmAdminPanX = w / 2 - (mmAdminBounds.x + mmAdminBounds.w / 2) * scale;
+  mmAdminPanY = h / 2 - (mmAdminBounds.y + mmAdminBounds.h / 2) * scale;
+  apDungTransformMindmapAdmin();
+}
+
+function zoomMindmapAdmin(factor) {
+  mmAdminZoom = Math.max(0.3, Math.min(2.8, mmAdminZoom * factor));
+  apDungTransformMindmapAdmin();
+}
+
+function vePreviewMindmapAdmin(shouldFit) {
+  const svg = document.getElementById("adminMindmapSvg");
+  if (!svg || !mmAdminTreeDangXem || typeof window.veSoDoTuDuyLenSvg !== "function") return;
+  const rect = svg.getBoundingClientRect();
+  const w = rect.width > 50 ? Math.round(rect.width) : 820;
+  const h = rect.height > 50 ? Math.round(rect.height) : 420;
+  const info = window.veSoDoTuDuyLenSvg(svg, mmAdminTreeDangXem, mmAdminLayout, {
+    isDark: document.body.classList.contains("dark-mode"),
+    viewportId: "adminMindmapViewport",
+    gradientId: "mmAdminGrad",
+    width: w,
+    height: h,
+    interactive: false
+  });
+  if (info) {
+    mmAdminBounds = info.bounds;
+    if (shouldFit) requestAnimationFrame(fitMindmapAdmin);
+    else apDungTransformMindmapAdmin();
+  }
+}
+
+function doiBoCucXemMindmapAdmin(layout) {
+  mmAdminLayout = layout === "right" || layout === "topdown" ? layout : "radial";
+  document.querySelectorAll("[data-adm-mm-layout]").forEach((btn) => {
+    btn.classList.toggle("is-active", btn.getAttribute("data-adm-mm-layout") === mmAdminLayout);
+  });
+  vePreviewMindmapAdmin(true);
+}
+
+function moModalChamMindmap(rowNumber) {
+  const item = danhSachMindmapAdmin.find((r) => Number(r.rowNumber) === Number(rowNumber));
+  if (!item) return;
+  mmAdminDangXem = item;
+  try {
+    mmAdminTreeDangXem = JSON.parse(item.mindmapJson || "{}");
+  } catch (_) {
+    mmAdminTreeDangXem = null;
+  }
+  if (!mmAdminTreeDangXem || !Array.isArray(mmAdminTreeDangXem.branches)) {
+    datTrangThaiMindmapAdmin("Dữ liệu sơ đồ (JSON) của bài nộp này không hợp lệ.", true);
+    return;
+  }
+  mmAdminLayout = item.kieuBoCuc === "right" || item.kieuBoCuc === "topdown" ? item.kieuBoCuc : "radial";
+  document.querySelectorAll("[data-adm-mm-layout]").forEach((btn) => {
+    btn.classList.toggle("is-active", btn.getAttribute("data-adm-mm-layout") === mmAdminLayout);
+  });
+  document.getElementById("tieuDeModalChamMindmap").textContent = `🧠 ${item.chuDeBaiNop || mmAdminTreeDangXem.title || "Sơ đồ tư duy"}`;
+  document.getElementById("mmAdminModalSub").textContent = `Mã: ${item.maBaiNop} · Lớp: ${item.lop} · ${item.tenNhom || "Cá nhân"} · Nộp lúc: ${item.thoiGian}`;
+  const members = parseMembersMindmapAdmin(item);
+  document.getElementById("mmAdminMembersBadges").innerHTML = members.map((m) =>
+    `<span class="mm-admin-member-badge">👤 ${escMmAdmin(m.hoTen || "")}${m.vaiTro ? ` · <em>${escMmAdmin(m.vaiTro)}</em>` : ""}</span>`
+  ).join("");
+  document.getElementById("mmAdminPromptText").textContent = item.promptDaDung || "(Học sinh dùng mẫu Offline hoặc không lưu prompt)";
+  document.getElementById("mmGradeScoreInput").value = item.diem !== undefined ? item.diem : "";
+  document.getElementById("mmGradeNoteInput").value = item.nhanXetGv || "";
+  datTrangThaiChamMindmap("");
+
+  const modal = document.getElementById("modalXemChamMindmap");
+  if (modal) modal.hidden = false;
+  requestAnimationFrame(() => vePreviewMindmapAdmin(true));
+}
+
+function dongModalChamMindmap() {
+  const modal = document.getElementById("modalXemChamMindmap");
+  if (modal) modal.hidden = true;
+  mmAdminDangXem = null;
+}
+
+async function luuDiemMindmapAdmin() {
+  if (!mmAdminDangXem) return;
+  const rawScore = String(document.getElementById("mmGradeScoreInput")?.value || "").trim();
+  if (rawScore !== "") {
+    const n = Number(rawScore);
+    if (!Number.isFinite(n) || n < 0 || n > 10) {
+      datTrangThaiChamMindmap("Điểm phải nằm trong khoảng từ 0 đến 10 (hoặc để trống).", true);
+      return;
+    }
+  }
+  const nhanXet = String(document.getElementById("mmGradeNoteInput")?.value || "").trim();
+  const btn = document.getElementById("btnLuuDiemMindmap");
+  if (btn) btn.disabled = true;
+  datTrangThaiChamMindmap("⏳ Đang lưu điểm & nhận xét...");
+  try {
+    const res = await postAuthenticatedApi("gradeMindmapSubmission", {
+      rowNumber: mmAdminDangXem.rowNumber,
+      maBaiNop: mmAdminDangXem.maBaiNop,
+      diem: rawScore,
+      nhanXet
+    });
+    mmAdminDangXem.diem = res.diem !== undefined ? String(res.diem) : rawScore;
+    mmAdminDangXem.nhanXetGv = nhanXet;
+    locVaHienThiBaiNopMindmapAdmin();
+    datTrangThaiChamMindmap("✅ Đã lưu điểm & nhận xét thành công!");
+  } catch (err) {
+    datTrangThaiChamMindmap(`Không thể lưu điểm: ${err.message}`, true);
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+async function xoaBaiNopMindmapAdmin(rowNumber, maBaiNop) {
+  if (!taiKhoanDangNhap || taiKhoanDangNhap.role !== "admin") return;
+  if (!window.confirm(`Xóa vĩnh viễn bài nộp Sơ đồ tư duy mã ${maBaiNop}?`)) return;
+  datTrangThaiMindmapAdmin(`⏳ Đang xóa bài nộp ${maBaiNop}...`);
+  try {
+    await postAuthenticatedApi("deleteMindmapSubmission", { rowNumber, maBaiNop });
+    danhSachMindmapAdmin = danhSachMindmapAdmin.filter((r) => !(Number(r.rowNumber) === Number(rowNumber) && r.maBaiNop === maBaiNop));
+    capNhatDropdownLopMindmapAdmin();
+    locVaHienThiBaiNopMindmapAdmin();
+    datTrangThaiMindmapAdmin(`✅ Đã xóa bài nộp ${maBaiNop}.`);
+  } catch (err) {
+    datTrangThaiMindmapAdmin(`Không thể xóa: ${err.message}`, true);
+  }
+}
+
+function taiAnhPngMindmapAdmin() {
+  if (!mmAdminTreeDangXem || !mmAdminDangXem || typeof window.veSoDoTuDuyLenSvg !== "function") return;
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  const isDark = document.body.classList.contains("dark-mode");
+  const temp = document.createElementNS(SVG_NS, "svg");
+  const info = window.veSoDoTuDuyLenSvg(temp, mmAdminTreeDangXem, mmAdminLayout, {
+    isDark,
+    autoFitViewBox: true,
+    gradientId: "mmAdmPngGrad",
+    interactive: false
+  });
+  if (!info) return;
+  const { bounds } = info;
+  const footerH = 68;
+  const exportW = Math.ceil(bounds.w + 48);
+  const exportH = Math.ceil(bounds.h + 48 + footerH);
+  const scale = 2;
+
+  const clone = document.createElementNS(SVG_NS, "svg");
+  clone.setAttribute("xmlns", SVG_NS);
+  clone.setAttribute("width", String(exportW));
+  clone.setAttribute("height", String(exportH));
+  clone.setAttribute("viewBox", `${bounds.x - 24} ${bounds.y - 24} ${exportW} ${exportH}`);
+  const bg = document.createElementNS(SVG_NS, "rect");
+  bg.setAttribute("x", String(bounds.x - 24));
+  bg.setAttribute("y", String(bounds.y - 24));
+  bg.setAttribute("width", String(exportW));
+  bg.setAttribute("height", String(exportH));
+  bg.setAttribute("fill", isDark ? "#0b1120" : "#f8fafc");
+  clone.appendChild(bg);
+  Array.from(temp.childNodes).forEach((ch) => clone.appendChild(ch));
+
+  const xml = new XMLSerializer().serializeToString(clone);
+  const url = URL.createObjectURL(new Blob([xml], { type: "image/svg+xml;charset=utf-8" }));
+  const img = new Image();
+  img.onload = () => {
+    const canvas = document.createElement("canvas");
+    canvas.width = exportW * scale;
+    canvas.height = exportH * scale;
+    const ctx = canvas.getContext("2d");
+    ctx.scale(scale, scale);
+    ctx.fillStyle = isDark ? "#0b1120" : "#f8fafc";
+    ctx.fillRect(0, 0, exportW, exportH);
+    ctx.drawImage(img, 0, 0, exportW, exportH);
+    URL.revokeObjectURL(url);
+
+    const members = parseMembersMindmapAdmin(mmAdminDangXem).map((m) => m.hoTen).filter(Boolean).join(", ");
+    ctx.fillStyle = isDark ? "rgba(15,23,42,0.94)" : "rgba(255,255,255,0.96)";
+    ctx.fillRect(0, exportH - footerH, exportW, footerH);
+    ctx.fillStyle = isDark ? "#f1f5f9" : "#0f172a";
+    ctx.font = "800 15px 'Be Vietnam Pro', sans-serif";
+    ctx.fillText(`🧠 ${mmAdminDangXem.chuDeBaiNop} — Lớp ${mmAdminDangXem.lop} (${mmAdminDangXem.maBaiNop})`, 20, exportH - 40);
+    ctx.fillStyle = isDark ? "#cbd5e1" : "#334155";
+    ctx.font = "600 13px 'Be Vietnam Pro', sans-serif";
+    ctx.fillText(`Thành viên: ${members}`, 20, exportH - 16);
+
+    const a = document.createElement("a");
+    a.download = `${mmAdminDangXem.maBaiNop || "so-do-tu-duy"}.png`;
+    a.href = canvas.toDataURL("image/png");
+    a.click();
+  };
+  img.src = url;
+}
+
+function xuatExcelMindmapAdmin() {
+  if (typeof XLSX === "undefined") {
+    datTrangThaiMindmapAdmin("Chưa nạp được thư viện xuất Excel (SheetJS). Hãy tải lại trang.", true);
+    return;
+  }
+  const rows = layDanhSachMindmapDaLoc();
+  if (!rows.length) {
+    datTrangThaiMindmapAdmin("Chưa có bài nộp nào để xuất Excel.", true);
+    return;
+  }
+  const lopLoc = String(document.getElementById("locLopMindmapAdmin")?.value || "").trim();
+
+  // Sheet 1: Theo_Nhom
+  const sheetGroupRows = rows.map((item) => {
+    const members = parseMembersMindmapAdmin(item);
+    return {
+      "Thời gian": item.thoiGian || "",
+      "Mã bài": item.maBaiNop || "",
+      "Lớp": item.lop || "",
+      "Tên nhóm": item.tenNhom || "Cá nhân",
+      "Số TV": members.length,
+      "Danh sách thành viên": members.map((m) => (m.vaiTro ? `${m.hoTen} (${m.vaiTro})` : m.hoTen)).join(", "),
+      "Chủ đề": item.chuDeBaiNop || "",
+      "Điểm": item.diem !== "" && item.diem !== undefined ? Number(item.diem) : "",
+      "Nhận xét GV": item.nhanXetGv || ""
+    };
+  });
+
+  // Sheet 2: Tung_Hoc_Sinh (tách mỗi học sinh trong nhóm thành 1 dòng riêng)
+  let stt = 1;
+  const sheetStudentRows = [];
+  rows.forEach((item) => {
+    const members = parseMembersMindmapAdmin(item);
+    const diemVal = item.diem !== "" && item.diem !== undefined ? Number(item.diem) : "";
+    if (!members.length) {
+      sheetStudentRows.push({
+        "STT": stt++,
+        "Họ và tên": "",
+        "Lớp": item.lop || "",
+        "Tên nhóm": item.tenNhom || "Cá nhân",
+        "Vai trò": "",
+        "Chủ đề bài nộp": item.chuDeBaiNop || "",
+        "Mã bài": item.maBaiNop || "",
+        "Điểm": diemVal,
+        "Nhận xét GV": item.nhanXetGv || ""
+      });
+    } else {
+      members.forEach((m) => {
+        sheetStudentRows.push({
+          "STT": stt++,
+          "Họ và tên": m.hoTen || "",
+          "Lớp": item.lop || "",
+          "Tên nhóm": item.tenNhom || "Cá nhân",
+          "Vai trò": m.vaiTro || "",
+          "Chủ đề bài nộp": item.chuDeBaiNop || "",
+          "Mã bài": item.maBaiNop || "",
+          "Điểm": diemVal,
+          "Nhận xét GV": item.nhanXetGv || ""
+        });
+      });
+    }
+  });
+
+  const wb = XLSX.utils.book_new();
+  const wsGroup = XLSX.utils.json_to_sheet(sheetGroupRows);
+  const wsStudent = XLSX.utils.json_to_sheet(sheetStudentRows);
+  XLSX.utils.book_append_sheet(wb, wsGroup, "Theo_Nhom");
+  XLSX.utils.book_append_sheet(wb, wsStudent, "Tung_Hoc_Sinh");
+  const safeLop = lopLoc ? lopLoc.replace(/[^a-zA-Z0-9\u00C0-\u1EF9]+/g, "_") : "TatCa";
+  XLSX.writeFile(wb, `BaiNop_SoDoTuDuy_${safeLop}.xlsx`);
+  datTrangThaiMindmapAdmin(`✅ Đã xuất Excel 2 sheet (${sheetGroupRows.length} nhóm / ${sheetStudentRows.length} dòng học sinh)!`);
+}
+
+window.taiBaiNopMindmapAdmin = taiBaiNopMindmapAdmin;
+window.locVaHienThiBaiNopMindmapAdmin = locVaHienThiBaiNopMindmapAdmin;
+window.moModalChamMindmap = moModalChamMindmap;
+window.dongModalChamMindmap = dongModalChamMindmap;
+window.doiBoCucXemMindmapAdmin = doiBoCucXemMindmapAdmin;
+window.zoomMindmapAdmin = zoomMindmapAdmin;
+window.fitMindmapAdmin = fitMindmapAdmin;
+window.luuDiemMindmapAdmin = luuDiemMindmapAdmin;
+window.xoaBaiNopMindmapAdmin = xoaBaiNopMindmapAdmin;
+window.taiAnhPngMindmapAdmin = taiAnhPngMindmapAdmin;
+window.xuatExcelMindmapAdmin = xuatExcelMindmapAdmin;
 
 if (document.getElementById("danhSachCauHoiDaThem")) {
   hienThiDanhSachCauHoiTam();
