@@ -1463,6 +1463,10 @@ body.dark-mode .lab3d-stage-wrap {
   border-color: rgba(148, 163, 184, 0.25);
 }
 
+body:has(.lab3d-stage-wrap.is-pc-inspect-mode) #aiChatToggleBtn {
+  display: none !important;
+}
+
 .lab3d-stage-wrap.is-fullscreen {
   position: fixed;
   inset: 10px;
