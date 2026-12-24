@@ -1150,6 +1150,10 @@ function damBaoMegaMenuVaDrawerTrongNavbar(navbar) {
               <div class="mega-link-head"><span class="mega-link-title">Trò chơi ôn bài</span><span class="saas-pill is-amber">Vừa học vừa chơi</span></div>
               <div class="mega-link-desc">Ai Là Triệu Phú, Binary Flip, Bắn Thiên Thạch Telex/VNI.</div>
             </a>
+            <a class="mega-link-card" href="so-do-tu-duy.html">
+              <div class="mega-link-head"><span class="mega-link-title">🧠 Sơ đồ tư duy AI</span><span class="saas-pill is-sky">Mới</span></div>
+              <div class="mega-link-desc">Tạo từ prompt, chỉnh sửa SVG, xuất PNG 2× &amp; nộp bài nhóm.</div>
+            </a>
           </div>
         </div>
         <div class="mega-menu-col" data-mega-col="tools">
@@ -1204,6 +1208,7 @@ function damBaoMegaMenuVaDrawerTrongNavbar(navbar) {
           <a class="mobile-drawer-link" href="index.html#danhSachTheBaiHoc"><span>📖 Ôn tập bài học</span><span>→</span></a>
           <a class="mobile-drawer-link" href="lam-bai.html"><span>✏️ Làm bài kiểm tra</span><span>→</span></a>
           <a class="mobile-drawer-link" href="tro-choi.html"><span>🎮 Trò chơi ôn bài</span><span>→</span></a>
+          <a class="mobile-drawer-link" href="so-do-tu-duy.html"><span>🧠 Sơ đồ tư duy AI</span><span>→</span></a>
           <button type="button" class="mobile-drawer-link" onclick="moTacVuNhanhTrangChu('wrong')"><span>📝 Sổ tay câu hay sai</span><span>→</span></button>
         </div>
       </div>

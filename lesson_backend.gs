@@ -47,6 +47,22 @@ const STUDENT_LESSONS_CACHE_KEY = "STUDENT_LESSONS_V28_JSON";
 const STUDENT_LESSONS_CACHE_TTL_SECONDS = 480;
 const SUBMISSION_DEDUP_CACHE_PREFIX = "SUBMIT_DEDUP_V1_";
 const SUBMISSION_DEDUP_TTL_SECONDS = 300;
+const MINDMAP_SUBMISSIONS_SHEET = "MindmapSubmissions";
+const MINDMAP_SUBMISSION_HEADERS = [
+  "ThoiGian",
+  "MaBaiNop",
+  "Lop",
+  "TenNhom",
+  "DanhSachHocSinh",
+  "SoThanhVien",
+  "ChuDeBaiNop",
+  "PromptDaDung",
+  "KieuBoCuc",
+  "MindmapJSON",
+  "Diem",
+  "NhanXetGV"
+];
+const MINDMAP_DEDUP_CACHE_PREFIX = "MM_SUBMIT_DEDUP_V1_";
 
 function clearStudentLessonsCache() {
   try {
@@ -225,6 +241,28 @@ function doPost(e) {
       return jsonOutput(result);
     }
 
+    if (request.action === "submitMindmap") {
+      const result = submitMindmap(request);
+      return jsonOutput(result);
+    }
+
+    if (request.action === "getMindmapSubmissions") {
+      requireTeacher(request.sessionToken);
+      return jsonOutput(getMindmapSubmissions());
+    }
+
+    if (request.action === "gradeMindmapSubmission") {
+      requireTeacher(request.sessionToken);
+      const result = withScriptLock(() => gradeMindmapSubmission(request));
+      return jsonOutput(result);
+    }
+
+    if (request.action === "deleteMindmapSubmission") {
+      requireAdmin(authenticateSession(request.sessionToken));
+      const result = withScriptLock(() => deleteMindmapSubmission(request));
+      return jsonOutput(result);
+    }
+
     return textOutput("Unknown action");
   } catch (error) {
     console.error("Lesson backend failed:", error);
@@ -244,7 +282,11 @@ function doPost(e) {
       "getResults",
       "updateResultScore",
       "deleteResult",
-      "deleteResults"
+      "deleteResults",
+      "submitMindmap",
+      "getMindmapSubmissions",
+      "gradeMindmapSubmission",
+      "deleteMindmapSubmission"
     ].includes(request.action)) {
       return jsonOutput({
         success: false,
@@ -1756,6 +1798,272 @@ function deleteResultRows(items) {
     sheet.deleteRow(rowNumber);
   });
   return sortedDescending.length;
+}
+
+function getMindmapSubmissionsSheet() {
+  const sheet = getOrCreateSheet(MINDMAP_SUBMISSIONS_SHEET, MINDMAP_SUBMISSION_HEADERS);
+  if (sheet.getLastRow() >= 1) {
+    MINDMAP_SUBMISSION_HEADERS.forEach((h, i) => {
+      if (!sheet.getRange(1, i + 1).getValue()) {
+        sheet.getRange(1, i + 1).setValue(h);
+      }
+    });
+  }
+  return sheet;
+}
+
+function safeMindmapCellText(value) {
+  const str = String(value === undefined || value === null ? "" : value);
+  return /^[=+\-@\t\r]/.test(str) ? `'${str}` : str;
+}
+
+function generateMindmapSubmissionCode() {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  let code = "MM-";
+  for (let i = 0; i < 6; i += 1) {
+    code += chars.charAt(Math.floor(Math.random() * chars.length));
+  }
+  return code;
+}
+
+function normalizeMindmapLayoutKey(raw) {
+  const val = String(raw || "radial").trim().toLowerCase();
+  if (val === "right" || val === "horizontal") return "right";
+  if (val === "topdown" || val === "vertical") return "topdown";
+  if (val === "radial") return "radial";
+  return "radial";
+}
+
+function validateMindmapSubmissionPayload(request) {
+  if (!request || typeof request !== "object") {
+    throw new Error("Dữ liệu nộp sơ đồ tư duy không hợp lệ");
+  }
+  const lop = String(request.lop || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+  if (!lop || lop.length > 30) {
+    throw new Error("Lớp học phải từ 1 đến 30 ký tự");
+  }
+  const tenNhom = String(request.tenNhom || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+  if (tenNhom.length > 60) {
+    throw new Error("Tên nhóm không được vượt quá 60 ký tự");
+  }
+  const chuDe = String(request.chuDe || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+  if (!chuDe || chuDe.length > 200) {
+    throw new Error("Chủ đề bài nộp phải từ 1 đến 200 ký tự");
+  }
+  if (!Array.isArray(request.members) || request.members.length < 1 || request.members.length > 8) {
+    throw new Error("Danh sách học sinh nộp bài phải có từ 1 đến 8 thành viên");
+  }
+  const members = request.members.map((m, idx) => {
+    if (!m || typeof m !== "object") {
+      throw new Error(`Thông tin thành viên thứ ${idx + 1} không hợp lệ`);
+    }
+    const hoTen = String(m.hoTen || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+    if (!hoTen || hoTen.length > 80) {
+      throw new Error(`Họ tên thành viên thứ ${idx + 1} phải từ 1 đến 80 ký tự`);
+    }
+    const vaiTro = String(m.vaiTro || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+    if (vaiTro.length > 40) {
+      throw new Error(`Vai trò thành viên thứ ${idx + 1} không được vượt quá 40 ký tự`);
+    }
+    return vaiTro ? { hoTen, vaiTro } : { hoTen };
+  });
+
+  const prompt = String(request.prompt || "").replace(/<[^>]*>/g, " ").trim().slice(0, 4000);
+  const layout = normalizeMindmapLayoutKey(request.layout);
+
+  let rawJsonStr = "";
+  if (typeof request.mindmapJson === "string") {
+    rawJsonStr = request.mindmapJson.trim();
+  } else if (request.mindmapJson && typeof request.mindmapJson === "object") {
+    rawJsonStr = JSON.stringify(request.mindmapJson);
+  }
+  if (!rawJsonStr || rawJsonStr.length > 45000) {
+    throw new Error("Dữ liệu sơ đồ tư duy (JSON) trống hoặc vượt quá 45.000 ký tự");
+  }
+  let parsedTree;
+  try {
+    parsedTree = JSON.parse(rawJsonStr);
+  } catch (_) {
+    throw new Error("Dữ liệu sơ đồ tư duy (JSON) không đúng định dạng");
+  }
+  if (!parsedTree || typeof parsedTree !== "object" || Array.isArray(parsedTree) || !Array.isArray(parsedTree.branches)) {
+    throw new Error("Cấu trúc sơ đồ tư duy (JSON) không hợp lệ");
+  }
+
+  const clientSubmissionId = typeof request.clientSubmissionId === "string"
+    ? request.clientSubmissionId.trim().replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 80)
+    : "";
+
+  return {
+    lop,
+    tenNhom,
+    chuDe,
+    members,
+    memberCount: members.length,
+    prompt,
+    layout,
+    mindmapJson: JSON.stringify(parsedTree),
+    clientSubmissionId
+  };
+}
+
+function submitMindmap(request) {
+  const payload = validateMindmapSubmissionPayload(request);
+  const dedupKey = payload.clientSubmissionId
+    ? `${MINDMAP_DEDUP_CACHE_PREFIX}${payload.clientSubmissionId}`
+    : "";
+
+  if (dedupKey) {
+    try {
+      const cached = CacheService.getScriptCache().get(dedupKey);
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        if (parsed && parsed.success && parsed.submissionCode) {
+          return { ...parsed, deduplicated: true };
+        }
+      }
+    } catch (_) {}
+  }
+
+  const thoiGian = Utilities.formatDate(new Date(), "Asia/Ho_Chi_Minh", "dd/MM/yyyy HH:mm:ss");
+  const membersJson = JSON.stringify(payload.members);
+
+  const responsePayload = withScriptLock(() => {
+    const sheet = getMindmapSubmissionsSheet();
+    const submissionCode = generateMindmapSubmissionCode();
+    sheet.appendRow([
+      thoiGian,
+      submissionCode,
+      safeMindmapCellText(payload.lop),
+      safeMindmapCellText(payload.tenNhom),
+      membersJson,
+      payload.memberCount,
+      safeMindmapCellText(payload.chuDe),
+      safeMindmapCellText(payload.prompt),
+      payload.layout,
+      payload.mindmapJson,
+      "",
+      ""
+    ]);
+    return {
+      success: true,
+      submissionCode,
+      memberCount: payload.memberCount
+    };
+  });
+
+  if (dedupKey) {
+    try {
+      CacheService.getScriptCache().put(dedupKey, JSON.stringify(responsePayload), SUBMISSION_DEDUP_TTL_SECONDS);
+    } catch (_) {}
+  }
+
+  return responsePayload;
+}
+
+function getMindmapSubmissions() {
+  const sheet = getMindmapSubmissionsSheet();
+  const lastRow = sheet.getLastRow();
+  if (lastRow < 2) {
+    return { success: true, data: [] };
+  }
+  const values = sheet.getRange(2, 1, lastRow - 1, MINDMAP_SUBMISSION_HEADERS.length).getDisplayValues();
+  const data = values.map((row, idx) => {
+    const rawMembers = String(row[4] || "[]");
+    let members = [];
+    try {
+      const parsed = JSON.parse(rawMembers);
+      if (Array.isArray(parsed)) members = parsed;
+    } catch (_) {}
+    return {
+      rowNumber: idx + 2,
+      thoiGian: String(row[0] || "").trim(),
+      maBaiNop: String(row[1] || "").trim(),
+      lop: String(row[2] || "").trim(),
+      tenNhom: String(row[3] || "").trim(),
+      danhSachHocSinh: rawMembers,
+      members,
+      soThanhVien: Number(row[5] || members.length || 0),
+      chuDeBaiNop: String(row[6] || "").trim(),
+      promptDaDung: String(row[7] || "").trim(),
+      kieuBoCuc: String(row[8] || "radial").trim(),
+      mindmapJson: String(row[9] || ""),
+      diem: String(row[10] || "").trim(),
+      nhanXetGv: String(row[11] || "").trim()
+    };
+  });
+  return { success: true, data };
+}
+
+function gradeMindmapSubmission(request) {
+  const rowNumber = Number(request && request.rowNumber);
+  const maBaiNop = String(request && request.maBaiNop ? request.maBaiNop : "").trim();
+  if (!Number.isInteger(rowNumber) || rowNumber < 2) {
+    throw new Error("Số dòng bài nộp không hợp lệ");
+  }
+  if (!maBaiNop) {
+    throw new Error("Thiếu mã bài nộp để xác minh");
+  }
+
+  let diemCell = "";
+  const rawDiem = request.diem;
+  if (rawDiem !== undefined && rawDiem !== null && String(rawDiem).trim() !== "") {
+    const num = Number(String(rawDiem).trim().replace(",", "."));
+    if (!Number.isFinite(num) || num < 0 || num > 10) {
+      throw new Error("Điểm phải nằm trong khoảng từ 0 đến 10 (hoặc để trống)");
+    }
+    diemCell = Number(num.toFixed(2));
+  }
+
+  const nhanXet = String(request && request.nhanXet !== undefined ? request.nhanXet : "").trim();
+  if (nhanXet.length > 1000) {
+    throw new Error("Nhận xét giáo viên không được vượt quá 1.000 ký tự");
+  }
+
+  const sheet = getMindmapSubmissionsSheet();
+  if (rowNumber > sheet.getLastRow()) {
+    throw new Error("Không tìm thấy bài nộp sơ đồ tư duy cần chấm");
+  }
+  const actualCode = String(sheet.getRange(rowNumber, 2).getDisplayValue() || "").trim();
+  if (actualCode !== maBaiNop) {
+    throw new Error("Dữ liệu bài nộp đã thay đổi; vui lòng tải lại danh sách trước khi lưu điểm");
+  }
+
+  sheet.getRange(rowNumber, 11, 1, 2).setValues([[diemCell, safeMindmapCellText(nhanXet)]]);
+  return {
+    success: true,
+    rowNumber,
+    maBaiNop,
+    diem: diemCell,
+    nhanXet
+  };
+}
+
+function deleteMindmapSubmission(request) {
+  const rowNumber = Number(request && request.rowNumber);
+  const maBaiNop = String(request && request.maBaiNop ? request.maBaiNop : "").trim();
+  if (!Number.isInteger(rowNumber) || rowNumber < 2) {
+    throw new Error("Số dòng bài nộp cần xóa không hợp lệ");
+  }
+  if (!maBaiNop) {
+    throw new Error("Thiếu mã bài nộp để xác minh trước khi xóa");
+  }
+
+  const sheet = getMindmapSubmissionsSheet();
+  if (rowNumber > sheet.getLastRow()) {
+    throw new Error("Không tìm thấy bài nộp sơ đồ tư duy cần xóa");
+  }
+  const actualCode = String(sheet.getRange(rowNumber, 2).getDisplayValue() || "").trim();
+  if (actualCode !== maBaiNop) {
+    throw new Error("Dữ liệu bài nộp đã thay đổi; vui lòng làm mới danh sách trước khi xóa");
+  }
+
+  sheet.deleteRow(rowNumber);
+  return {
+    success: true,
+    deleted: 1,
+    maBaiNop
+  };
 }
 
 function capQuyenKetNoiAI() {

@@ -500,7 +500,7 @@ function taoSoDoTuDuyTuTomTat() {
   const title = titleEl ? String(titleEl.textContent || "").trim() : "";
   const rawBody = summaryEl ? String(summaryEl.innerText || summaryEl.textContent || "").replace(/\s+/g, " ").trim() : "";
   if (!title && !rawBody) {
-    window.location.href = "cong-cu.html?tab=mindmap";
+    window.location.href = "so-do-tu-duy.html";
     return;
   }
   const snippet = rawBody.slice(0, 3200);
@@ -508,7 +508,7 @@ function taoSoDoTuDuyTuTomTat() {
   try {
     sessionStorage.setItem("hocTapPendingMindmapPrompt", promptText);
   } catch (_) {}
-  window.location.href = "cong-cu.html?tab=mindmap";
+  window.location.href = "so-do-tu-duy.html";
 }
 
 window.dongTomTatBaiHoc = dongTomTatBaiHoc;

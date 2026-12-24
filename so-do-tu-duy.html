@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Tạo Sơ đồ Tư duy bằng AI — Thầy Điền Tin Học</title>
+  <meta name="description" content="Công cụ tạo và chỉnh sửa sơ đồ tư duy bằng AI từ prompt tự do, hỗ trợ 3 kiểu bố cục SVG sắc nét, chế độ tự ôn, xuất PNG 2× và nộp bài nhóm nhiều học sinh.">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="vi_VN">
+  <meta property="og:site_name" content="Thầy Điền Tin Học">
+  <meta property="og:url" content="https://thaydientinhoc.id.vn/so-do-tu-duy.html">
+  <meta property="og:title" content="Tạo Sơ đồ Tư duy bằng AI — Thầy Điền Tin Học">
+  <meta property="og:description" content="Viết prompt hoặc dán tóm tắt bài học để AI tự vẽ sơ đồ tư duy tương tác, chỉnh sửa trực tiếp, tải PNG nét 2× và nộp bài nhóm cho thầy.">
+  <meta property="og:image" content="https://thaydientinhoc.id.vn/og-preview.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Tạo Sơ đồ Tư duy bằng AI — Thầy Điền Tin Học">
+  <meta name="twitter:image" content="https://thaydientinhoc.id.vn/og-preview.png">
+  <link rel="canonical" href="https://thaydientinhoc.id.vn/so-do-tu-duy.html">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#2563eb">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Thầy Điền TH">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.21/dist/katex.min.css">
+  <link rel="stylesheet" href="style.css?v=20261224d">
+  <link rel="stylesheet" href="mindmap.css?v=20261224">
+</head>
+<body class="student-page" data-page="mindmap">
+  <a class="skip-link" href="#main-content">Bỏ qua đến nội dung chính</a>
+  <header class="saas-navbar" id="saasNavbar">
+    <div class="container saas-navbar-inner">
+      <a href="index.html" class="nav-brand-link" aria-label="Trang chủ Thầy Điền Tin Học">
+        <img src="logo.png" alt="Logo Thầy Điền Tin Học" class="nav-logo" decoding="async">
+        <span class="nav-brand-text">Thầy Điền Tin Học</span>
+      </a>
+      <nav class="nav-center-menu" aria-label="Điều hướng chính">
+        <button type="button" class="nav-menu-trigger" data-mega-trigger="study" aria-expanded="false" aria-controls="saasMegaMenu">Học tập <span class="nav-chevron">⌄</span></button>
+        <button type="button" class="nav-menu-trigger" data-mega-trigger="tools" aria-expanded="false" aria-controls="saasMegaMenu">Công cụ Tin học <span class="nav-chevron">⌄</span></button>
+        <button type="button" class="nav-menu-trigger" data-mega-trigger="resources" aria-expanded="false" aria-controls="saasMegaMenu">Tài nguyên <span class="nav-chevron">⌄</span></button>
+      </nav>
+      <div class="nav-actions">
+        <button type="button" class="nav-icon-btn btn-theme-toggle" data-icon-only="true" onclick="chuyenDoiGiaoDien()" title="Chuyển chế độ sáng/tối" aria-label="Chuyển chế độ sáng/tối">🌙</button>
+        <a class="nav-btn-outline" href="admin.html">Trang Giáo viên</a>
+        <a class="nav-btn-cta" href="index.html#danhSachTheBaiHoc">Bắt đầu ôn tập</a>
+        <button type="button" id="navHamburgerBtn" class="nav-icon-btn nav-hamburger-btn" aria-label="Mở menu điều hướng" aria-expanded="false" aria-controls="mobileNavDrawer">☰</button>
+      </div>
+    </div>
+  </header>
+
+  <section class="subpage-hero">
+    <div class="container subpage-hero-inner">
+      <div>
+        <span class="subpage-badge">✨ Công cụ AI Học tập · Nộp bài nhóm</span>
+        <h1>🧠 Tạo Sơ đồ Tư duy bằng AI</h1>
+        <p class="subtitle">Viết prompt hoặc dán tóm tắt bài học → vẽ SVG sắc nét, chỉnh sửa trực tiếp, tải PNG 2× và nộp bài nhóm cho thầy</p>
+      </div>
+      <div class="btn-group">
+        <a class="btn-secondary btn-sm button-link" href="index.html#danhSachTheBaiHoc">📖 Trang ôn tập</a>
+        <a class="btn-secondary btn-sm button-link" href="cong-cu.html">🧊 Phòng Lab 3D</a>
+      </div>
+    </div>
+  </section>
+
+  <main class="container main-content mm-page-main" id="main-content">
+    <!-- KHU VỰC 1: VIẾT PROMPT TẠO & CHỈNH SỬA SƠ ĐỒ -->
+    <section class="card mm-section-card" aria-label="Viết Prompt tạo sơ đồ tư duy AI">
+      <div class="section-head-row">
+        <div>
+          <h2>1. Viết Prompt tạo hoặc chỉnh sửa sơ đồ</h2>
+          <p class="hint-text">Mô tả chủ đề, số nhánh, hoặc dán trực tiếp đoạn tóm tắt bài học. Có thể dùng tiếp prompt mới để AI bổ sung / rút gọn sơ đồ hiện tại!</p>
+        </div>
+        <span id="mindmapQuotaBadge" class="subpage-badge mm-quota-badge" aria-live="polite">✨ Còn 8/8 lượt tạo AI hôm nay</span>
+      </div>
+
+      <div class="mm-prompt-box">
+        <label for="mindmapPromptInput" class="sr-only">Nhập prompt tạo sơ đồ tư duy</label>
+        <textarea id="mindmapPromptInput" class="form-control mm-prompt-input" rows="3" maxlength="4000" placeholder="VD: Tạo sơ đồ tư duy bài Mạng máy tính và Internet lớp 6 gồm 4 nhánh chính: khái niệm, thiết bị, lợi ích và ví dụ thực tế..."></textarea>
+
+        <div class="mm-controls-row">
+          <div class="mm-selects-wrap">
+            <div class="mm-select-group">
+              <label for="mmLevelSelect">Mức độ:</label>
+              <select id="mmLevelSelect" class="form-control form-control-sm">
+                <option value="primary">Tiểu học</option>
+                <option value="secondary" selected>THCS</option>
+                <option value="high">THPT</option>
+                <option value="general">Tự do</option>
+              </select>
+            </div>
+            <div class="mm-select-group">
+              <label for="mmDetailSelect">Độ chi tiết:</label>
+              <select id="mmDetailSelect" class="form-control form-control-sm">
+                <option value="brief">Ngắn gọn</option>
+                <option value="standard" selected>Tiêu chuẩn</option>
+                <option value="deep">Chuyên sâu</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="mm-ai-btns">
+            <button type="button" id="mmGenerateBtn" class="btn btn-primary btn-sm">✨ Tạo sơ đồ bằng AI</button>
+            <button type="button" id="mmEditAiBtn" class="btn btn-secondary btn-sm">🛠️ Chỉnh sửa sơ đồ hiện tại theo Prompt</button>
+          </div>
+        </div>
+
+        <div class="mm-presets-row">
+          <div id="mmPromptChips" class="mm-prompt-chips" aria-label="6 chip gợi ý prompt mẫu"></div>
+          <div class="mm-offline-wrap">
+            <label for="mmTemplateSelect">📚 Mẫu Offline:</label>
+            <select id="mmTemplateSelect" class="form-control form-control-sm">
+              <option value="">-- Chọn mẫu sẵn (không tốn lượt) --</option>
+            </select>
+          </div>
+        </div>
+
+        <p id="mindmapStatus" class="mm-status" hidden role="status" aria-live="polite"></p>
+      </div>
+    </section>
+
+    <!-- KHU VỰC 2: KHUNG VẼ & CHỈNH SỬA SVG TOÀN CHIỀU RỘNG -->
+    <section class="card mm-section-card" aria-label="Khung vẽ và chỉnh sửa Sơ đồ tư duy SVG">
+      <div class="mm-toolbar">
+        <div class="mm-layout-pills" role="group" aria-label="Chọn kiểu bố cục sơ đồ">
+          <button type="button" class="filter-chip is-active" data-mm-layout="radial" onclick="chonBoCucMindmap('radial')">🌳 Tỏa tròn 2 phía</button>
+          <button type="button" class="filter-chip" data-mm-layout="right" onclick="chonBoCucMindmap('right')">➡️ Cây logic ngang</button>
+          <button type="button" class="filter-chip" data-mm-layout="topdown" onclick="chonBoCucMindmap('topdown')">⬇️ Phân cấp dọc</button>
+        </div>
+        <div class="mm-tool-btns">
+          <button type="button" id="mmStudyBtn" class="btn btn-outline btn-sm">🎯 Tự ôn (Ẩn nhánh con)</button>
+          <button type="button" id="mmUndoBtn" class="btn btn-outline btn-sm" title="Hoàn tác (Ctrl+Z)" disabled>↩️ Undo</button>
+          <button type="button" id="mmRedoBtn" class="btn btn-outline btn-sm" title="Làm lại (Ctrl+Y)" disabled>↪️ Redo</button>
+        </div>
+      </div>
+
+      <div id="mmStageWrap" class="mm-stage-wrap">
+        <div id="mmNodeBar" class="mm-node-bar" hidden role="toolbar" aria-label="Thao tác nhánh đang chọn">
+          <span id="mmSelectedLabel" class="mm-selected-lbl"></span>
+          <button type="button" id="mmBtnEdit" class="btn btn-secondary btn-sm">✏️ Sửa chữ &amp; ghi chú</button>
+          <button type="button" id="mmBtnAddChild" class="btn btn-secondary btn-sm">➕ Thêm nhánh con</button>
+          <button type="button" id="mmBtnColor" class="btn btn-secondary btn-sm">🎨 Đổi màu</button>
+          <button type="button" id="mmBtnToggleFold" class="btn btn-secondary btn-sm">🙈 Ẩn nhánh con</button>
+          <button type="button" id="mmBtnDelete" class="btn btn-outline btn-sm">🗑️ Xóa nhánh</button>
+        </div>
+
+        <svg id="mindmapSvg" class="mm-svg" role="img" aria-label="Khung vẽ Sơ đồ tư duy SVG tương tác"></svg>
+
+        <span class="mm-canvas-hint">💡 Kéo nền di chuyển · Cuộn chuột zoom · Bấm đúp vào ô để sửa nhanh</span>
+
+        <div class="mm-zoom-controls">
+          <button type="button" id="mmZoomOutBtn" class="btn btn-secondary btn-sm" aria-label="Thu nhỏ">➖</button>
+          <span id="mmZoomLabel" class="mm-zoom-lbl">100%</span>
+          <button type="button" id="mmZoomInBtn" class="btn btn-secondary btn-sm" aria-label="Phóng to">➕</button>
+          <button type="button" id="mmFitBtn" class="btn btn-secondary btn-sm" title="Vừa màn hình">🎯 Vừa màn hình</button>
+          <button type="button" id="mmFsBtn" class="btn btn-secondary btn-sm">⛶ Toàn màn hình</button>
+        </div>
+      </div>
+
+      <div class="mm-export-row">
+        <span class="hint-text">📌 Khi tải PNG hoặc in PDF, tên Lớp, Tên nhóm &amp; đầy đủ thành viên bên dưới sẽ tự động đóng dấu trên bài!</span>
+        <div class="mm-export-btns">
+          <button type="button" id="mmExportPngBtn" class="btn btn-primary btn-sm">⬇️ Tải ảnh PNG nét (2×)</button>
+          <button type="button" id="mmPrintPdfBtn" class="btn btn-secondary btn-sm">🖨️ In / Lưu PDF A4 ngang</button>
+          <button type="button" id="mmSaveJsonBtn" class="btn btn-outline btn-sm">💾 Lưu .json</button>
+          <label class="btn btn-outline btn-sm mm-open-label" for="mmOpenJsonInput">📂 Mở .json</label>
+          <input type="file" id="mmOpenJsonInput" accept=".json,application/json" hidden>
+        </div>
+      </div>
+    </section>
+
+    <!-- KHU VỰC 3: NỘP BÀI NHÓM (1 ĐẾN 8 HỌC SINH) -->
+    <section class="card mm-section-card mm-submit-card" aria-label="Nộp bài Sơ đồ tư duy nhóm cho giáo viên">
+      <div>
+        <h2>📤 Nộp bài Sơ đồ Tư duy cho Thầy</h2>
+        <p class="hint-text">Hỗ trợ nộp cá nhân (1 học sinh) hoặc làm nhóm (tối đa 8 học sinh trong 1 bài). Bấm nộp sẽ nhận mã biên nhận <strong>MM-...</strong> và thưởng <strong>+25 XP</strong>!</p>
+      </div>
+
+      <div class="mm-submit-grid">
+        <div class="mm-field">
+          <label for="mmSubmitClass">Lớp <span class="req">*</span></label>
+          <input type="text" id="mmSubmitClass" class="form-control form-control-sm" placeholder="VD: 6A1" maxlength="30">
+        </div>
+        <div class="mm-field">
+          <label for="mmSubmitGroup">Tên nhóm (tùy chọn)</label>
+          <input type="text" id="mmSubmitGroup" class="form-control form-control-sm" placeholder="VD: Nhóm 1 — Tổ 2" maxlength="60">
+        </div>
+        <div class="mm-field">
+          <label for="mmSubmitTopic">Tên bài / Chủ đề nộp <span class="req">*</span></label>
+          <input type="text" id="mmSubmitTopic" class="form-control form-control-sm" placeholder="Tự điền theo tiêu đề trung tâm sơ đồ" maxlength="200">
+        </div>
+      </div>
+
+      <div class="mm-members-box">
+        <div class="mm-members-head">
+          <strong>👥 Danh sách thành viên thực hiện (<span id="mmMemberCount">1/8 học sinh</span>)</strong>
+          <div class="mm-members-actions">
+            <button type="button" id="mmAddMemberBtn" class="btn btn-secondary btn-sm">➕ Thêm học sinh</button>
+            <button type="button" id="mmToggleQuickPasteBtn" class="btn btn-outline btn-sm">📋 Nhập nhanh nhiều tên</button>
+          </div>
+        </div>
+
+        <div id="mmQuickPasteWrap" class="mm-quick-paste-box" hidden>
+          <label for="mmQuickPasteInput" class="hint-text">Dán danh sách tên cách nhau bằng dấu phẩy hoặc xuống dòng (VD: <em>Nguyễn Văn An, Trần Thị Bình, Lê Minh Chi</em>):</label>
+          <textarea id="mmQuickPasteInput" class="form-control" rows="2" placeholder="Nguyễn Văn An, Trần Thị Bình, Lê Minh Chi"></textarea>
+          <div>
+            <button type="button" id="mmApplyQuickPasteBtn" class="btn btn-primary btn-sm">✅ Tách thành các dòng thành viên</button>
+          </div>
+        </div>
+
+        <div id="mmMembersList" class="mm-members-list"></div>
+      </div>
+
+      <div class="mm-submit-footer">
+        <span class="hint-text">🔒 Sơ đồ được lưu an toàn lên Google Sheet để giáo viên xem lại trực quan và chấm điểm.</span>
+        <button type="button" id="mmSubmitBtn" class="btn btn-primary">📤 Nộp bài lên hệ thống</button>
+      </div>
+
+      <p id="mmSubmitStatus" class="mm-status" hidden role="status" aria-live="polite"></p>
+
+      <div id="mmReceiptBox" class="mm-receipt-box" hidden role="status" aria-live="polite">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">
+          <strong>🎉 Nộp bài Sơ đồ tư duy thành công!</strong>
+          <span id="mmReceiptCode" class="mm-receipt-code">MM-XXXXXX</span>
+        </div>
+        <div id="mmReceiptMeta" style="font-size:13.5px;font-weight:600;"></div>
+        <ul id="mmReceiptMembers" style="margin:2px 0 0 18px;font-size:13.5px;"></ul>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container site-footer-inner">
+      <div class="site-footer-brand">
+        <strong>Thầy Điền Tin Học</strong>
+        <span>Website học tập, ôn tập &amp; kiểm tra trực tuyến — thaydientinhoc.id.vn</span>
+      </div>
+      <nav class="site-footer-links" aria-label="Liên kết chân trang">
+        <a href="index.html">Trang ôn tập</a>
+        <a href="lam-bai.html">Trang làm bài</a>
+        <a href="so-do-tu-duy.html">Sơ đồ tư duy</a>
+        <a href="tro-choi.html">Trò chơi ôn bài</a>
+        <a href="cong-cu.html">Công cụ thực hành</a>
+        <a href="admin.html">Trang giáo viên</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script defer src="https://cdn.jsdelivr.net/npm/dompurify@3.2.4/dist/purify.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.21/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.21/dist/contrib/auto-render.min.js"></script>
+  <script defer src="common.js?v=20261224k"></script>
+  <script defer src="mindmap.js?v=20261224l"></script>
+  <script defer src="ai-chatbot.js?v=20261223"></script>
+</body>
+</html>

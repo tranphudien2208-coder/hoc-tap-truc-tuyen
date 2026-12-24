@@ -41,7 +41,7 @@
     {
       "name": "Phòng Lab 3D",
       "short_name": "Lab 3D",
-      "description": "Mở 13 công cụ thực hành Tin học trong Phòng Lab 3D",
+      "description": "Mở 12 công cụ thực hành Tin học trong Phòng Lab 3D",
       "url": "/cong-cu.html",
       "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     },
@@ -50,6 +50,13 @@
       "short_name": "Trò chơi",
       "description": "Chơi Học Viện Số 2D & Chiếu lớp chia đội",
       "url": "/tro-choi.html",
+      "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Sơ đồ tư duy AI",
+      "short_name": "Sơ đồ AI",
+      "description": "Tạo sơ đồ tư duy bằng AI, xuất PNG 2× & nộp bài nhóm",
+      "url": "/so-do-tu-duy.html",
       "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     }
   ]

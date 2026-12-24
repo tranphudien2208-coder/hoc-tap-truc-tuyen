@@ -1,23 +1,26 @@
 "use strict";
 
-const CACHE_NAME = "tdth-pwa-v7";
+const CACHE_NAME = "tdth-pwa-v8";
 const PRECACHE_ASSETS = [
   "./",
   "index.html",
   "lam-bai.html",
   "cong-cu.html",
+  "so-do-tu-duy.html",
   "tro-choi.html",
   "admin.html",
   "404.html",
   "manifest.json",
   "style.css",
   "lab3d.css",
+  "mindmap.css",
   "world2d.css",
   "admin.css",
   "common.js",
   "student.js",
   "quiz.js",
   "admin.js",
+  "mindmap.js",
   "tools.js",
   "tools-typing.js",
   "tools-mouse-explorer.js",
@@ -27,7 +30,6 @@ const PRECACHE_ASSETS = [
   "tools-pixel.js",
   "tools-sheet.js",
   "tools-logic-shortcuts.js",
-  "tools-mindmap.js",
   "ai-chatbot.js",
   "tools-lab3d-addons.js",
   "tools-lab3d.js",

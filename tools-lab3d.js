@@ -13,7 +13,7 @@ const LAB_TOUR_STOPS = [
   {
     key: "overview",
     title: "🏠 1/5 · Toàn cảnh Phòng Lab 3D",
-    desc: "Không gian rộng 28×20 với 3 góc Tiểu học, THCS, THPT cùng 13 công cụ thực hành tương tác.",
+    desc: "Không gian rộng 28×20 với 3 góc Tiểu học, THCS, THPT cùng 12 công cụ thực hành tương tác.",
     pos: [0, 14.5, 22.5],
     target: [0, 1.4, -0.8]
   },
@@ -59,8 +59,7 @@ const LAB_DEVICE_ICONS = {
   sql: "🗄️",
   pixel: "🎨",
   logic: "🔌",
-  shortcuts: "⚡",
-  mindmap: "🧠"
+  shortcuts: "⚡"
 };
 
 const LAB_DEVICE_SPECS = [
@@ -207,18 +206,6 @@ const LAB_DEVICE_SPECS = [
     lookAt: [-6.8, 1.15, -2.0],
     interactAt: [-6.8, -2.0],
     lampPos: [0.68, 0.96, -0.42]
-  },
-  {
-    key: "mindmap",
-    tabKey: "mindmap",
-    zone: "secondary",
-    zoneLabel: "🔵 Góc THCS",
-    title: "🧠 Bảng Sơ đồ Tư duy AI 3D · Prompt → SVG",
-    shortTitle: "🧠 Sơ đồ Tư duy AI 3D",
-    camPos: [2.6, 3.5, -0.2],
-    lookAt: [2.6, 1.55, -4.8],
-    interactAt: [2.6, -4.8],
-    lampPos: [0.85, 1.05, 0.16]
   }
 ];
 
@@ -260,8 +247,7 @@ const LAB_COLLIDERS = [
   { minX: -13.4, maxX: -12.1, minZ: 7.6, maxZ: 8.8 },    // chậu cây trước-trái
   { minX: 12.0, maxX: 13.3, minZ: -2.2, maxZ: -1.0 },    // chậu cây phải (gần Pixel)
   { minX: -13.7, maxX: -12.85, minZ: -7.65, maxZ: -5.35 }, // kệ sách Tin học (tường trái)
-  { minX: 10.65, maxX: 12.95, minZ: -9.85, maxZ: -9.0 }, // kệ cúp trưng bày (tường sau)
-  { minX: 1.55, maxX: 3.65, minZ: -5.45, maxZ: -4.15 }   // Bảng Sơ đồ tư duy AI 3D
+  { minX: 10.65, maxX: 12.95, minZ: -9.85, maxZ: -9.0 }  // kệ cúp trưng bày (tường sau)
 ];
 
 const LAB_CAMERA_PRESETS = {
@@ -2066,96 +2052,6 @@ function taoThietBiPhimTat3D(spec) {
   return ganHitBoxVaMetadata(g, spec, [1.6, 1.65, 1.15], 0.8, 1.9);
 }
 
-function taoThietBiSoDoTuDuy3D(spec) {
-  const THREE = lab3dState.THREE;
-  const g = new THREE.Group();
-  g.position.set(2.6, 0, -4.8);
-  g.rotation.y = -0.15;
-
-  // Bệ đứng kim loại hiện đại
-  const base = new THREE.Mesh(
-    new THREE.BoxGeometry(1.48, 0.12, 0.72),
-    new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4, metalness: 0.45 })
-  );
-  base.position.y = 0.06;
-  base.castShadow = true;
-  base.receiveShadow = true;
-  g.add(base);
-
-  const standMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.35, metalness: 0.55 });
-  [-0.56, 0.56].forEach((sx) => {
-    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.09, 1.35, 0.09), standMat);
-    leg.position.set(sx, 0.72, -0.05);
-    leg.castShadow = true;
-    g.add(leg);
-  });
-
-  const frame = new THREE.Mesh(
-    new THREE.BoxGeometry(1.96, 1.24, 0.1),
-    new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.32, metalness: 0.55 })
-  );
-  frame.position.set(0, 1.68, 0);
-  frame.castShadow = true;
-  g.add(frame);
-
-  const screenTex = taoCanvasTexture(512, 320, (ctx, w, h) => {
-    ctx.fillStyle = "#0f172a";
-    ctx.fillRect(0, 0, w, h);
-    ctx.strokeStyle = "#38bdf8";
-    ctx.lineWidth = 6;
-    ctx.strokeRect(4, 4, w - 8, h - 8);
-    // Đường cong nhánh sơ đồ tư duy 2 bên
-    const cx = w / 2, cy = h / 2 + 12;
-    const branches = [
-      { tx: 96, ty: 88, col: "#2563eb", lbl: "Khái niệm" },
-      { tx: 96, ty: 172, col: "#16a34a", lbl: "Cấu tạo" },
-      { tx: 96, ty: 256, col: "#9333ea", lbl: "Ví dụ" },
-      { tx: 416, ty: 88, col: "#ea580c", lbl: "Lợi ích" },
-      { tx: 416, ty: 172, col: "#0891b2", lbl: "Ứng dụng" },
-      { tx: 416, ty: 256, col: "#db2777", lbl: "Lưu ý" }
-    ];
-    branches.forEach((b) => {
-      ctx.strokeStyle = b.col;
-      ctx.lineWidth = 6;
-      ctx.beginPath();
-      ctx.moveTo(cx, cy);
-      ctx.bezierCurveTo((cx + b.tx) / 2, cy, (cx + b.tx) / 2, b.ty, b.tx, b.ty);
-      ctx.stroke();
-      ctx.fillStyle = b.col;
-      ctx.beginPath(); ctx.roundRect ? ctx.roundRect(b.tx - 58, b.ty - 22, 116, 44, 14) : ctx.rect(b.tx - 58, b.ty - 22, 116, 44); ctx.fill();
-      ctx.fillStyle = "#ffffff";
-      ctx.font = "800 18px 'Be Vietnam Pro', sans-serif";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText(b.lbl, b.tx, b.ty);
-    });
-    const grad = ctx.createLinearGradient(cx - 72, cy - 30, cx + 72, cy + 30);
-    grad.addColorStop(0, "#2563eb");
-    grad.addColorStop(1, "#a855f7");
-    ctx.fillStyle = grad;
-    ctx.beginPath(); ctx.roundRect ? ctx.roundRect(cx - 72, cy - 32, 144, 64, 18) : ctx.rect(cx - 72, cy - 32, 144, 64); ctx.fill();
-    ctx.fillStyle = "#ffffff";
-    ctx.font = "900 22px 'Be Vietnam Pro', sans-serif";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText("🧠 AI MAP", cx, cy);
-  });
-  const scr = new THREE.Mesh(
-    new THREE.PlaneGeometry(1.82, 1.1),
-    new THREE.MeshStandardMaterial({ map: screenTex, emissive: 0xffffff, emissiveMap: screenTex, emissiveIntensity: 0.6 })
-  );
-  scr.position.set(0, 1.68, 0.056);
-  g.add(scr);
-
-  const ledStripMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x38bdf8, emissiveIntensity: 0.9 });
-  lab3dState.deskLedMats.push(ledStripMat);
-  const ledStrip = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.04, 0.74), ledStripMat);
-  ledStrip.position.y = 0.13;
-  g.add(ledStrip);
-
-  return ganHitBoxVaMetadata(g, spec, [2.05, 2.35, 0.85], 1.35, 2.65);
-}
-
 function taoThietBiLapTrinh(spec) {
   const THREE = lab3dState.THREE;
   const g = new THREE.Group();
@@ -2910,8 +2806,7 @@ function xayDungCanhPhongLab3D() {
     sql: taoThietBiServerSql,
     pixel: taoThietBiPixelArt,
     logic: taoThietBiCongLogic3D,
-    shortcuts: taoThietBiPhimTat3D,
-    mindmap: taoThietBiSoDoTuDuy3D
+    shortcuts: taoThietBiPhimTat3D
   };
 
   const wallDeviceMap = {
