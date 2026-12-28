@@ -222,12 +222,29 @@ function layTatCaBaiHocDiaPhuong() {
 }
 
 function thongBaoTienDo(noiDung, laLoi = false) {
-  ["thongBaoTienDo", "trangThaiNopBai"].forEach((id) => {
-    const el = document.getElementById(id);
-    if (!el) return;
-    el.textContent = noiDung;
-    el.classList.toggle("error", laLoi);
-  });
+  const text = String(noiDung || "");
+  const laTrangLamBai = document.body && document.body.dataset.page === "quiz";
+  const progressEl = document.getElementById("thongBaoTienDo");
+  const submitEl = document.getElementById("trangThaiNopBai");
+  if (progressEl) {
+    progressEl.textContent = text;
+    progressEl.classList.toggle("error", Boolean(laLoi));
+  }
+  if (!submitEl) return;
+  if (!laTrangLamBai) {
+    submitEl.textContent = text;
+    submitEl.classList.toggle("error", Boolean(laLoi));
+    return;
+  }
+  const laThongBaoTuLuu = /tự lưu/i.test(text);
+  const lienQuanNopBai = !laThongBaoTuLuu && /(nộp|chấm|lưu lại|đang gửi|đang xử lý|hệ thống|hết giờ|chưa lưu)/i.test(text);
+  if (laLoi || lienQuanNopBai) {
+    submitEl.textContent = text;
+    submitEl.classList.toggle("error", Boolean(laLoi));
+  } else {
+    submitEl.textContent = "";
+    submitEl.classList.remove("error");
+  }
 }
 
 
@@ -572,7 +589,7 @@ function datTrangThaiNutDoc(btn, state) {
 
 function layVanBanDeDoc(el) {
   const clone = el.cloneNode(true);
-  clone.querySelectorAll(".btn-tts-inline, .katex-mathml, script, style").forEach((node) => node.remove());
+  clone.querySelectorAll(".btn-tts-inline, .q-title-actions, .q-flag-btn, .katex-mathml, script, style").forEach((node) => node.remove());
   return (clone.innerText || clone.textContent || "")
     .replace(/[🔊⏹️⏳]/g, "")
     .replace(/\s+/g, " ")
