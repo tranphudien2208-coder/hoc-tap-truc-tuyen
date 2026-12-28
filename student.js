@@ -425,9 +425,12 @@ function renderDanhSachTheBaiHoc(baiPhuHop, activeIndex) {
     const isActive = String(index) === String(activeIndex);
     const sapMo = info.moLuc && Number.isFinite(Date.parse(info.moLuc)) && nowTime < Date.parse(info.moLuc);
     const daDong = info.dongLuc && Number.isFinite(Date.parse(info.dongLuc)) && nowTime > Date.parse(info.dongLuc);
-    const statusPill = rec
-      ? `<span class="student-progress-pill is-done">✅ Đã làm (${Number(rec.bestScore || 0).toFixed(1)}đ)</span>`
+    const statusPill = rec && Number(rec.attempts || 0) > 0
+      ? `<span class="student-progress-pill is-done">✅ Cao nhất ${Number(rec.bestScore || 0).toFixed(1)}đ · 🔁 ${Number(rec.attempts || 1)} lượt</span>`
       : `<span class="student-progress-pill is-new">🆕 Chưa làm</span>`;
+    const ctaHtml = rec && Number(rec.attempts || 0) > 0
+      ? `<a class="btn-primary btn-sm button-link" href="lam-bai.html?bai=${idBai}&amp;retake=1">🔄 Làm lại bài</a>`
+      : `<a class="btn-primary btn-sm button-link" href="lam-bai.html?bai=${idBai}">✏️ Làm bài ngay</a>`;
     const schedulePill = sapMo
       ? `<span class="student-lock-pill">⏰ Sắp mở</span>`
       : daDong
@@ -455,7 +458,7 @@ function renderDanhSachTheBaiHoc(baiPhuHop, activeIndex) {
         </div>
         <div class="student-lesson-actions">
           <button type="button" class="btn-secondary btn-sm" onclick="chonVaXemBaiHoc(${index})">📖 Xem tóm tắt</button>
-          <a class="btn-primary btn-sm button-link" href="lam-bai.html?bai=${idBai}">✏️ Làm bài ngay</a>
+          ${ctaHtml}
         </div>
       </article>
     `;
@@ -632,15 +635,20 @@ function moPhieuTongKet() {
         <table class="results-table">
           <thead><tr><th>Bài học</th><th>Môn</th><th>Học kỳ</th><th>Số lượt</th><th>Điểm cao nhất</th></tr></thead>
           <tbody>
-            ${list.map((r) => `
+            ${list.map((r) => {
+              const historyText = typeof taoChuoiLichSuTienDo === "function" ? taoChuoiLichSuTienDo(r) : "";
+              return `
               <tr>
-                <td>${maHoaHTML(r.title)}</td>
+                <td>
+                  ${maHoaHTML(r.title)}
+                  ${historyText ? `<div class="progress-history-line">${maHoaHTML(historyText)}</div>` : ""}
+                </td>
                 <td>${maHoaHTML(r.subject || "")}</td>
                 <td>${maHoaHTML(r.hocKy || "—")}</td>
                 <td>${r.attempts}</td>
                 <td><strong>${Number(r.bestScore || 0).toFixed(2)}</strong></td>
-              </tr>
-            `).join("")}
+              </tr>`;
+            }).join("")}
           </tbody>
         </table>
       </div>
@@ -796,6 +804,16 @@ function apDungDuLieuTienDoNhap(rawText) {
       const best = Number(rec.bestScore);
       const attempts = Number(rec.attempts);
       if (!Number.isFinite(best)) return;
+      const cleanHistory = Array.isArray(rec.history)
+        ? rec.history
+            .filter((h) => h && Number.isFinite(Number(h.score)))
+            .map((h, i) => ({
+              attempt: Number.isInteger(Number(h.attempt)) && Number(h.attempt) > 0 ? Number(h.attempt) : (i + 1),
+              score: Math.max(0, Math.min(10, Number(h.score))),
+              at: String(h.at || "")
+            }))
+            .slice(-15)
+        : [];
       cleanProgress[String(key)] = {
         id: String(rec.id || key),
         title: String(rec.title || "Bài học"),
@@ -805,6 +823,7 @@ function apDungDuLieuTienDoNhap(rawText) {
         bestScore: Math.max(0, Math.min(10, best)),
         lastScore: Number.isFinite(Number(rec.lastScore)) ? Number(rec.lastScore) : Math.max(0, Math.min(10, best)),
         attempts: Number.isInteger(attempts) && attempts > 0 ? attempts : 1,
+        history: cleanHistory,
         updatedAt: String(rec.updatedAt || new Date().toISOString())
       };
     });
@@ -836,10 +855,21 @@ function apDungDuLieuTienDoNhap(rawText) {
         if (!prev) {
           finalProgress[k] = r;
         } else {
+          const mergedHist = [];
+          const seenAt = new Set();
+          []
+            .concat(Array.isArray(prev.history) ? prev.history : [])
+            .concat(Array.isArray(r.history) ? r.history : [])
+            .forEach((h) => {
+              const keyH = `${h.at || ""}|${h.attempt || ""}|${h.score}`;
+              if (!seenAt.has(keyH)) { seenAt.add(keyH); mergedHist.push(h); }
+            });
+          mergedHist.sort((a, b) => String(a.at || "").localeCompare(String(b.at || "")));
           finalProgress[k] = {
             ...prev,
             bestScore: Math.max(Number(prev.bestScore || 0), r.bestScore),
             attempts: Math.max(Number(prev.attempts || 0), r.attempts),
+            history: mergedHist.slice(-15),
             updatedAt: prev.updatedAt > r.updatedAt ? prev.updatedAt : r.updatedAt
           };
         }

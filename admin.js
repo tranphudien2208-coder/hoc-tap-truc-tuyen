@@ -2349,6 +2349,60 @@ async function taiDanhSachLopKetQua() {
   }
 }
 
+function layNhanCheDoGopKetQua(mode) {
+  switch (mode) {
+    case "best": return "Điểm cao nhất mỗi HS";
+    case "latest": return "Lần nộp gần nhất mỗi HS";
+    case "first": return "Lần nộp đầu tiên mỗi HS";
+    default: return "Tất cả lượt nộp";
+  }
+}
+
+function chuyenThoiGianKetQuaMs(val) {
+  if (!val) return 0;
+  const s = String(val).trim();
+  const parsed = Date.parse(s);
+  if (Number.isFinite(parsed)) return parsed;
+  const m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:[,\s]+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
+  if (m) {
+    return new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]), Number(m[4] || 0), Number(m[5] || 0), Number(m[6] || 0)).getTime();
+  }
+  return 0;
+}
+
+function gopKetQuaTheoCheDo(parsedRows, mode = "all") {
+  if (!Array.isArray(parsedRows) || !mode || mode === "all") {
+    return (parsedRows || []).map((r) => ({ ...r, attemptCount: 1 }));
+  }
+  const groups = new Map();
+  parsedRows.forEach((r, orderIdx) => {
+    const key = [
+      String(r.hoTen || "").trim().toLocaleLowerCase("vi"),
+      String(r.lop || "").trim().toLocaleLowerCase("vi"),
+      String(r.baiHoc || "").trim().toLocaleLowerCase("vi")
+    ].join("|");
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push({ item: r, orderIdx, ts: chuyenThoiGianKetQuaMs(r.ngay) });
+  });
+  const result = [];
+  groups.forEach((entries) => {
+    entries.sort((a, b) => (a.ts && b.ts && a.ts !== b.ts) ? a.ts - b.ts : a.orderIdx - b.orderIdx);
+    let chosen = entries[entries.length - 1].item;
+    if (mode === "first") {
+      chosen = entries[0].item;
+    } else if (mode === "best") {
+      chosen = entries.reduce((best, cur) => {
+        if (cur.item.diem > best.item.diem) return cur;
+        if (cur.item.diem === best.item.diem && cur.orderIdx >= best.orderIdx) return cur;
+        return best;
+      }, entries[0]).item;
+    }
+    result.push({ ...chosen, attemptCount: entries.length });
+  });
+  result.sort((a, b) => a.idx - b.idx);
+  return result;
+}
+
 async function xuatExcel() {
   try {
     const result = await postAuthenticatedApi("getResults");
@@ -2357,14 +2411,22 @@ async function xuatExcel() {
     const { rows, lopIndex } = tachDuLieuKetQua(data);
     const lopDangChon = document.getElementById("locLopKetQua")?.value.trim() || "";
     const baiDangChon = document.getElementById("locBaiHocKetQua")?.value.trim() || "";
-    const ketQua = rows.filter((row) => {
-      const matchLop = !lopDangChon
-        || layLopTuDongKetQua(row, lopIndex).toLocaleLowerCase() === lopDangChon.toLocaleLowerCase();
-      const matchBai = !baiDangChon
-        || layBaiHocTuDongKetQua(row).toLocaleLowerCase() === baiDangChon.toLocaleLowerCase();
-      return matchLop && matchBai;
-    });
-    if (ketQua.length === 0) {
+    const cheDoGop = document.getElementById("cheDoGopKetQua")?.value || "all";
+    const filteredEntries = rows
+      .map((row, idx) => {
+        const ngay = Array.isArray(row) ? row[0] : (row.Ngay || row.ngay || "");
+        const hoTen = Array.isArray(row) ? row[1] : (row.HoTen || row.hoTen || "");
+        const lop = layLopTuDongKetQua(row, lopIndex);
+        const baiHoc = layBaiHocTuDongKetQua(row);
+        const diem = Number(Array.isArray(row) ? row[4] : (row.Diem ?? row.diem ?? 0));
+        return { idx, ngay, hoTen, lop, baiHoc, diem: Number.isFinite(diem) ? diem : 0, rawRow: row };
+      })
+      .filter((r) => {
+        const matchLop = !lopDangChon || r.lop.toLocaleLowerCase() === lopDangChon.toLocaleLowerCase();
+        const matchBai = !baiDangChon || r.baiHoc.toLocaleLowerCase() === baiDangChon.toLocaleLowerCase();
+        return matchLop && matchBai;
+      });
+    if (filteredEntries.length === 0) {
       const filterDesc = [
         lopDangChon ? `lớp ${lopDangChon}` : "",
         baiDangChon ? `bài "${baiDangChon}"` : ""
@@ -2375,18 +2437,36 @@ async function xuatExcel() {
       return;
     }
 
-    const ws = Array.isArray(ketQua[0])
-      ? XLSX.utils.aoa_to_sheet(data.slice(0, data.length - rows.length).concat(ketQua))
-      : ketQua[0] && typeof ketQua[0] === "object"
-        ? XLSX.utils.json_to_sheet(ketQua)
-        : null;
+    const headerOffset = data.length - rows.length;
+    const headerRow = headerOffset > 0 && Array.isArray(data[0]) ? [...data[0]] : null;
+    const groupedEntries = gopKetQuaTheoCheDo(filteredEntries, cheDoGop);
+    let ws = null;
+    if (cheDoGop === "all") {
+      const ketQua = groupedEntries.map((entry) => entry.rawRow);
+      ws = Array.isArray(ketQua[0])
+        ? XLSX.utils.aoa_to_sheet(data.slice(0, headerOffset).concat(ketQua))
+        : ketQua[0] && typeof ketQua[0] === "object"
+          ? XLSX.utils.json_to_sheet(ketQua)
+          : null;
+    } else if (Array.isArray(groupedEntries[0].rawRow)) {
+      const outHeader = headerRow ? [...headerRow, "Số lượt đã làm"] : ["Ngày", "Họ tên", "Lớp", "Bài học", "Điểm", "Số lượt đã làm"];
+      const outRows = groupedEntries.map((entry) => [...entry.rawRow, entry.attemptCount]);
+      ws = XLSX.utils.aoa_to_sheet([outHeader, ...outRows]);
+    } else if (groupedEntries[0].rawRow && typeof groupedEntries[0].rawRow === "object") {
+      const outObjects = groupedEntries.map((entry) => ({
+        ...entry.rawRow,
+        "Số lượt đã làm": entry.attemptCount
+      }));
+      ws = XLSX.utils.json_to_sheet(outObjects);
+    }
     if (!ws) throw new Error("Định dạng dữ liệu kết quả không hợp lệ");
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, "KetQuaHocSinh");
     const slug = (s) => chuanHoaTimKiem(s).replace(/[^a-z0-9_-]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 32);
     const tenFileLop = lopDangChon ? `_Lop_${slug(lopDangChon)}` : "";
     const tenFileBai = baiDangChon ? `_Bai_${slug(baiDangChon)}` : "";
-    XLSX.writeFile(wb, `KetQua_TracNghiem${tenFileLop}${tenFileBai}.xlsx`);
+    const tenFileGop = cheDoGop !== "all" ? `_${cheDoGop}` : "";
+    XLSX.writeFile(wb, `KetQua_TracNghiem${tenFileLop}${tenFileBai}${tenFileGop}.xlsx`);
   } catch (error) {
     console.error("Không thể xuất kết quả:", error);
     alert(`Không thể tải kết quả: ${error.message}`);
@@ -2791,13 +2871,18 @@ async function taiThongKeKetQua() {
       const chiTietJSON = Array.isArray(row) ? (row[6] || "") : (row.ChiTietJSON || "");
       return { idx, sheetRowNumber, ngay, hoTen, lop, baiHoc, diem: Number.isFinite(diem) ? diem : 0, chiTietJSON };
     });
-    const parsed = window._ketQuaThongKeCache.filter((r) => {
+    const parsedRaw = window._ketQuaThongKeCache.filter((r) => {
       const matchLop = !lopDangChon || r.lop.toLocaleLowerCase() === lopDangChon.toLocaleLowerCase();
       const matchBai = !baiDangChon || r.baiHoc.toLocaleLowerCase() === baiDangChon.toLocaleLowerCase();
       return matchLop && matchBai;
     });
+    const cheDoGop = document.getElementById("cheDoGopKetQua")?.value || "all";
+    const laCheDoGop = cheDoGop !== "all";
+    const nhanCheDoGop = layNhanCheDoGopKetQua(cheDoGop);
+    const parsed = gopKetQuaTheoCheDo(parsedRaw, cheDoGop);
 
     const tong = parsed.length;
+    const tongLuotGoc = parsedRaw.length;
     const stats = phanTichDuLieuThongKe(parsed);
     const tb = (parsed.reduce((s, r) => s + r.diem, 0) / tong).toFixed(2);
     const scores = parsed.map((r) => r.diem);
@@ -2814,7 +2899,7 @@ async function taiThongKeKetQua() {
       tyLeDat,
       maxScore,
       minScore
-    });
+    }) + (laCheDoGop ? `\n\n(Chế độ tổng hợp: ${nhanCheDoGop} — từ ${tongLuotGoc} lượt nộp gốc)` : "");
 
     const hienThiList = (hienThiTatCaKetQuaThongKe ? parsed : parsed.slice(-30)).slice().reverse();
     const recentRows = hienThiList.map((r) => `
@@ -2824,6 +2909,7 @@ async function taiThongKeKetQua() {
         <td>${maHoaHTML(String(r.hoTen || ""))}</td>
         <td>${maHoaHTML(String(r.lop || ""))}</td>
         <td>${maHoaHTML(String(r.baiHoc || ""))}</td>
+        ${laCheDoGop ? `<td><span class="attempt-count-pill">${r.attemptCount || 1} lượt</span></td>` : ""}
         <td><strong>${r.diem.toFixed(2)}</strong></td>
         <td class="results-actions-col">
           <div class="results-row-actions">
@@ -2836,8 +2922,9 @@ async function taiThongKeKetQua() {
 
     const filterHeading = [
       lopDangChon ? `Lớp ${lopDangChon}` : "Tất cả lớp",
-      baiDangChon ? baiDangChon : "Tất cả bài học"
-    ].join(" · ");
+      baiDangChon ? baiDangChon : "Tất cả bài học",
+      laCheDoGop ? nhanCheDoGop : ""
+    ].filter(Boolean).join(" · ");
 
     panel.innerHTML = `
       <div class="print-report-header">
@@ -2845,11 +2932,11 @@ async function taiThongKeKetQua() {
         <p>Xuất lúc: ${new Date().toLocaleString("vi-VN")}</p>
       </div>
       <div class="stats-kpi-grid">
-        <div class="stat-card"><span>Tổng lượt nộp</span><strong>${tong}</strong></div>
+        <div class="stat-card"><span>${laCheDoGop ? "Bản ghi tổng hợp" : "Tổng lượt nộp"}</span><strong>${tong}</strong>${laCheDoGop ? `<small>từ ${tongLuotGoc} lượt gốc</small>` : ""}</div>
         <div class="stat-card"><span>Số HS tham gia</span><strong>${stats.uniqueStudents}</strong></div>
         <div class="stat-card"><span>Điểm trung bình</span><strong>${tb}</strong></div>
         <div class="stat-card"><span>Cao nhất / Thấp nhất</span><strong>${maxScore} / ${minScore}</strong></div>
-        <div class="stat-card"><span>Tỷ lệ đạt (≥ 5.0)</span><strong>${tyLeDat}%</strong><small>${dat}/${tong} lượt</small></div>
+        <div class="stat-card"><span>Tỷ lệ đạt (≥ 5.0)</span><strong>${tyLeDat}%</strong><small>${dat}/${tong} ${laCheDoGop ? "bản ghi" : "lượt"}</small></div>
       </div>
       ${taoHtmlPhoDiem5Muc(stats.bands, tong)}
       <div class="zalo-report-card">
@@ -2866,9 +2953,9 @@ async function taiThongKeKetQua() {
       <div class="results-toolbar">
         <div class="btn-group">
           <button type="button" id="btnXoaKetQuaDaChon" class="btn-delete btn-sm" onclick="xoaCacKetQuaDaChon()" disabled>🗑️ Xóa đã chọn (0)</button>
-          ${tong > 30 ? `<button type="button" class="btn-outline btn-sm" onclick="chuyenCheDoHienThiTatCaKetQua()">${hienThiTatCaKetQuaThongKe ? "Thu gọn 30 lượt gần nhất" : `Xem tất cả ${tong} lượt`}</button>` : ""}
+          ${tong > 30 ? `<button type="button" class="btn-outline btn-sm" onclick="chuyenCheDoHienThiTatCaKetQua()">${hienThiTatCaKetQuaThongKe ? "Thu gọn 30 dòng gần nhất" : `Xem tất cả ${tong} dòng`}</button>` : ""}
         </div>
-        <span class="hint-text">Đang hiển thị ${hienThiList.length}/${tong} lượt nộp</span>
+        <span class="hint-text">Đang hiển thị ${hienThiList.length}/${tong} ${laCheDoGop ? `bản ghi (${nhanCheDoGop})` : "lượt nộp"}</span>
       </div>
       <div class="results-table-wrap">
         <table class="results-table">
@@ -2879,6 +2966,7 @@ async function taiThongKeKetQua() {
               <th>Họ tên</th>
               <th>Lớp</th>
               <th>Bài học</th>
+              ${laCheDoGop ? "<th>Số lượt</th>" : ""}
               <th>Điểm</th>
               <th class="results-actions-col">Thao tác</th>
             </tr>
@@ -2893,9 +2981,12 @@ async function taiThongKeKetQua() {
     if (status) {
       const tag = [
         lopDangChon ? `Lớp ${lopDangChon}` : "",
-        baiDangChon ? `Bài "${baiDangChon}"` : ""
+        baiDangChon ? `Bài "${baiDangChon}"` : "",
+        laCheDoGop ? nhanCheDoGop : ""
       ].filter(Boolean).join(" · ");
-      status.textContent = `Đang hiển thị thống kê của ${tong} lượt nộp (${stats.uniqueStudents} HS)${tag ? ` — ${tag}` : ""}.`;
+      status.textContent = laCheDoGop
+        ? `Đang hiển thị ${tong} bản ghi tổng hợp từ ${tongLuotGoc} lượt nộp (${stats.uniqueStudents} HS)${tag ? ` — ${tag}` : ""}.`
+        : `Đang hiển thị thống kê của ${tong} lượt nộp (${stats.uniqueStudents} HS)${tag ? ` — ${tag}` : ""}.`;
     }
   } catch (error) {
     console.error("Không thể tải thống kê:", error);

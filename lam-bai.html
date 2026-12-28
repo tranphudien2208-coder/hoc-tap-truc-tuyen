@@ -32,7 +32,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=20261224">
+  <link rel="stylesheet" href="style.css?v=20261226b">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.21/dist/katex.min.css">
 </head>
 <body class="student-page" data-page="quiz" onload="taiDanhSachBaiHoc()">
@@ -142,6 +142,7 @@
         </div>
 
         <div id="khuVucNoiDungLamBai">
+          <div id="retakeBanner" class="retake-banner" hidden role="status" aria-live="polite"></div>
           <div class="quiz-workspace-grid">
             <!-- CỘT TRÁI: KHU VỰC CÂU HỎI -->
             <div class="quiz-main-col">
@@ -165,7 +166,13 @@
               <div id="ketQuaThi" class="result-box" style="display:none;" role="status" aria-live="polite">
                 <div id="ketQuaThongTin"></div>
                 <div id="ketQuaDiem" class="result-score"></div>
+                <div id="ketQuaKyLucBadge" class="record-badge" hidden></div>
                 <div id="ketQuaSoCau"></div>
+                <div id="ketQuaTienBo" class="result-history-strip" hidden></div>
+                <div id="resultRetakeActions" class="result-retake-actions">
+                  <button type="button" id="btnRetakeFullNew" class="btn-primary btn-sm" onclick="lamLaiBai(true)">🔄 Làm lại lượt mới (đảo đề)</button>
+                  <button type="button" id="btnRetakeWrongOnly" class="btn-secondary btn-sm" onclick="lamLaiCacCauVuaSai()" hidden>🎯 Làm lại các câu vừa sai</button>
+                </div>
                 <div id="ketQuaTuLuan" class="essay-results"></div>
               </div>
             </div>
@@ -273,6 +280,21 @@
       </div>
     </div>
 
+    <!-- MODAL XÁC NHẬN LÀM LẠI BÀI -->
+    <div id="modalConfirmRetakeQuiz" class="app-modal" hidden role="dialog" aria-modal="true" aria-labelledby="tieuDeConfirmRetake">
+      <div class="app-modal-content card confirm-submit-modal">
+        <div class="app-modal-header">
+          <h4 id="tieuDeConfirmRetake">🔄 Xác nhận làm lại bài</h4>
+          <button type="button" class="btn-secondary btn-sm" onclick="dongModal('modalConfirmRetakeQuiz')">Đóng</button>
+        </div>
+        <p id="confirmRetakeMessage" class="hint-text" style="margin:0 0 14px;"></p>
+        <div class="btn-group confirm-submit-actions">
+          <button type="button" class="btn-secondary" onclick="dongModal('modalConfirmRetakeQuiz')">← Tiếp tục làm</button>
+          <button type="button" id="btnConfirmRetakeNow" class="btn-primary" onclick="thucHienLamLaiTuModal()">🔄 Làm lại lượt mới</button>
+        </div>
+      </div>
+    </div>
+
     <div id="quizFloatPopover" class="quiz-float-popover" hidden role="dialog" aria-label="Bảng câu hỏi nhanh">
       <div class="quiz-float-popover-head">
         <span>📋 Danh sách câu hỏi</span>
@@ -284,13 +306,16 @@
         <span><i class="q-dot is-flag"></i>Cắm cờ</span>
       </div>
       <div id="quizFloatPills" class="quiz-float-pills"></div>
+      <div class="quiz-float-popover-foot">
+        <button type="button" class="btn-outline btn-sm" onclick="chuyenDoiBangNhayCauHoiMobile(false); lamLaiBai();">↺ Làm lại từ đầu</button>
+      </div>
     </div>
 
     <!-- THANH DOCK ĐÁY CỐ ĐỊNH TRÊN MOBILE (<= 1023px, 54px) -->
     <nav id="quizMobileFloatActions" class="quiz-mobile-dock" aria-label="Thanh thao tác nhanh khi làm bài" hidden>
       <button type="button" id="quizFloatNavBtn" class="quiz-dock-btn" onclick="chuyenDoiBangNhayCauHoiMobile()">📋 Câu <span id="quizFloatCount">0/0</span></button>
       <button type="button" id="quizDockViewToggleBtn" class="quiz-dock-btn" onclick="daoCheDoHienThiMobile()">🎯 Từng câu</button>
-      <button type="button" id="quizDockSubmitBtn" class="quiz-dock-btn is-submit" onclick="nopBai()">📤 Nộp bài</button>
+      <button type="button" id="quizDockSubmitBtn" class="quiz-dock-btn is-submit" onclick="xuLyNutDockPhaiQuiz()">📤 Nộp bài</button>
     </nav>
   </main>
 
@@ -314,8 +339,8 @@
   <script defer src="https://cdn.jsdelivr.net/npm/dompurify@3.2.4/dist/purify.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.21/dist/katex.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.21/dist/contrib/auto-render.min.js"></script>
-  <script defer src="common.js?v=20261223"></script>
-  <script defer src="quiz.js?v=20261224"></script>
+  <script defer src="common.js?v=20261226"></script>
+  <script defer src="quiz.js?v=20261226b"></script>
   <script defer src="ai-chatbot.js?v=20261224"></script>
 </body>
 </html>

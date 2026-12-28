@@ -5566,15 +5566,73 @@ body.dark-mode .confirm-submit-missing-info {
     display: none !important;
   }
 
+  body.quiz-focus-active .quiz-sticky-bar {
+    width: 100%;
+    max-width: 100%;
+    overflow: hidden;
+  }
+
   body.quiz-focus-active .quiz-sticky-inner {
     gap: 6px;
-    padding-left: 10px;
-    padding-right: 10px;
+    padding-left: 8px;
+    padding-right: 8px;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  body.quiz-focus-active .quiz-sticky-left {
+    flex: 0 0 auto;
+  }
+
+  body.quiz-focus-active .quiz-sticky-exit {
+    padding: 6px 8px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+
+  body.quiz-focus-active .quiz-sticky-center {
+    flex: 1 1 auto;
+    justify-content: center;
+    min-width: 0;
+  }
+
+  body.quiz-focus-active .stats-bar {
+    margin: 0;
+    padding: 0;
+    gap: 4px;
+    max-width: 100%;
+  }
+
+  body.quiz-focus-active .stat-pill.quiz-progress {
+    min-width: 0;
+    max-width: none;
+    padding: 4px 8px;
+    border-radius: 999px;
+  }
+
+  body.quiz-focus-active .quiz-timer {
+    padding: 4px 8px;
+    font-size: 12.5px;
+    white-space: nowrap;
+  }
+
+  body.quiz-focus-active .quiz-sticky-right {
+    gap: 4px;
+    flex: 0 0 auto;
+  }
+
+  body.quiz-focus-active .quiz-sticky-theme-btn {
+    width: 34px;
+    height: 34px;
+    min-width: 34px;
+    padding: 0;
+    font-size: 15px;
   }
 
   body.quiz-focus-active .quiz-sticky-submit-btn {
-    padding: 6px 10px;
-    font-size: 12.5px;
+    padding: 6px 9px;
+    font-size: 12px;
+    white-space: nowrap;
   }
 
   .quiz-side-info-grid {
@@ -5996,5 +6054,198 @@ body.dark-mode .summary-content h4 {
     width: 100%;
     text-align: center;
     justify-content: center;
+  }
+}
+
+/* === Nâng cấp Làm lại nhiều lượt & Tiến bộ học sinh === */
+.retake-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  margin-bottom: 14px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  font-size: 0.92rem;
+  line-height: 1.45;
+  border: 1px solid #bfdbfe;
+  background: linear-gradient(135deg, #eff6ff 0%, #f5f3ff 100%);
+  color: #1e3a8a;
+}
+
+.retake-banner.is-practice {
+  border-color: #fde68a;
+  background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+  color: #92400e;
+}
+
+.retake-banner.is-limit {
+  border-color: #fed7aa;
+  background: linear-gradient(135deg, #fff7ed 0%, #ffedd5 100%);
+  color: #9a3412;
+}
+
+.retake-banner.is-info {
+  border-color: #bbf7d0;
+  background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%);
+  color: #166534;
+}
+
+.retake-banner-text {
+  flex: 1 1 240px;
+}
+
+.retake-banner-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.record-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0 8px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+  color: #92400e;
+  border: 1px solid #f59e0b;
+}
+
+.result-history-strip {
+  margin: 10px 0 4px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.78);
+  border: 1px solid #e2e8f0;
+  font-size: 0.88rem;
+  color: #334155;
+  line-height: 1.5;
+}
+
+.result-retake-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 14px 0 10px;
+}
+
+.result-retake-actions button {
+  flex: 1 1 200px;
+  min-height: 42px;
+  justify-content: center;
+}
+
+.quiz-float-popover-foot {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid #e2e8f0;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.quiz-dock-btn.is-retake {
+  background: linear-gradient(135deg, #0ea5e9 0%, #2563eb 100%);
+  color: #ffffff;
+  border-color: transparent;
+  font-weight: 700;
+}
+
+.progress-history-line {
+  margin-top: 4px;
+  font-size: 0.82rem;
+  color: #475569;
+  font-family: "JetBrains Mono", "Be Vietnam Pro", monospace;
+}
+
+.attempt-count-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  background: #eff6ff;
+  color: #1d4ed8;
+  border: 1px solid #bfdbfe;
+  white-space: nowrap;
+}
+
+body.dark-mode .retake-banner {
+  border-color: #334155;
+  background: linear-gradient(135deg, #172554 0%, #1e1b4b 100%);
+  color: #dbeafe;
+}
+
+body.dark-mode .retake-banner.is-practice {
+  border-color: #92400e;
+  background: rgba(120, 53, 15, 0.35);
+  color: #fde68a;
+}
+
+body.dark-mode .retake-banner.is-limit {
+  border-color: #9a3412;
+  background: rgba(124, 45, 18, 0.35);
+  color: #fed7aa;
+}
+
+body.dark-mode .retake-banner.is-info {
+  border-color: #166534;
+  background: rgba(20, 83, 45, 0.35);
+  color: #bbf7d0;
+}
+
+body.dark-mode .record-badge {
+  background: rgba(180, 83, 9, 0.35);
+  color: #fde68a;
+  border-color: #d97706;
+}
+
+body.dark-mode .result-history-strip {
+  background: rgba(15, 23, 42, 0.65);
+  border-color: #334155;
+  color: #e2e8f0;
+}
+
+body.dark-mode .quiz-float-popover-foot {
+  border-top-color: #334155;
+}
+
+body.dark-mode .progress-history-line {
+  color: #cbd5e1;
+}
+
+body.dark-mode .attempt-count-pill {
+  background: rgba(37, 99, 235, 0.25);
+  color: #bfdbfe;
+  border-color: #3b82f6;
+}
+
+@media (max-width: 640px) {
+  .retake-banner {
+    padding: 10px 12px;
+    font-size: 0.86rem;
+  }
+
+  .retake-banner-actions {
+    width: 100%;
+  }
+
+  .retake-banner-actions button {
+    width: 100%;
+  }
+
+  .result-retake-actions {
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .result-retake-actions button {
+    width: 100%;
+    flex: none;
   }
 }

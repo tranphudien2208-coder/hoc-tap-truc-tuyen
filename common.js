@@ -911,7 +911,8 @@ function docTienDoOnTap() {
 
 function luuTienDoOnTap(bai, diem) {
   const id = String(bai[0] || bai[1] || "").trim();
-  if (!id || !Number.isFinite(diem)) return;
+  const scoreNum = Number(diem);
+  if (!id || !Number.isFinite(scoreNum)) return null;
   const map = docTienDoOnTap();
   const prev = map[id] || {
     id,
@@ -920,17 +921,54 @@ function luuTienDoOnTap(bai, diem) {
     grade: String(bai[10] || ""),
     hocKy: String(bai[19] || ""),
     bestScore: 0,
-    attempts: 0
+    attempts: 0,
+    history: []
   };
-  prev.bestScore = Math.max(Number(prev.bestScore || 0), diem);
-  prev.lastScore = diem;
-  prev.attempts = Number(prev.attempts || 0) + 1;
-  prev.updatedAt = new Date().toISOString();
+  const prevAttempts = Number(prev.attempts || 0);
+  const prevBest = Number(prev.bestScore || 0);
+  const nextAttempt = prevAttempts + 1;
+  const roundedScore = Math.round(Math.max(0, Math.min(10, scoreNum)) * 100) / 100;
+  const nowIso = new Date().toISOString();
+  const history = Array.isArray(prev.history) ? prev.history.slice() : [];
+  history.push({ attempt: nextAttempt, score: roundedScore, at: nowIso });
+  prev.title = String(bai[1] || prev.title || "");
+  prev.subject = String(bai[5] || prev.subject || "");
+  prev.grade = String(bai[10] || prev.grade || "");
+  prev.hocKy = String(bai[19] || prev.hocKy || "");
+  prev.bestScore = Math.max(prevBest, roundedScore);
+  prev.lastScore = roundedScore;
+  prev.attempts = nextAttempt;
+  prev.history = history.slice(-15);
+  prev.updatedAt = nowIso;
   map[id] = prev;
   try {
     localStorage.setItem(KHOA_TIEN_DO_ON_TAP, JSON.stringify(map));
   } catch (_) {}
+  return {
+    prevAttempts,
+    prevBest,
+    isNewRecord: prevAttempts >= 1 && roundedScore > prevBest,
+    attempts: nextAttempt,
+    bestScore: prev.bestScore,
+    history: prev.history
+  };
 }
+
+function taoChuoiLichSuTienDo(rec) {
+  if (!rec) return "";
+  const list = Array.isArray(rec.history) ? rec.history : [];
+  if (!list.length) return "";
+  const recent = list.slice(-6);
+  const parts = recent.map((h, i) => `Lần ${h.attempt || (i + 1)}: ${Number(h.score || 0).toFixed(1)}đ`);
+  if (recent.length >= 2) {
+    const diff = Number(recent[recent.length - 1].score || 0) - Number(recent[0].score || 0);
+    if (diff > 0.01) parts[parts.length - 1] += ` (+${diff.toFixed(1)}đ 🎉)`;
+    else if (diff < -0.01) parts[parts.length - 1] += ` (${diff.toFixed(1)}đ)`;
+  }
+  return parts.join(" → ");
+}
+
+window.taoChuoiLichSuTienDo = taoChuoiLichSuTienDo;
 
 function inVungModal(containerId) {
   const el = document.getElementById(containerId);

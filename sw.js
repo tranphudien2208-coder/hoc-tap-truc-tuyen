@@ -1,6 +1,6 @@
 "use strict";
 
-const CACHE_NAME = "tdth-pwa-v8";
+const CACHE_NAME = "tdth-pwa-v9";
 const PRECACHE_ASSETS = [
   "./",
   "index.html",

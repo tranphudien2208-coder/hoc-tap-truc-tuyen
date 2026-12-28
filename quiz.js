@@ -6,7 +6,219 @@ let cauTrucBaiLamHienTai = null;
 let boDemGioBaiLam = null;
 let daHetGioBaiLam = false;
 let cauHoiCamCo = new Set();
+let danhSachCauVuaSai = [];
+let dangOLuyenCauVuaSai = false;
+let forceReshuffleNextAttempt = false;
+let daXuLyAutoRetakeUrl = false;
 const KHOA_THONG_TIN_HS_GAN_NHAT = "hocTapLastStudentInfoV1";
+
+function xuLyNutDockPhaiQuiz() {
+  if (daNopBai && !ketQuaChoLuu) {
+    lamLaiBai(true);
+  } else {
+    nopBai();
+  }
+}
+
+function capNhatNutLamLaiMobileVaKetQua(bai, cauHoi) {
+  const dockSubmit = document.getElementById("quizDockSubmitBtn");
+  if (dockSubmit) {
+    if (daNopBai && !ketQuaChoLuu) {
+      dockSubmit.disabled = false;
+      dockSubmit.textContent = "🔄 Làm lại bài";
+      dockSubmit.classList.add("is-retake");
+    } else if (ketQuaChoLuu) {
+      dockSubmit.disabled = false;
+      dockSubmit.textContent = "💾 Thử lưu lại";
+      dockSubmit.classList.remove("is-retake");
+    } else {
+      dockSubmit.disabled = false;
+      dockSubmit.textContent = "📤 Nộp bài";
+      dockSubmit.classList.remove("is-retake");
+    }
+  }
+  const nutNopSide = document.querySelector(".quiz-actions .btn-primary");
+  if (nutNopSide && !dangNopBai) {
+    nutNopSide.disabled = daNopBai && !ketQuaChoLuu;
+    nutNopSide.textContent = ketQuaChoLuu
+      ? "Thử lưu kết quả lại"
+      : daNopBai ? "Đã nộp bài" : "📤 Nộp bài & Xem điểm";
+  }
+
+  // Cập nhật nút "🎯 Làm lại các câu vừa sai (X câu)"
+  const btnWrong = document.getElementById("btnLamLaiCauVuaSai");
+  const btnFull = document.getElementById("btnChuyenVeLamCaBai");
+  if (btnWrong) {
+    if (Array.isArray(danhSachCauVuaSai) && danhSachCauVuaSai.length > 0 && !dangOLuyenCauVuaSai) {
+      btnWrong.hidden = false;
+      btnWrong.textContent = `🎯 Làm lại các câu vừa sai (${danhSachCauVuaSai.length} câu)`;
+    } else {
+      btnWrong.hidden = true;
+    }
+  }
+  if (btnFull) {
+    btnFull.hidden = !dangOLuyenCauVuaSai;
+  }
+}
+
+function capNhatBannerLamLai(bai) {
+  const banner = document.getElementById("retakeBanner");
+  if (!banner || !bai || typeof docTienDoOnTap !== "function") return;
+  const id = String(bai[0] || bai[1] || "").trim();
+  const map = docTienDoOnTap();
+  const rec = map[id] || null;
+  const gioiHan = Number(bai[18] || 0);
+  const soLuotDaLam = rec ? Number(rec.attempts || 0) : 0;
+
+  if (dangOLuyenCauVuaSai) {
+    banner.hidden = false;
+    banner.className = "retake-banner is-practice";
+    banner.innerHTML = `<span>🎯 <strong>Đang luyện tập lại ${danhSachCauVuaSai.length} câu vừa làm sai</strong> (xem đáp án ngay, không tính điểm).</span>
+      <button type="button" class="btn-primary btn-sm" onclick="lamLaiBai(true)">🔄 Chuyển sang làm lại cả bài</button>`;
+    return;
+  }
+
+  if (soLuotDaLam > 0 && gioiHan > 0 && soLuotDaLam >= gioiHan) {
+    banner.hidden = false;
+    banner.className = "retake-banner is-limit";
+    banner.innerHTML = `<span>⚠️ Em đã dùng hết <strong>${soLuotDaLam}/${gioiHan} lượt nộp</strong> bài này (Cao nhất ${Number(rec.bestScore || 0).toFixed(1)}/10đ).</span>
+      <button type="button" class="btn-secondary btn-sm" onclick="chuyenSangLuyenTapTuDo()">📖 Luyện tập tự do (không gửi điểm)</button>`;
+    return;
+  }
+
+  if (soLuotDaLam > 0 && daNopBai && !ketQuaChoLuu) {
+    const luotBadge = gioiHan > 0 ? ` · Lượt ${soLuotDaLam}/${gioiHan}` : ` · ${soLuotDaLam} lượt`;
+    banner.hidden = false;
+    banner.className = "retake-banner";
+    banner.innerHTML = `<span>✅ Em đã nộp bài này (${luotBadge.replace(/^\s·\s/, "")} · Cao nhất <strong>${Number(rec.bestScore || 0).toFixed(1)}/10đ</strong>).</span>
+      <button type="button" class="btn-primary btn-sm" onclick="lamLaiBai(true)">🔄 Bắt đầu lượt làm mới ngay</button>`;
+    return;
+  }
+
+  if (soLuotDaLam > 0 && gioiHan > 0) {
+    banner.hidden = false;
+    banner.className = "retake-banner is-info";
+    const histLine = typeof taoChuoiLichSuTienDo === "function" ? taoChuoiLichSuTienDo(rec) : "";
+    banner.innerHTML = `<span class="retake-banner-text">🔁 <strong>Lượt ${soLuotDaLam + 1} / ${gioiHan}</strong> · Điểm cao nhất trước đó: <strong>${Number(rec.bestScore || 0).toFixed(1)}/10đ</strong>${histLine ? `<div class="progress-history-line">${maHoaHTML(histLine)}</div>` : ""}</span>`;
+    return;
+  }
+
+  if (soLuotDaLam > 0) {
+    banner.hidden = false;
+    banner.className = "retake-banner is-info";
+    const histLine = typeof taoChuoiLichSuTienDo === "function" ? taoChuoiLichSuTienDo(rec) : "";
+    banner.innerHTML = `<span class="retake-banner-text">🔁 <strong>Lượt làm thứ ${soLuotDaLam + 1}</strong> · Đã hoàn thành ${soLuotDaLam} lượt (Cao nhất: <strong>${Number(rec.bestScore || 0).toFixed(1)}/10đ</strong>)${histLine ? `<div class="progress-history-line">${maHoaHTML(histLine)}</div>` : ""}</span>`;
+    return;
+  }
+
+  banner.hidden = true;
+}
+
+function chuyenSangLuyenTapTuDo() {
+  const select = document.getElementById("cheDoLamBai");
+  if (select) {
+    select.disabled = false;
+    const practiceOpt = select.querySelector('option[value="practice"]');
+    if (practiceOpt) practiceOpt.disabled = false;
+    select.value = "practice";
+    cheDoLamBaiHienTai = "practice";
+    doiCheDoLamBai();
+  }
+  lamLaiBai(true);
+}
+
+function tinhDanhSachCauVuaSai(cauHoi, dapAnDaChon, questionReview) {
+  const wrongSet = new Set();
+  if (Array.isArray(questionReview) && questionReview.length) {
+    questionReview.forEach((rv, i) => {
+      if (!rv) return;
+      const qIdx = Number.isInteger(rv.index) ? rv.index : i;
+      if (rv.isCorrect === false) wrongSet.add(qIdx);
+    });
+    return Array.from(wrongSet).sort((a, b) => a - b);
+  }
+  if (!Array.isArray(cauHoi)) return [];
+  cauHoi.forEach((q, idx) => {
+    if (!q || q.type === "essay") return;
+    const ans = dapAnDaChon ? dapAnDaChon[idx] : null;
+    if (q.type === "trueFalse") {
+      const ok = Array.isArray(ans) && Array.isArray(q.answers) && q.answers.every((v, i) => ans[i] === v);
+      if (!ok) wrongSet.add(idx);
+    } else {
+      if (ans === null || ans === undefined || Number(ans) !== Number(q.ans)) {
+        wrongSet.add(idx);
+      }
+    }
+  });
+  return Array.from(wrongSet).sort((a, b) => a - b);
+}
+
+function hienThiTienBoTrongKetQua(bai, infoTienDo) {
+  const strip = document.getElementById("ketQuaTienBo");
+  const recBadge = document.getElementById("ketQuaKyLucBadge");
+  if (recBadge) {
+    recBadge.hidden = !(infoTienDo && infoTienDo.isNewRecord);
+  }
+  if (!strip || !bai) return;
+  const map = typeof docTienDoOnTap === "function" ? docTienDoOnTap() : {};
+  const rec = map[String(bai[0] || bai[1] || "").trim()];
+  const text = typeof taoChuoiLichSuTienDo === "function" ? taoChuoiLichSuTienDo(rec) : "";
+  if (text) {
+    strip.textContent = `📈 Lịch sử các lần làm: ${text}`;
+    strip.hidden = false;
+  } else {
+    strip.hidden = true;
+  }
+}
+
+function lamLaiCacCauVuaSai() {
+  const idx = document.getElementById("chonBaiHoc")?.value;
+  const bai = duLieuBaiHoc[idx];
+  const khuVuc = document.getElementById("khuVucCauHoi");
+  if (!bai || !khuVuc || !Array.isArray(danhSachCauVuaSai) || danhSachCauVuaSai.length === 0) return;
+
+  dangOLuyenCauVuaSai = true;
+  daNopBai = false;
+  ketQuaChoLuu = null;
+  cheDoLamBaiHienTai = "practice";
+
+  const select = document.getElementById("cheDoLamBai");
+  if (select) {
+    select.disabled = false;
+    const practiceOpt = select.querySelector('option[value="practice"]');
+    if (practiceOpt) practiceOpt.disabled = false;
+    select.value = "practice";
+  }
+
+  // Mở khóa và ẩn các câu đã làm đúng, chỉ giữ các câu vừa sai để sửa lỗi ngay
+  const wrongSet = new Set(danhSachCauVuaSai);
+  khuVuc.querySelectorAll(".question-item").forEach((el) => {
+    const qIdx = Number(el.dataset.questionIndex);
+    const keep = wrongSet.has(qIdx);
+    el.hidden = !keep;
+    el.classList.remove("is-correct", "is-wrong", "is-unanswered");
+    if (keep) {
+      el.querySelectorAll("input, textarea").forEach((inp) => {
+        inp.disabled = false;
+        if (inp.type === "radio") inp.checked = false;
+      });
+      el.querySelectorAll(".question-explanation, .practice-feedback, .ai-explain-box").forEach((fb) => {
+        if (fb.classList.contains("practice-feedback") || fb.classList.contains("ai-explain-box")) {
+          fb.remove();
+        } else {
+          fb.hidden = true;
+        }
+      });
+    }
+  });
+
+  const ketQuaBox = document.getElementById("ketQuaThi");
+  if (ketQuaBox) ketQuaBox.style.display = "none";
+  capNhatBannerLamLai(bai);
+  capNhatNutLamLaiMobileVaKetQua(bai, []);
+  khuVuc.scrollIntoView({ behavior: "smooth", block: "start" });
+  thongBaoTienDo(`🎯 Đang luyện lại ${danhSachCauVuaSai.length} câu vừa sai. Chọn đáp án để xem giải thích ngay!`);
+}
 
 function tuDienThongTinHocSinh() {
   const oHoTen = document.getElementById("hoTenHS");
@@ -262,10 +474,10 @@ function laHoanVi(values, length) {
     && values.every((value) => Number.isInteger(value) && value >= 0 && value < length);
 }
 
-function docHoacTaoCauTrucBaiLam(baiHoc, cauHoi) {
+function docHoacTaoCauTrucBaiLam(baiHoc, cauHoi, forceShuffle = false) {
   const thoiLuongPhut = Number(baiHoc[11] || 0);
-  const tronCauHoi = baiHoc[12] === true || String(baiHoc[12]).toLowerCase() === "true";
-  const tronDapAn = baiHoc[13] === true || String(baiHoc[13]).toLowerCase() === "true";
+  const tronCauHoi = forceShuffle || baiHoc[12] === true || String(baiHoc[12]).toLowerCase() === "true";
+  const tronDapAn = forceShuffle || baiHoc[13] === true || String(baiHoc[13]).toLowerCase() === "true";
   if (!Number.isInteger(thoiLuongPhut) || thoiLuongPhut < 0 || thoiLuongPhut > 480) {
     throw new Error("Cấu hình thời lượng của bài học không hợp lệ.");
   }
@@ -281,7 +493,7 @@ function docHoacTaoCauTrucBaiLam(baiHoc, cauHoi) {
     thongBaoTienDo("Không đọc được lượt trước; sẽ tạo lượt mới trên thiết bị này.", true);
   }
 
-  const stateMatches = state
+  const stateMatches = !forceShuffle && state
     && state.version === 1
     && state.questionCount === questionCount
     && state.revision === revision
@@ -556,7 +768,10 @@ function capNhatTienDo(luuTienDo = true) {
   const dockSubmit = document.getElementById("quizDockSubmitBtn");
   if (floatCount) floatCount.textContent = `${daLam}/${cauHoi.length}`;
   if (floatWrap) floatWrap.hidden = cauHoi.length === 0;
-  if (dockSubmit) dockSubmit.disabled = daNopBai && !ketQuaChoLuu;
+  if (dockSubmit && !(daNopBai && !ketQuaChoLuu)) {
+    dockSubmit.disabled = false;
+  }
+  capNhatNutLamLaiMobileVaKetQua(baiHoc, cauHoi);
   capNhatThanhStickyQuiz();
   if (luuTienDo) luuTienDoBaiHoc(baiHoc, cauHoi);
 }
@@ -633,6 +848,8 @@ function hienThiBaiHoc() {
   daNopBai = false;
   ketQuaChoLuu = null;
   cauHoiCamCo = new Set();
+  danhSachCauVuaSai = [];
+  dangOLuyenCauVuaSai = false;
   const laTrangLamBai = document.body.dataset.page === "quiz";
   const idx = document.getElementById("chonBaiHoc").value;
   const ketQuaBox = document.getElementById("ketQuaThi");
@@ -641,6 +858,10 @@ function hienThiBaiHoc() {
     document.getElementById("ketQuaThongTin").textContent = "";
     document.getElementById("ketQuaDiem").textContent = "";
     document.getElementById("ketQuaSoCau").textContent = "";
+    const kb = document.getElementById("ketQuaKyLucBadge");
+    if (kb) kb.hidden = true;
+    const tb = document.getElementById("ketQuaTienBo");
+    if (tb) tb.hidden = true;
     document.getElementById("ketQuaTuLuan").replaceChildren();
   }
 
@@ -822,7 +1043,17 @@ function hienThiBaiHoc() {
   capNhatKhoaCheDoLamBai(bai, cauHoi);
 
   try {
-    cauTrucBaiLamHienTai = docHoacTaoCauTrucBaiLam(bai, cauHoi);
+    const shouldForceShuffle = forceReshuffleNextAttempt;
+    forceReshuffleNextAttempt = false;
+    cauTrucBaiLamHienTai = docHoacTaoCauTrucBaiLam(bai, cauHoi, shouldForceShuffle);
+    // Hỗ trợ mở thẳng từ nút "🔄 Làm lại bài" (?retake=1) trên Trang chủ
+    const urlRetake = new URLSearchParams(window.location.search).get("retake") === "1";
+    if (urlRetake && !daXuLyAutoRetakeUrl && cauTrucBaiLamHienTai.submitted && !cauTrucBaiLamHienTai.resultToSave) {
+      daXuLyAutoRetakeUrl = true;
+      localStorage.removeItem(layKhoaTienDo(bai));
+      localStorage.removeItem(layKhoaCauTrucBaiLam(bai));
+      cauTrucBaiLamHienTai = docHoacTaoCauTrucBaiLam(bai, cauHoi, true);
+    }
   } catch (error) {
     console.error("Không thể khởi tạo lượt làm bài:", error);
     thongBaoTienDo(error.message, true);
@@ -963,17 +1194,18 @@ function hienThiBaiHoc() {
         hienThiKetQuaTuLuan(savedResult.essayResults, cauTrucBaiLamHienTai.questionOrder);
       }
       document.getElementById("ketQuaThi").style.display = "block";
+      danhSachCauVuaSai = tinhDanhSachCauVuaSai(cauHoi, dapAnLuu, savedResult.questionReview);
+      hienThiTienBoTrongKetQua(bai, null);
     }
-    const nutNopBai = document.querySelector(".quiz-actions .btn-primary");
-    if (nutNopBai) {
-      nutNopBai.disabled = !ketQuaChoLuu;
-      nutNopBai.textContent = ketQuaChoLuu ? "Thử lưu kết quả lại" : "Đã nộp bài";
-    }
+    capNhatNutLamLaiMobileVaKetQua(bai, cauHoi);
+    capNhatBannerLamLai(bai);
     thongBaoTienDo(ketQuaChoLuu
       ? "Lượt này đã chấm xong nhưng chưa lưu được kết quả. Hãy thử lưu lại."
-      : "Lượt này đã được nộp. Chọn “Chọn lại đáp án” nếu muốn bắt đầu lượt mới.");
+      : "Lượt này đã được nộp. Bấm “🔄 Làm lại lượt mới” nếu muốn ôn tập thêm.");
   } else {
     capNhatKhoaCheDoLamBai(bai, cauHoi);
+    capNhatNutLamLaiMobileVaKetQua(bai, cauHoi);
+    capNhatBannerLamLai(bai);
   }
   capNhatTienDo();
   capNhatGiaoDienCamCo();
@@ -1004,18 +1236,35 @@ function chuyenDoiBangNhayCauHoiMobile(forceOpen) {
   capNhatViTriNutNoiQuizTheoFooter();
 }
 
-function lamLaiBai() {
+function thucHienLamLaiTuModal() {
+  const modal = document.getElementById("modalConfirmRetakeQuiz");
+  if (modal) modal.hidden = true;
+  lamLaiBai(true);
+}
+
+function lamLaiBai(boQuaXacNhan = false) {
   if (!document.getElementById("khuVucCauHoi")) return;
-  if (ketQuaChoLuu && !confirm("Kết quả đã chấm nhưng chưa lưu. Bạn có muốn bỏ kết quả này và làm lại không?")) {
-    return;
+  const daNopHoanTat = daNopBai && !ketQuaChoLuu;
+  if (!boQuaXacNhan && !daNopHoanTat) {
+    const daChonDapAn = Boolean(
+      document.querySelector('#khuVucCauHoi input[type="radio"]:checked')
+      || Array.from(document.querySelectorAll("#khuVucCauHoi textarea")).some((ta) => ta.value.trim().length > 0)
+    );
+    if (ketQuaChoLuu || daChonDapAn) {
+      const msgEl = document.getElementById("confirmRetakeMessage");
+      if (msgEl) {
+        msgEl.textContent = ketQuaChoLuu
+          ? "Kết quả đã chấm nhưng chưa lưu lên hệ thống. Em có chắc muốn bỏ kết quả này và bắt đầu lượt làm mới không?"
+          : "Em có chắc muốn xóa các đáp án đang chọn và bắt đầu lượt làm mới (đảo câu hỏi & đáp án) không?";
+      }
+      const modal = document.getElementById("modalConfirmRetakeQuiz");
+      if (modal) {
+        modal.hidden = false;
+        return;
+      }
+    }
   }
-  const daChonDapAn = Boolean(
-    document.querySelector('#khuVucCauHoi input[type="radio"]:checked')
-    || Array.from(document.querySelectorAll("#khuVucCauHoi textarea")).some((ta) => ta.value.trim().length > 0)
-  );
-  if (!ketQuaChoLuu && daChonDapAn && !confirm("Bạn có chắc muốn xóa đáp án đang chọn và làm lại từ đầu không?")) {
-    return;
-  }
+
   const idx = document.getElementById("chonBaiHoc").value;
   const baiHoc = duLieuBaiHoc[idx];
   try {
@@ -1028,8 +1277,13 @@ function lamLaiBai() {
     thongBaoTienDo("Không thể xóa tiến độ trên thiết bị này; lượt hiện tại chưa được đặt lại.", true);
     return;
   }
+  forceReshuffleNextAttempt = true;
+  dangOLuyenCauVuaSai = false;
+  danhSachCauVuaSai = [];
   hienThiBaiHoc();
-  thongBaoTienDo("Đã bắt đầu lượt làm bài mới.");
+  const topTarget = document.getElementById("khuVucCauHoi") || document.getElementById("noiDungBaiHoc");
+  if (topTarget) topTarget.scrollIntoView({ behavior: "smooth", block: "start" });
+  thongBaoTienDo("🔄 Đã bắt đầu lượt làm bài mới (đã đảo thứ tự câu hỏi & đáp án).");
 }
 
 function taoChiTietChamTuLuan(data, cauHoiTuLuan) {
@@ -1484,6 +1738,11 @@ async function nopBai(tuDong = daHetGioBaiLam, boQuaModal = false) {
         nutNopBai.disabled = !ketQuaChoLuu;
         nutNopBai.textContent = ketQuaChoLuu ? "Thử lưu kết quả lại" : "Đã nộp bài";
       }
+      const idxNow = document.getElementById("chonBaiHoc")?.value;
+      const baiNow = idxNow !== undefined ? duLieuBaiHoc[idxNow] : null;
+      const chNow = baiNow ? layCauHoi(baiNow) : null;
+      capNhatNutLamLaiMobileVaKetQua(baiNow, chNow);
+      capNhatBannerLamLai(baiNow);
     }
     return;
   }
@@ -1686,7 +1945,9 @@ async function nopBai(tuDong = daHetGioBaiLam, boQuaModal = false) {
       ketQuaBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
 
       luuCauLamSaiVaoSoTay(bai, cauHoi, dapAnDaChon);
-      luuTienDoOnTap(bai, Number(diem));
+      const infoTienDo = luuTienDoOnTap(bai, Number(diem));
+      danhSachCauVuaSai = tinhDanhSachCauVuaSai(cauHoi, dapAnDaChon, serverData.questionReview);
+      hienThiTienBoTrongKetQua(bai, infoTienDo);
       if (typeof congThuongHocTap === "function") {
         const diemNum = Number(diem);
         congThuongHocTap({
@@ -1695,6 +1956,9 @@ async function nopBai(tuDong = daHetGioBaiLam, boQuaModal = false) {
           reason: "Hoàn thành bài ôn tập",
           fromQuizScore: diemNum
         });
+        if (infoTienDo && infoTienDo.isNewRecord) {
+          congThuongHocTap({ xp: 20, reason: "🏆 Phá kỷ lục cá nhân!" });
+        }
       }
       ganNutAiGiaiThichCauSai(cauHoi, dapAnDaChon);
 
@@ -1710,6 +1974,8 @@ async function nopBai(tuDong = daHetGioBaiLam, boQuaModal = false) {
       };
       cauTrucBaiLamHienTai.resultToSave = null;
       luuCauTrucBaiLam(bai, cauTrucBaiLamHienTai);
+      capNhatNutLamLaiMobileVaKetQua(bai, cauHoi);
+      capNhatBannerLamLai(bai);
       thongBaoTienDo("Bài làm đã được chấm và lưu kết quả lên hệ thống.");
       return;
     }
@@ -1808,7 +2074,9 @@ async function nopBai(tuDong = daHetGioBaiLam, boQuaModal = false) {
     ketQuaBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
 
     luuCauLamSaiVaoSoTay(bai, cauHoi, dapAnDaChon);
-    luuTienDoOnTap(bai, Number(diem));
+    const infoTienDoClient = luuTienDoOnTap(bai, Number(diem));
+    danhSachCauVuaSai = tinhDanhSachCauVuaSai(cauHoi, dapAnDaChon, null);
+    hienThiTienBoTrongKetQua(bai, infoTienDoClient);
     if (typeof congThuongHocTap === "function") {
       const diemNum = Number(diem);
       congThuongHocTap({
@@ -1817,6 +2085,9 @@ async function nopBai(tuDong = daHetGioBaiLam, boQuaModal = false) {
         reason: "Hoàn thành bài ôn tập",
         fromQuizScore: diemNum
       });
+      if (infoTienDoClient && infoTienDoClient.isNewRecord) {
+        congThuongHocTap({ xp: 20, reason: "🏆 Phá kỷ lục cá nhân!" });
+      }
     }
     ganNutAiGiaiThichCauSai(cauHoi, dapAnDaChon);
     const essayResultByIdx = new Map(ketQuaTuLuan.map((r) => [r.questionIndex, r]));
@@ -1879,12 +2150,8 @@ async function nopBai(tuDong = daHetGioBaiLam, boQuaModal = false) {
     );
   } finally {
     dangNopBai = false;
-    if (nutNopBai) {
-      nutNopBai.disabled = daNopBai && !ketQuaChoLuu;
-      nutNopBai.textContent = ketQuaChoLuu
-        ? "Thử lưu kết quả lại"
-        : daNopBai ? "Đã nộp bài" : "Nộp bài & Xem điểm";
-    }
+    capNhatNutLamLaiMobileVaKetQua(bai, cauHoi);
+    capNhatBannerLamLai(bai);
   }
 }
 
