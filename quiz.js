@@ -13,6 +13,9 @@ let daXuLyAutoRetakeUrl = false;
 let choPhepLuyenTapSauHetLuot = false;
 let khoaBaiDangMo = "";
 const KHOA_THONG_TIN_HS_GAN_NHAT = "hocTapLastStudentInfoV1";
+const KHOA_BAI_NOP_CHO_GUI = "hocTapPendingSubmissionsV1";
+const KHOA_HONOR_ROLL_PING = "hocTapHonorRollPingV1";
+const HONOR_ROLL_CHANNEL_NAME = "tdth_honor_roll";
 
 function hienThiNutGuiBaiHetGio(hien) {
   const btn = document.getElementById("btnTimeoutSubmitNow");
@@ -964,6 +967,12 @@ function hienThiBaiHoc() {
     }
     const tb = document.getElementById("ketQuaTienBo");
     if (tb) tb.hidden = true;
+    const sv = document.getElementById("ketQuaSaveStatus");
+    if (sv) {
+      sv.hidden = true;
+      sv.className = "result-save-status";
+      sv.innerHTML = "";
+    }
     document.getElementById("ketQuaTuLuan").replaceChildren();
   }
 
@@ -1310,6 +1319,11 @@ function hienThiBaiHoc() {
         hienThiKetQuaTuLuan(savedResult.essayResults, cauTrucBaiLamHienTai.questionOrder);
       }
       document.getElementById("ketQuaThi").style.display = "block";
+      if (ketQuaChoLuu) {
+        hienThiTrangThaiLuuDiemTrongKetQua("pending", "Lượt này chưa lưu xong lên sổ giáo viên.", ketQuaChoLuu.clientSubmissionId);
+      } else {
+        hienThiTrangThaiLuuDiemTrongKetQua("saved");
+      }
       danhSachCauVuaSai = tinhDanhSachCauVuaSai(cauHoi, dapAnLuu, savedResult.questionReview);
       hienThiTienBoTrongKetQua(bai, null);
     }
@@ -1691,6 +1705,98 @@ function taoClientSubmissionId() {
   return `sub_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 12)}`;
 }
 
+function layThoiGianLamBaiGiay() {
+  if (!cauTrucBaiLamHienTai || !Number.isFinite(Number(cauTrucBaiLamHienTai.startedAt))) {
+    return 0;
+  }
+  const sec = Math.round((Date.now() - Number(cauTrucBaiLamHienTai.startedAt)) / 1000);
+  return Math.max(0, Math.min(28800, sec));
+}
+
+function layHoacTaoPendingSubmissionId(bai) {
+  if (cauTrucBaiLamHienTai && typeof cauTrucBaiLamHienTai.pendingSubmissionId === "string" && cauTrucBaiLamHienTai.pendingSubmissionId.trim()) {
+    return cauTrucBaiLamHienTai.pendingSubmissionId.trim();
+  }
+  const newId = taoClientSubmissionId();
+  if (cauTrucBaiLamHienTai) {
+    cauTrucBaiLamHienTai.pendingSubmissionId = newId;
+    if (bai) luuCauTrucBaiLam(bai, cauTrucBaiLamHienTai);
+  }
+  return newId;
+}
+
+function docDanhSachBaiChoGui() {
+  try {
+    const raw = localStorage.getItem(KHOA_BAI_NOP_CHO_GUI);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (_) {
+    return [];
+  }
+}
+
+function luuBaiChoGui(payloadObj) {
+  if (!payloadObj || !payloadObj.clientSubmissionId) return;
+  try {
+    const list = docDanhSachBaiChoGui().filter((item) => item && item.clientSubmissionId !== payloadObj.clientSubmissionId);
+    list.push({ ...payloadObj, savedAt: Date.now() });
+    localStorage.setItem(KHOA_BAI_NOP_CHO_GUI, JSON.stringify(list.slice(-10)));
+  } catch (_) {}
+}
+
+function xoaBaiChoGui(clientSubmissionId) {
+  if (!clientSubmissionId) return;
+  try {
+    const list = docDanhSachBaiChoGui().filter((item) => item && item.clientSubmissionId !== clientSubmissionId);
+    localStorage.setItem(KHOA_BAI_NOP_CHO_GUI, JSON.stringify(list));
+  } catch (_) {}
+}
+
+function phatTinHieuBangVang(bai, hoTen, lop, diem) {
+  const payload = {
+    ts: Date.now(),
+    maBaiHoc: String((bai && bai[0]) || ""),
+    hoTen: String(hoTen || ""),
+    lop: String(lop || ""),
+    diem: Number(diem)
+  };
+  try {
+    localStorage.setItem(KHOA_HONOR_ROLL_PING, JSON.stringify(payload));
+  } catch (_) {}
+  try {
+    if (typeof BroadcastChannel === "function") {
+      const ch = new BroadcastChannel(HONOR_ROLL_CHANNEL_NAME);
+      ch.postMessage(payload);
+      ch.close();
+    }
+  } catch (_) {}
+}
+
+function hienThiTrangThaiLuuDiemTrongKetQua(mode, detailText = "", clientSubmissionId = "") {
+  const box = document.getElementById("ketQuaSaveStatus");
+  if (!box) return;
+  if (mode === "saved") {
+    box.className = "result-save-status is-saved";
+    box.innerHTML = `<span>✅ Đã lưu điểm lên hệ thống giáo viên</span>`;
+    box.hidden = false;
+    return;
+  }
+  if (mode === "pending") {
+    const safeId = maHoaHTML(String(clientSubmissionId || ""));
+    const safeDetail = maHoaHTML(String(detailText || "Mạng đang chập chờn, bài đã được giữ tạm trên máy này."));
+    box.className = "result-save-status is-pending";
+    box.innerHTML = `
+      <div class="result-save-status-msg">⚠️ <strong>Chưa gửi được điểm lên sổ giáo viên:</strong> ${safeDetail}</div>
+      <button type="button" class="btn-primary btn-sm" onclick="thuGuiLaiBaiCho('${safeId}')">🔄 Gửi lại điểm lên sổ giáo viên</button>
+    `;
+    box.hidden = false;
+    return;
+  }
+  box.hidden = true;
+  box.className = "result-save-status";
+  box.innerHTML = "";
+}
+
 async function choThuLaiNopBai(retryIndex, prefixText = "Lớp đang nộp bài đông") {
   const maxRetries = SUBMIT_RETRY_WINDOWS_MS.length;
   const [baseMs, jitterMs] = SUBMIT_RETRY_WINDOWS_MS[Math.min(retryIndex, maxRetries - 1)];
@@ -1698,35 +1804,143 @@ async function choThuLaiNopBai(retryIndex, prefixText = "Lớp đang nộp bài 
   await choTreNgauNhien(baseMs, jitterMs);
 }
 
-async function luuKetQuaLamBai(ketQua) {
-  const clientSubmissionId = ketQua.clientSubmissionId || taoClientSubmissionId();
-  ketQua.clientSubmissionId = clientSubmissionId;
-  const payload = JSON.stringify({ action: "submitQuiz", ...ketQua, clientSubmissionId });
+async function guiPayloadSubmitQuiz(payloadObj, coTuLuan = false) {
+  const bodyStr = JSON.stringify({ action: "submitQuiz", ...payloadObj });
   const maxRetries = SUBMIT_RETRY_WINDOWS_MS.length;
   for (let attempt = 0; attempt <= maxRetries; attempt += 1) {
+    const controller = new AbortController();
+    const timeoutMs = coTuLuan ? 60000 : 30000;
+    const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+    let response;
     try {
-      const response = await fetch(SCRIPT_URL, {
+      response = await fetch(SCRIPT_URL, {
         method: "POST",
-        body: payload
+        body: bodyStr,
+        signal: controller.signal
       });
-      const saveResult = (await response.text()).trim();
-      if (!response.ok || saveResult !== "Saved") {
-        const msg = saveResult.replace(/^Error:\s*/, "") || `HTTP ${response.status}`;
-        if (attempt < maxRetries && laLoiTamThoiMayChu(response.status, saveResult)) {
-          await choThuLaiNopBai(attempt);
-          continue;
-        }
-        throw new Error(msg);
+    } catch (fetchErr) {
+      clearTimeout(timeoutId);
+      const isTimeout = Boolean(fetchErr && fetchErr.name === "AbortError");
+      const isRetryableNetwork = fetchErr instanceof TypeError || isTimeout || laLoiTamThoiMayChu(0, fetchErr && fetchErr.message);
+      if (attempt < maxRetries && isRetryableNetwork) {
+        await choThuLaiNopBai(
+          attempt,
+          isTimeout ? "Phản hồi chậm do lớp nộp bài đông" : "Lớp đang nộp bài đông"
+        );
+        continue;
       }
-      return;
-    } catch (err) {
-      if (attempt < maxRetries && (err instanceof TypeError || (err && err.name === "AbortError") || laLoiTamThoiMayChu(0, err && err.message))) {
+      if (isTimeout) {
+        throw new Error(coTuLuan
+          ? "Quá thời gian chờ chấm tự luận. Hãy bấm gửi lại."
+          : "Quá thời gian kết nối máy chủ. Hãy bấm gửi lại.");
+      }
+      throw fetchErr;
+    } finally {
+      clearTimeout(timeoutId);
+    }
+
+    const rawText = await response.text();
+    if (!response.ok) {
+      if (laLoiTamThoiMayChu(response.status, rawText) && attempt < maxRetries) {
         await choThuLaiNopBai(attempt);
         continue;
       }
-      throw err;
+      throw new Error(`HTTP ${response.status}`);
     }
+    let serverData;
+    try {
+      serverData = JSON.parse(rawText);
+    } catch (_) {
+      if (laLoiTamThoiMayChu(0, rawText) && attempt < maxRetries) {
+        await choThuLaiNopBai(attempt);
+        continue;
+      }
+      throw new Error(rawText.replace(/^Error:\s*/, "") || "Máy chủ trả về phản hồi không hợp lệ.");
+    }
+    if (
+      serverData
+      && serverData.success === false
+      && typeof serverData.error === "string"
+      && laLoiTamThoiMayChu(0, serverData.error)
+      && attempt < maxRetries
+    ) {
+      await choThuLaiNopBai(attempt);
+      continue;
+    }
+    if (!serverData || serverData.success !== true) {
+      throw new Error((serverData && serverData.error) || "Không thể chấm hoặc lưu bài làm.");
+    }
+    return serverData;
   }
+  throw new Error("Không thể gửi bài làm sau nhiều lần thử.");
+}
+
+async function luuKetQuaLamBai(ketQua) {
+  const clientSubmissionId = ketQua.clientSubmissionId || taoClientSubmissionId();
+  ketQua.clientSubmissionId = clientSubmissionId;
+  const elapsedSec = ketQua.elapsedSec !== undefined ? Number(ketQua.elapsedSec) : layThoiGianLamBaiGiay();
+  const payloadObj = {
+    action: "submitQuiz",
+    ...ketQua,
+    clientSubmissionId,
+    elapsedSec
+  };
+  return guiPayloadSubmitQuiz(payloadObj, false);
+}
+
+let dangDongBoBaiCho = false;
+async function thuGuiLaiBaiCho(clientSubmissionId = "") {
+  if (dangDongBoBaiCho) return false;
+  const list = docDanhSachBaiChoGui();
+  if (list.length === 0) return false;
+  const targets = clientSubmissionId
+    ? list.filter((item) => item && item.clientSubmissionId === clientSubmissionId)
+    : list;
+  if (targets.length === 0) return false;
+
+  dangDongBoBaiCho = true;
+  let anySaved = false;
+  try {
+    for (let i = 0; i < targets.length; i += 1) {
+      const item = targets[i];
+      if (!item || !item.clientSubmissionId) continue;
+      try {
+        const res = await guiPayloadSubmitQuiz(item, Boolean(item.consent));
+        xoaBaiChoGui(item.clientSubmissionId);
+        anySaved = true;
+        if (cauTrucBaiLamHienTai && cauTrucBaiLamHienTai.pendingSubmissionId === item.clientSubmissionId) {
+          ketQuaChoLuu = null;
+          cauTrucBaiLamHienTai.resultToSave = null;
+          const idx = document.getElementById("chonBaiHoc")?.value;
+          const bai = idx !== undefined && idx !== "" ? duLieuBaiHoc[idx] : null;
+          if (bai) luuCauTrucBaiLam(bai, cauTrucBaiLamHienTai);
+        }
+        phatTinHieuBangVang(
+          [item.maBaiHoc || "", item.baiHoc || ""],
+          item.hoTen,
+          item.lop,
+          res && res.diemSo !== undefined ? res.diemSo : item.diemSo
+        );
+        if (document.body.dataset.page === "quiz") {
+          hienThiTrangThaiLuuDiemTrongKetQua("saved");
+          thongBaoTienDo("✅ Đã gửi lại và lưu điểm lên hệ thống giáo viên.");
+          const idx = document.getElementById("chonBaiHoc")?.value;
+          const bai = idx !== undefined && idx !== "" ? duLieuBaiHoc[idx] : null;
+          const cauHoi = bai ? layCauHoi(bai) : null;
+          capNhatNutLamLaiMobileVaKetQua(bai, cauHoi);
+          capNhatBannerLamLai(bai);
+        }
+      } catch (err) {
+        if (clientSubmissionId) {
+          hienThiTrangThaiLuuDiemTrongKetQua("pending", err && err.message ? err.message : "Lỗi kết nối", item.clientSubmissionId);
+          thongBaoTienDo(`Chưa gửi lại được điểm: ${err && err.message ? err.message : "Lỗi mạng"}`, true);
+        }
+      }
+    }
+  } finally {
+    dangDongBoBaiCho = false;
+  }
+  return anySaved;
 }
 
 function moModalXacNhanNopBai() {
@@ -1870,17 +2084,27 @@ async function nopBai(tuDong = daHetGioBaiLam, boQuaModal = false) {
     }
     thongBaoTienDo("Đang thử lưu lại kết quả đã chấm...");
     try {
-      await luuKetQuaLamBai(ketQuaChoLuu);
+      const retryData = await luuKetQuaLamBai(ketQuaChoLuu);
+      const savedItem = ketQuaChoLuu;
+      xoaBaiChoGui(savedItem.clientSubmissionId);
       ketQuaChoLuu = null;
+      const idx = document.getElementById("chonBaiHoc")?.value;
+      const bai = idx !== undefined && duLieuBaiHoc[idx] ? duLieuBaiHoc[idx] : null;
       if (cauTrucBaiLamHienTai) {
         cauTrucBaiLamHienTai.resultToSave = null;
-        const idx = document.getElementById("chonBaiHoc")?.value;
-        if (idx !== undefined && duLieuBaiHoc[idx]) {
-          luuCauTrucBaiLam(duLieuBaiHoc[idx], cauTrucBaiLamHienTai);
-        }
+        if (bai) luuCauTrucBaiLam(bai, cauTrucBaiLamHienTai);
       }
+      hienThiTrangThaiLuuDiemTrongKetQua("saved");
+      phatTinHieuBangVang(
+        bai || [savedItem.maBaiHoc || "", savedItem.baiHoc || ""],
+        savedItem.hoTen,
+        savedItem.lop,
+        retryData && retryData.diemSo !== undefined ? retryData.diemSo : savedItem.diemSo
+      );
       thongBaoTienDo("Kết quả đã được lưu lên hệ thống.");
     } catch (error) {
+      luuBaiChoGui(ketQuaChoLuu);
+      hienThiTrangThaiLuuDiemTrongKetQua("pending", error.message, ketQuaChoLuu.clientSubmissionId);
       console.error("Không thể lưu lại kết quả bài làm:", error);
       thongBaoTienDo(`Kết quả đã chấm nhưng chưa lưu được. Hãy thử lại: ${error.message}`, true);
     } finally {
@@ -1993,10 +2217,11 @@ async function nopBai(tuDong = daHetGioBaiLam, boQuaModal = false) {
   thongBaoTienDo(cauHoiTuLuan.length ? "AI đang chấm theo barem; vui lòng chờ." : "");
 
   try {
-    const dungServerCham = Boolean(bai._fromServerV28) || !coDuLieuDapAn(cauHoi);
+    const dungServerCham = Boolean(bai[0]) || Boolean(bai._fromServerV28) || !coDuLieuDapAn(cauHoi);
     if (dungServerCham) {
-      const clientSubmissionId = taoClientSubmissionId();
-      const serverPayload = JSON.stringify({
+      const clientSubmissionId = layHoacTaoPendingSubmissionId(bai);
+      const elapsedSec = layThoiGianLamBaiGiay();
+      const serverPayloadObj = {
         action: "submitQuiz",
         clientSubmissionId,
         maBaiHoc: String(bai[0] || ""),
@@ -2005,74 +2230,24 @@ async function nopBai(tuDong = daHetGioBaiLam, boQuaModal = false) {
         hoTen,
         lop,
         answers: dapAnDaChon,
+        elapsedSec,
         consent: Boolean(document.getElementById("dongYChamAI")?.checked)
-      });
+      };
       let serverData = null;
-      const maxRetries = SUBMIT_RETRY_WINDOWS_MS.length;
-      for (let attempt = 0; attempt <= maxRetries; attempt += 1) {
-        const controller = new AbortController();
-        const timeoutMs = cauHoiTuLuan.length > 0 ? 60000 : 30000;
-        const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
-        let response;
-        try {
-          response = await fetch(SCRIPT_URL, {
-            method: "POST",
-            body: serverPayload,
-            signal: controller.signal
-          });
-        } catch (fetchErr) {
-          clearTimeout(timeoutId);
-          const isTimeout = Boolean(fetchErr && fetchErr.name === "AbortError");
-          const isRetryableNetwork = fetchErr instanceof TypeError || isTimeout || laLoiTamThoiMayChu(0, fetchErr && fetchErr.message);
-          if (attempt < maxRetries && isRetryableNetwork) {
-            await choThuLaiNopBai(
-              attempt,
-              isTimeout ? "Phản hồi chậm do lớp nộp bài đông" : "Lớp đang nộp bài đông"
-            );
-            continue;
-          }
-          if (isTimeout) {
-            throw new Error(cauHoiTuLuan.length > 0
-              ? "Quá thời gian chờ chấm tự luận. Hãy bấm nộp lại để thử lại."
-              : "Quá thời gian kết nối máy chủ. Hãy bấm nộp lại để thử lại.");
-          }
-          throw fetchErr;
-        } finally {
-          clearTimeout(timeoutId);
+      try {
+        serverData = await guiPayloadSubmitQuiz(serverPayloadObj, cauHoiTuLuan.length > 0);
+      } catch (sendErr) {
+        luuBaiChoGui(serverPayloadObj);
+        const ketQuaBox = document.getElementById("ketQuaThi");
+        if (ketQuaBox) {
+          ketQuaBox.style.display = "block";
+          hienThiTrangThaiLuuDiemTrongKetQua("pending", sendErr && sendErr.message ? sendErr.message : "Lỗi mạng", clientSubmissionId);
+          ketQuaBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
         }
-        const rawText = await response.text();
-        if (!response.ok) {
-          if (laLoiTamThoiMayChu(response.status, rawText) && attempt < maxRetries) {
-            await choThuLaiNopBai(attempt);
-            continue;
-          }
-          throw new Error(`HTTP ${response.status}`);
-        }
-        try {
-          serverData = JSON.parse(rawText);
-        } catch (_) {
-          if (laLoiTamThoiMayChu(0, rawText) && attempt < maxRetries) {
-            await choThuLaiNopBai(attempt);
-            continue;
-          }
-          throw new Error(rawText.replace(/^Error:\s*/, "") || "Máy chủ trả về phản hồi không hợp lệ.");
-        }
-        if (
-          serverData
-          && serverData.success === false
-          && typeof serverData.error === "string"
-          && laLoiTamThoiMayChu(0, serverData.error)
-          && attempt < maxRetries
-        ) {
-          await choThuLaiNopBai(attempt);
-          continue;
-        }
-        break;
-      }
-      if (!serverData || serverData.success !== true) {
-        throw new Error((serverData && serverData.error) || "Không thể chấm hoặc lưu bài làm.");
+        throw sendErr;
       }
 
+      xoaBaiChoGui(clientSubmissionId);
       const ketQuaTuLuan = Array.isArray(serverData.essayResults) ? serverData.essayResults : [];
       const soYDung = Number(serverData.soYDung || 0);
       const tongSoY = Number(serverData.tongSoY || 0);
@@ -2096,6 +2271,7 @@ async function nopBai(tuDong = daHetGioBaiLam, boQuaModal = false) {
       if (ketQuaTuLuan.length > 0) tomTatDiem.push(`Đã chấm ${ketQuaTuLuan.length} câu tự luận`);
       const tomTatDiemText = tomTatDiem.join("; ");
       document.getElementById("ketQuaSoCau").textContent = tomTatDiemText;
+      hienThiTrangThaiLuuDiemTrongKetQua("saved");
       ketQuaBox.style.display = "block";
       khoaCacDapAnHocSinh();
       capNhatKhoaCheDoLamBai(bai, cauHoi);
@@ -2105,6 +2281,7 @@ async function nopBai(tuDong = daHetGioBaiLam, boQuaModal = false) {
       const infoTienDo = luuTienDoOnTap(bai, Number(diem));
       danhSachCauVuaSai = tinhDanhSachCauVuaSai(cauHoi, dapAnDaChon, serverData.questionReview);
       hienThiTienBoTrongKetQua(bai, infoTienDo);
+      phatTinHieuBangVang(bai, hoTen, lop, diem);
       if (typeof congThuongHocTap === "function") {
         const diemNum = Number(diem);
         congThuongHocTap({
@@ -2266,11 +2443,14 @@ async function nopBai(tuDong = daHetGioBaiLam, boQuaModal = false) {
       };
     });
     ketQuaChoLuu = {
-      clientSubmissionId: taoClientSubmissionId(),
+      clientSubmissionId: layHoacTaoPendingSubmissionId(bai),
       hoTen,
       lop,
       baiHoc: bai[1],
       maBaiHoc: String(bai[0] || ""),
+      answers: dapAnDaChon,
+      elapsedSec: layThoiGianLamBaiGiay(),
+      consent: Boolean(document.getElementById("dongYChamAI")?.checked),
       diemSo: diem,
       chiTietJSON: JSON.stringify(chiTietBaiLam)
     };
@@ -2286,14 +2466,19 @@ async function nopBai(tuDong = daHetGioBaiLam, boQuaModal = false) {
     luuCauTrucBaiLam(bai, cauTrucBaiLamHienTai);
     try {
       await luuKetQuaLamBai(ketQuaChoLuu);
+      xoaBaiChoGui(ketQuaChoLuu.clientSubmissionId);
       ketQuaChoLuu = null;
       cauTrucBaiLamHienTai.resultToSave = null;
       luuCauTrucBaiLam(bai, cauTrucBaiLamHienTai);
+      hienThiTrangThaiLuuDiemTrongKetQua("saved");
+      phatTinHieuBangVang(bai, hoTen, lop, diem);
       thongBaoTienDo("Kết quả đã được lưu lên hệ thống.");
     } catch (error) {
+      luuBaiChoGui(ketQuaChoLuu);
+      hienThiTrangThaiLuuDiemTrongKetQua("pending", error.message, ketQuaChoLuu.clientSubmissionId);
       console.error("Không thể lưu tổng điểm bài làm:", error);
       thongBaoTienDo(
-        `Bài đã được chấm nhưng chưa lưu được kết quả. Hãy nhấn thử lưu lại: ${error.message}`,
+        `Bài đã được chấm nhưng chưa lưu được kết quả. Hãy nhấn gửi lại: ${error.message}`,
         true
       );
     }
@@ -2586,6 +2771,10 @@ function ganNutAiGiaiThichCauSai(cauHoi, dapAnDaChon) {
 
 window.addEventListener("scroll", capNhatViTriNutNoiQuizTheoFooter, { passive: true });
 window.addEventListener("resize", capNhatViTriNutNoiQuizTheoFooter, { passive: true });
+window.addEventListener("online", () => {
+  thuGuiLaiBaiCho();
+});
+window.thuGuiLaiBaiCho = thuGuiLaiBaiCho;
 window.chuyenCheDoHienThiCauHoi = chuyenCheDoHienThiCauHoi;
 window.chuyenCauHoiDonLe = chuyenCauHoiDonLe;
 window.camCoCauHoi = camCoCauHoi;

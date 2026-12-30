@@ -6417,3 +6417,70 @@ body.dark-mode .quiz-empty-item-meta {
     white-space: normal;
   }
 }
+
+/* === Trạng thái lưu điểm nộp bài & ô tìm nhanh tên học sinh trong Admin === */
+.result-save-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin: 10px 0 6px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.result-save-status.is-saved {
+  background: #dcfce7;
+  border: 1px solid #86efac;
+  color: #166534;
+}
+
+.result-save-status.is-pending {
+  background: #ffedd5;
+  border: 1px solid #fdba74;
+  color: #9a3412;
+}
+
+.result-save-status-msg {
+  flex: 1 1 220px;
+}
+
+body.dark-mode .result-save-status.is-saved {
+  background: rgba(20, 83, 45, 0.4);
+  border-color: #22c55e;
+  color: #bbf7d0;
+}
+
+body.dark-mode .result-save-status.is-pending {
+  background: rgba(124, 45, 18, 0.42);
+  border-color: #fb923c;
+  color: #fed7aa;
+}
+
+.results-search-input {
+  min-width: 210px;
+  max-width: 280px;
+  padding: 7px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-size: 13.5px;
+  margin: 0;
+}
+
+@media (max-width: 640px) {
+  .result-save-status button {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .results-search-input {
+    width: 100%;
+    max-width: none;
+  }
+}

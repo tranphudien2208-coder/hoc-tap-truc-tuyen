@@ -63,6 +63,76 @@ const MINDMAP_SUBMISSION_HEADERS = [
   "NhanXetGV"
 ];
 const MINDMAP_DEDUP_CACHE_PREFIX = "MM_SUBMIT_DEDUP_V1_";
+const HONOR_ROLL_VER_KEY = "HONOR_ROLL_CACHE_VER";
+const HONOR_ROLL_CACHE_PREFIX = "HONOR_ROLL_V1_";
+const HONOR_ROLL_CACHE_TTL_SECONDS = 30;
+const QUIZ_RESULT_HEADERS = [
+  "Ngay",
+  "HoTen",
+  "Lop",
+  "BaiHoc",
+  "Diem",
+  "MaBaiHoc",
+  "ChiTietJSON",
+  "ThoiGianLamGiay"
+];
+
+function clearHonorRollCache() {
+  try {
+    CacheService.getScriptCache().put(HONOR_ROLL_VER_KEY, String(Date.now()), 21600);
+  } catch (_) {}
+}
+
+function parseScoreNumber(val) {
+  if (typeof val === "number" && isFinite(val)) {
+    return Math.round(Math.max(0, Math.min(10, val)) * 100) / 100;
+  }
+  const s = String(val === null || val === undefined ? "" : val).trim().replace(/\s+/g, "").replace(/,/g, ".");
+  if (!s) return 0;
+  const m = s.match(/-?\d+(?:\.\d+)?/);
+  if (!m) return 0;
+  const n = Number(m[0]);
+  if (!isFinite(n)) return 0;
+  return Math.round(Math.max(0, Math.min(10, n)) * 100) / 100;
+}
+
+function normalizeStudentClass(raw) {
+  let s = String(raw === null || raw === undefined ? "" : raw).trim();
+  if (!s) return "";
+  s = s.replace(/^(?:lớp|lop)\s+/i, "").replace(/\s+/g, "").toUpperCase().slice(0, 30);
+  return s;
+}
+
+function parseElapsedSec(val) {
+  if (val === "" || val === null || val === undefined) return "";
+  const s = String(val).trim().replace(/,/g, ".");
+  if (!s) return "";
+  const n = Number(s);
+  if (!isFinite(n) || n < 0) return "";
+  return Math.min(28800, Math.round(n));
+}
+
+function parseSubmissionDateMs(rawVal, displayVal) {
+  if (rawVal instanceof Date && !isNaN(rawVal.getTime())) {
+    return rawVal.getTime();
+  }
+  const s = String(displayVal || rawVal || "").trim();
+  if (!s) return 0;
+  const parsed = Date.parse(s);
+  if (isFinite(parsed)) return parsed;
+  const m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:[,\s]+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
+  if (m) {
+    return new Date(
+      Number(m[3]),
+      Number(m[2]) - 1,
+      Number(m[1]),
+      Number(m[4] || 0),
+      Number(m[5] || 0),
+      Number(m[6] || 0)
+    ).getTime();
+  }
+  return 0;
+}
 
 function clearStudentLessonsCache() {
   try {
@@ -87,6 +157,10 @@ function doGet(e) {
         e && e.parameter ? e.parameter.id : "",
         e && e.parameter ? (e.parameter.pin || "") : ""
       ));
+    }
+
+    if (action === "getHonorRoll") {
+      return jsonOutput(getHonorRoll(e && e.parameter ? e.parameter : {}));
     }
 
     if (action === "getResults" || action === "getAdminLessons") {
@@ -297,9 +371,9 @@ function doPost(e) {
   }
 }
 
-function withScriptLock(callback) {
+function withScriptLock(callback, timeoutMs = 20000) {
   const lock = LockService.getScriptLock();
-  lock.waitLock(10000);
+  lock.waitLock(timeoutMs);
   try {
     return callback();
   } finally {
@@ -1037,18 +1111,9 @@ function getLessonSheet() {
 }
 
 function getResultSheet() {
-  const sheet = getOrCreateSheet(QUIZ_RESULTS_SHEET, [
-    "Ngay",
-    "HoTen",
-    "Lop",
-    "BaiHoc",
-    "Diem",
-    "MaBaiHoc",
-    "ChiTietJSON"
-  ]);
-  const headers = ["Ngay", "HoTen", "Lop", "BaiHoc", "Diem", "MaBaiHoc", "ChiTietJSON"];
+  const sheet = getOrCreateSheet(QUIZ_RESULTS_SHEET, QUIZ_RESULT_HEADERS);
   if (sheet.getLastRow() >= 1) {
-    headers.forEach((h, i) => {
+    QUIZ_RESULT_HEADERS.forEach((h, i) => {
       if (!sheet.getRange(1, i + 1).getValue()) {
         sheet.getRange(1, i + 1).setValue(h);
       }
@@ -1109,7 +1174,7 @@ function getStudentLessonRows() {
   const lock = LockService.getScriptLock();
   let locked = false;
   try {
-    locked = lock.tryLock(8000);
+    locked = lock.tryLock(2000);
     if (locked) {
       const cachedAfterLock = cache.get(STUDENT_LESSONS_CACHE_KEY);
       if (cachedAfterLock) {
@@ -1225,18 +1290,280 @@ function getLessonRows() {
 
 function getResultRows() {
   const sheet = getResultSheet();
-  const values = sheet.getDataRange().getDisplayValues();
-  const header = ["Ngay", "HoTen", "Lop", "BaiHoc", "Diem", "MaBaiHoc", "ChiTietJSON"];
+  const range = sheet.getDataRange();
+  const displayValues = range.getDisplayValues();
+  const rawValues = range.getValues();
+  const header = QUIZ_RESULT_HEADERS.slice();
 
-  if (values.length === 0) {
+  if (displayValues.length === 0) {
     return [header];
   }
 
-  if (values[0][0] !== "Ngay") {
-    values.unshift(header);
+  const hasHeader = displayValues[0][0] === "Ngay";
+  const rows = displayValues.map((row, r) => {
+    const copy = row.slice();
+    if (hasHeader && r === 0) return copy;
+    const rawScore = rawValues[r] && rawValues[r].length > 4 ? rawValues[r][4] : "";
+    const scoreSource = (rawScore !== "" && rawScore !== null && rawScore !== undefined) ? rawScore : copy[4];
+    if (copy.length > 4) {
+      copy[4] = String(parseScoreNumber(scoreSource));
+    }
+    return copy;
+  });
+
+  if (!hasHeader) {
+    rows.unshift(header);
   }
 
-  return values;
+  return rows;
+}
+
+function getHonorRoll(params) {
+  const lessonId = String(params && params.lessonId ? params.lessonId : "").trim().slice(0, 120);
+  const rawPeriod = String(params && params.period ? params.period : "all").trim().toLowerCase();
+  const period = (rawPeriod === "today" || rawPeriod === "week") ? rawPeriod : "all";
+  const rawMinScore = (params && params.minScore !== undefined && params.minScore !== "") ? params.minScore : 8;
+  const minScore = parseScoreNumber(rawMinScore);
+  const rawLimit = Number(params && params.limit ? params.limit : 15);
+  const limit = isFinite(rawLimit) ? Math.max(1, Math.min(30, Math.round(rawLimit))) : 15;
+
+  const cache = CacheService.getScriptCache();
+  let ver = "1";
+  try {
+    ver = cache.get(HONOR_ROLL_VER_KEY) || "1";
+  } catch (_) {}
+  let lessonHash = "AUTO";
+  if (lessonId) {
+    const digest = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, lessonId, Utilities.Charset.UTF_8);
+    lessonHash = Utilities.base64EncodeWebSafe(digest).replace(/[^A-Za-z0-9_-]/g, "").slice(0, 20);
+  }
+  const cacheKey = `${HONOR_ROLL_CACHE_PREFIX}${ver}_${lessonHash}_${period}_${minScore}_${limit}`;
+  try {
+    const cached = cache.get(cacheKey);
+    if (cached) {
+      const parsed = JSON.parse(cached);
+      if (parsed && parsed.success === true) return parsed;
+    }
+  } catch (_) {}
+
+  const sheet = getResultSheet();
+  const lastRow = sheet.getLastRow();
+  const nowMs = Date.now();
+  const serverTime = new Date(nowMs).toISOString();
+  if (lastRow <= 1) {
+    const emptyPayload = {
+      success: true,
+      serverTime,
+      selectedLessonId: lessonId,
+      selectedLessonTitle: "",
+      period,
+      minScore,
+      totalParticipants: 0,
+      totalHighScorers: 0,
+      lessons: [],
+      entries: [],
+      recentHighlights: []
+    };
+    try { cache.put(cacheKey, JSON.stringify(emptyPayload), HONOR_ROLL_CACHE_TTL_SECONDS); } catch (_) {}
+    return emptyPayload;
+  }
+
+  const range = sheet.getDataRange();
+  const displayValues = range.getDisplayValues();
+  const rawValues = range.getValues();
+  const startRow = displayValues[0] && displayValues[0][0] === "Ngay" ? 1 : 0;
+
+  const lessonsMap = {};
+  const allRecords = [];
+  for (let r = startRow; r < displayValues.length; r += 1) {
+    const dRow = displayValues[r];
+    const rRow = rawValues[r] || [];
+    const hoTen = String(dRow[1] || "").trim().slice(0, 100);
+    const lop = normalizeStudentClass(dRow[2]);
+    const baiHoc = String(dRow[3] || "").trim().slice(0, 200);
+    const maBaiHoc = String(dRow[5] || "").trim().slice(0, 100);
+    const canonicalId = maBaiHoc || baiHoc;
+    if (!canonicalId) continue;
+
+    const rawScore = rRow.length > 4 ? rRow[4] : "";
+    const diem = parseScoreNumber(rawScore !== "" && rawScore !== null && rawScore !== undefined ? rawScore : dRow[4]);
+    const elapsedRaw = rRow.length > 7 && rRow[7] !== "" && rRow[7] !== null && rRow[7] !== undefined
+      ? rRow[7]
+      : (dRow.length > 7 ? dRow[7] : "");
+    const elapsedVal = parseElapsedSec(elapsedRaw);
+    const elapsedSec = elapsedVal === "" ? 0 : Number(elapsedVal);
+    const tsMs = parseSubmissionDateMs(rRow[0], dRow[0]);
+    const submittedAt = tsMs > 0 ? new Date(tsMs).toISOString() : "";
+
+    if (!lessonsMap[canonicalId]) {
+      lessonsMap[canonicalId] = {
+        id: canonicalId,
+        title: baiHoc || maBaiHoc,
+        highScoreCount: 0,
+        latestAtMs: 0,
+        latestAt: ""
+      };
+    }
+    const lessonMeta = lessonsMap[canonicalId];
+    if (!lessonMeta.title && baiHoc) lessonMeta.title = baiHoc;
+    if (hoTen.length >= 2 && diem >= minScore) {
+      lessonMeta.highScoreCount += 1;
+    }
+    if (tsMs > lessonMeta.latestAtMs) {
+      lessonMeta.latestAtMs = tsMs;
+      lessonMeta.latestAt = submittedAt;
+    }
+
+    allRecords.push({
+      canonicalId,
+      baiHoc,
+      maBaiHoc,
+      hoTen,
+      lop,
+      diem,
+      elapsedSec,
+      tsMs,
+      submittedAt
+    });
+  }
+
+  const lessons = Object.keys(lessonsMap)
+    .map((k) => lessonsMap[k])
+    .sort((a, b) => b.latestAtMs - a.latestAtMs)
+    .map((l) => ({
+      id: l.id,
+      title: l.title,
+      highScoreCount: l.highScoreCount,
+      latestAt: l.latestAt
+    }));
+
+  let selectedLesson = null;
+  if (lessonId) {
+    const targetLower = lessonId.toLowerCase();
+    selectedLesson = lessons.find((l) => l.id === lessonId || l.title === lessonId)
+      || lessons.find((l) => l.id.toLowerCase() === targetLower || l.title.toLowerCase() === targetLower)
+      || null;
+  } else if (lessons.length > 0) {
+    selectedLesson = lessons[0];
+  }
+
+  const selectedLessonId = selectedLesson ? selectedLesson.id : lessonId;
+  const selectedLessonTitle = selectedLesson ? selectedLesson.title : "";
+
+  const todayStr = Utilities.formatDate(new Date(nowMs), "Asia/Ho_Chi_Minh", "yyyy-MM-dd");
+  const weekCutoffMs = nowMs - 7 * 24 * 60 * 60 * 1000;
+
+  const participantSet = {};
+  const attemptsByStudent = {};
+  const highRows = [];
+  const bestHighByStudent = {};
+
+  if (selectedLesson) {
+    const selIdLower = selectedLesson.id.toLowerCase();
+    const selTitleLower = selectedLesson.title.toLowerCase();
+    for (let i = 0; i < allRecords.length; i += 1) {
+      const rec = allRecords[i];
+      const matchesLesson = rec.canonicalId === selectedLesson.id
+        || rec.maBaiHoc.toLowerCase() === selIdLower
+        || (selTitleLower && rec.baiHoc.toLowerCase() === selTitleLower);
+      if (!matchesLesson) continue;
+
+      if (period === "today") {
+        if (!(rec.tsMs > 0)) continue;
+        const recDay = Utilities.formatDate(new Date(rec.tsMs), "Asia/Ho_Chi_Minh", "yyyy-MM-dd");
+        if (recDay !== todayStr) continue;
+      } else if (period === "week") {
+        if (rec.tsMs < weekCutoffMs) continue;
+      }
+
+      if (rec.hoTen.length < 2) continue;
+      const studentKey = `${rec.hoTen.toLowerCase()}|${rec.lop.toLowerCase()}`;
+      participantSet[studentKey] = true;
+      attemptsByStudent[studentKey] = (attemptsByStudent[studentKey] || 0) + 1;
+
+      if (rec.diem >= minScore) {
+        highRows.push(rec);
+        const curBest = bestHighByStudent[studentKey];
+        if (!curBest) {
+          bestHighByStudent[studentKey] = rec;
+        } else {
+          let replace = false;
+          if (rec.diem > curBest.diem) {
+            replace = true;
+          } else if (rec.diem === curBest.diem) {
+            const recHasElapsed = rec.elapsedSec > 0;
+            const bestHasElapsed = curBest.elapsedSec > 0;
+            if (recHasElapsed && (!bestHasElapsed || rec.elapsedSec < curBest.elapsedSec)) {
+              replace = true;
+            } else if (recHasElapsed === bestHasElapsed && rec.tsMs > 0 && (curBest.tsMs === 0 || rec.tsMs < curBest.tsMs)) {
+              replace = true;
+            }
+          }
+          if (replace) bestHighByStudent[studentKey] = rec;
+        }
+      }
+    }
+  }
+
+  const groupedHigh = Object.keys(bestHighByStudent).map((key) => ({
+    ...bestHighByStudent[key],
+    attemptCount: attemptsByStudent[key] || 1
+  }));
+  groupedHigh.sort((a, b) => {
+    if (b.diem !== a.diem) return b.diem - a.diem;
+    const aHas = a.elapsedSec > 0;
+    const bHas = b.elapsedSec > 0;
+    if (aHas && bHas && a.elapsedSec !== b.elapsedSec) return a.elapsedSec - b.elapsedSec;
+    if (aHas !== bHas) return aHas ? -1 : 1;
+    const aTs = a.tsMs > 0 ? a.tsMs : Number.MAX_SAFE_INTEGER;
+    const bTs = b.tsMs > 0 ? b.tsMs : Number.MAX_SAFE_INTEGER;
+    return aTs - bTs;
+  });
+
+  const entries = groupedHigh.slice(0, limit).map((rec, idx) => ({
+    rank: idx + 1,
+    hoTen: rec.hoTen,
+    lop: rec.lop,
+    diem: rec.diem,
+    elapsedSec: rec.elapsedSec > 0 ? rec.elapsedSec : null,
+    attemptCount: rec.attemptCount,
+    submittedAt: rec.submittedAt
+  }));
+
+  const recentHighlights = highRows
+    .slice()
+    .sort((a, b) => b.tsMs - a.tsMs)
+    .slice(0, 5)
+    .map((rec) => ({
+      hoTen: rec.hoTen,
+      lop: rec.lop,
+      diem: rec.diem,
+      elapsedSec: rec.elapsedSec > 0 ? rec.elapsedSec : null,
+      submittedAt: rec.submittedAt
+    }));
+
+  const payload = {
+    success: true,
+    serverTime,
+    selectedLessonId,
+    selectedLessonTitle,
+    period,
+    minScore,
+    totalParticipants: Object.keys(participantSet).length,
+    totalHighScorers: groupedHigh.length,
+    lessons,
+    entries,
+    recentHighlights
+  };
+
+  try {
+    const serialized = JSON.stringify(payload);
+    if (serialized.length < 95000) {
+      cache.put(cacheKey, serialized, HONOR_ROLL_CACHE_TTL_SECONDS);
+    }
+  } catch (_) {}
+
+  return payload;
 }
 
 function saveLesson(request, user) {
@@ -1451,10 +1778,10 @@ function assertSubmissionLimit(hoTen, lop, resolvedId, lessonTitle, gioiHan) {
   const resultRows = getResultSheet().getDataRange().getDisplayValues();
   let count = 0;
   const targetHoTen = hoTen.toLowerCase();
-  const targetLop = lop.toLowerCase();
+  const targetLop = normalizeStudentClass(lop).toLowerCase();
   for (let r = 1; r < resultRows.length; r += 1) {
     const rHoTen = String(resultRows[r][1] || "").trim().toLowerCase();
-    const rLop = String(resultRows[r][2] || "").trim().toLowerCase();
+    const rLop = normalizeStudentClass(resultRows[r][2]).toLowerCase();
     const rBai = String(resultRows[r][5] || resultRows[r][3] || "").trim();
     if (rHoTen === targetHoTen && rLop === targetLop && (rBai === resolvedId || rBai === lessonTitle)) {
       count += 1;
@@ -1523,9 +1850,10 @@ function submitQuiz(request) {
   }
 
   const hoTen = request.hoTen.trim().slice(0, 100);
-  const lop = request.lop.trim().slice(0, 30);
+  const lop = normalizeStudentClass(request.lop);
   const baiHoc = request.baiHoc.trim().slice(0, 200);
   const maBaiHoc = typeof request.maBaiHoc === "string" ? request.maBaiHoc.trim().slice(0, 100) : "";
+  const elapsedSec = parseElapsedSec(request.elapsedSec);
   if (!hoTen || !lop) {
     throw new Error("Thiếu họ tên hoặc lớp học sinh");
   }
@@ -1737,11 +2065,13 @@ function submitQuiz(request) {
       lessonTitle,
       diemSo,
       resolvedId,
-      chiTietJSON
+      chiTietJSON,
+      elapsedSec
     ]);
+    clearHonorRollCache();
     saveCachedSubmissionResponse(dedupKey, responsePayload);
     return responsePayload;
-  });
+  }, 25000);
 }
 
 function updateResultScore(request) {
@@ -1758,6 +2088,7 @@ function updateResultScore(request) {
     throw new Error("Không tìm thấy dòng kết quả cần cập nhật");
   }
   sheet.getRange(rowNumber, 5).setValue(Number(newScore.toFixed(2)));
+  clearHonorRollCache();
 }
 
 function deleteResultRows(items) {
@@ -1797,6 +2128,7 @@ function deleteResultRows(items) {
   sortedDescending.forEach((rowNumber) => {
     sheet.deleteRow(rowNumber);
   });
+  clearHonorRollCache();
   return sortedDescending.length;
 }
 
