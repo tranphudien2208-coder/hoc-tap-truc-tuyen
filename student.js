@@ -1147,6 +1147,80 @@ let honorRollTickTimer = null;
 let honorRollListenersBound = false;
 let honorRollPingTimer = null;
 let honorRollDataCache = null;
+let honorRollPrevKeys = null;
+let honorRollPrevLeader = "";
+let honorRollFreshKeys = new Set();
+let honorRollPendingCelebrate = false;
+let honorRollConfettiTimer = null;
+
+function taoKhoaHocSinhBangVang(entry) {
+  if (!entry) return "";
+  const name = String(entry.hoTen || "").trim().toLocaleLowerCase("vi");
+  const cls = chuanHoaLopBangVang(entry.lop || "").toLocaleLowerCase("vi");
+  return `${name}|${cls}`;
+}
+
+function taoChuCaiAvatar(hoTen) {
+  const parts = String(hoTen || "")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  if (parts.length === 0) return "HS";
+  if (parts.length === 1) {
+    return parts[0].slice(0, 2).toLocaleUpperCase("vi");
+  }
+  const secondLast = parts[parts.length - 2].charAt(0);
+  const last = parts[parts.length - 1].charAt(0);
+  return `${secondLast}${last}`.toLocaleUpperCase("vi");
+}
+
+function layDanhHieuBangVang(diem) {
+  const score = Number(diem) || 0;
+  if (score >= 9.99) {
+    return { icon: "💎", text: "Huyền thoại Điểm 10", cls: "is-legend", rainbow: true };
+  }
+  if (score >= 9.5) {
+    return { icon: "👑", text: "Siêu sao Xuất sắc", cls: "is-superstar", rainbow: false };
+  }
+  if (score >= 9.0) {
+    return { icon: "🔥", text: "Học bá Tin học", cls: "is-ace", rainbow: false };
+  }
+  return { icon: "⭐", text: "Chiến binh Giỏi", cls: "is-warrior", rainbow: false };
+}
+
+function banPhaoGiayBangVang() {
+  const layer = document.getElementById("honorConfettiLayer");
+  if (!layer) return;
+  if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if (honorRollConfettiTimer) clearTimeout(honorRollConfettiTimer);
+
+  const colors = ["#ff5f6d", "#ff9f43", "#facc15", "#22c55e", "#38bdf8", "#818cf8", "#e879f9", "#fb7185"];
+  const frag = document.createDocumentFragment();
+  for (let i = 0; i < 24; i += 1) {
+    const piece = document.createElement("span");
+    piece.className = "honor-confetti-piece";
+    const startX = (4 + Math.random() * 92).toFixed(1);
+    const driftX = ((Math.random() - 0.5) * 140).toFixed(0);
+    const rot = (240 + Math.random() * 480).toFixed(0);
+    const delay = (Math.random() * 0.45).toFixed(2);
+    const dur = (1.6 + Math.random() * 0.9).toFixed(2);
+    const size = (6 + Math.random() * 5).toFixed(0);
+    piece.style.left = `${startX}%`;
+    piece.style.width = `${size}px`;
+    piece.style.height = `${Math.round(Number(size) * 1.5)}px`;
+    piece.style.background = colors[i % colors.length];
+    piece.style.setProperty("--dx", `${driftX}px`);
+    piece.style.setProperty("--rot", `${rot}deg`);
+    piece.style.animationDelay = `${delay}s`;
+    piece.style.animationDuration = `${dur}s`;
+    frag.appendChild(piece);
+  }
+  layer.replaceChildren(frag);
+  honorRollConfettiTimer = setTimeout(() => {
+    layer.replaceChildren();
+    honorRollConfettiTimer = null;
+  }, 2600);
+}
 
 function chuanHoaLopBangVang(raw) {
   return String(raw === null || raw === undefined ? "" : raw)
@@ -1392,17 +1466,19 @@ function renderBangVangTrangChu(data) {
     }
   }
 
-  // Dải tin nóng thời gian thực
+  // Dải tin nóng thời gian thực (Marquee nối vòng mượt)
   if (tickerEl) {
     if (highlights.length > 0) {
-      tickerEl.innerHTML = highlights.map((h) => {
+      const itemsHtml = highlights.map((h) => {
         const cls = chuanHoaLopBangVang(h.lop || "");
         const rel = dinhDangThoiGianTuongDoi(h.submittedAt);
         const relHtml = h.submittedAt
           ? ` · <span data-rel-time="${maHoaHTML(h.submittedAt)}">${maHoaHTML(rel || "mới đây")}</span>`
           : "";
-        return `<span class="honor-ticker-item">🔥 <strong>${maHoaHTML(h.hoTen || "Học sinh")}</strong>${cls ? ` (${maHoaHTML(cls)})` : ""} vừa đạt <strong>${dinhDangDiemBangVang(h.diem)}đ</strong>${relHtml}</span>`;
+        return `<span class="honor-ticker-item">🔥 <strong>${maHoaHTML(h.hoTen || "Học sinh")}</strong>${cls ? ` (${maHoaHTML(cls)})` : ""} vừa đạt <strong class="honor-rainbow-text">${dinhDangDiemBangVang(h.diem)}đ</strong>${relHtml}</span>`;
       }).join("");
+      const isMarquee = highlights.length >= 2;
+      tickerEl.innerHTML = `<span class="honor-ticker-badge">🔥 LIVE</span><div class="honor-ticker-viewport"><div class="honor-ticker-track${isMarquee ? " is-marquee" : ""}">${itemsHtml}${isMarquee ? itemsHtml : ""}</div></div>`;
       tickerEl.hidden = false;
     } else {
       tickerEl.innerHTML = "";
@@ -1416,29 +1492,40 @@ function renderBangVangTrangChu(data) {
     return;
   }
 
-  // Bục vinh danh Top 3
+  // Bục vinh danh Top 3 (3 tầng có vương miện, avatar, danh hiệu & chữ 7 màu)
   const top3 = entries.slice(0, 3);
   const medals = { 1: "🥇 Hạng 1", 2: "🥈 Hạng 2", 3: "🥉 Hạng 3" };
   podiumEl.innerHTML = top3.map((e, idx) => {
     const rank = Number(e.rank || (idx + 1));
     const isMe = laChinhEmTrenBangVang(e, meInfo);
+    const isFresh = honorRollFreshKeys.has(taoKhoaHocSinhBangVang(e));
     const cls = chuanHoaLopBangVang(e.lop || "");
     const dur = dinhDangThoiLuongGiay(e.elapsedSec);
     const rel = dinhDangThoiGianTuongDoi(e.submittedAt);
     const toneCls = taoMauBadgeLop(cls);
+    const tier = layDanhHieuBangVang(e.diem);
+    const initials = taoChuCaiAvatar(e.hoTen);
     return `
-      <article class="honor-podium-card is-rank-${rank}${isMe ? " is-me" : ""}">
-        <div class="honor-podium-medal">${medals[rank] || `Hạng ${rank}`}</div>
-        <div class="honor-podium-name">${maHoaHTML(e.hoTen || "Học sinh")}${isMe ? ` <span class="honor-me-badge">⭐ Em</span>` : ""}</div>
-        <div class="honor-podium-meta">
-          ${cls ? `<span class="honor-class-badge ${toneCls}">${maHoaHTML(cls)}</span>` : ""}
-          ${e.attemptCount > 1 ? `<span class="honor-attempt-mini">${e.attemptCount} lượt</span>` : ""}
+      <article class="honor-podium-card is-rank-${rank}${isMe ? " is-me" : ""}${isFresh ? " is-fresh-entry" : ""}">
+        <div class="honor-podium-inner">
+          ${rank === 1 ? `<div class="honor-crown" aria-hidden="true">👑</div>` : ""}
+          <div class="honor-podium-medal">${medals[rank] || `Hạng ${rank}`}</div>
+          <div class="honor-avatar is-rank-${rank}" aria-hidden="true">${maHoaHTML(initials)}</div>
+          <div class="honor-podium-name">
+            <span class="honor-spark-glyph" aria-hidden="true">✦</span> <span class="honor-rainbow-text">${maHoaHTML(e.hoTen || "Học sinh")}</span> <span class="honor-spark-glyph" aria-hidden="true">✦</span>${isMe ? ` <span class="honor-me-badge">⭐ Em</span>` : ""}${isFresh ? ` <span class="honor-new-badge">🆕 MỚI</span>` : ""}
+          </div>
+          <div class="honor-tier-badge ${tier.cls}"><span>${tier.icon}</span> <span${tier.rainbow ? ' class="honor-rainbow-text"' : ""}>${tier.text}</span></div>
+          <div class="honor-podium-meta">
+            ${cls ? `<span class="honor-class-badge ${toneCls}">${maHoaHTML(cls)}</span>` : ""}
+            ${e.attemptCount > 1 ? `<span class="honor-attempt-mini">${e.attemptCount} lượt</span>` : ""}
+          </div>
+          <div class="honor-podium-score"><span class="honor-rainbow-text">${dinhDangDiemBangVang(e.diem)}</span><span class="honor-score-denom">/10</span></div>
+          <div class="honor-podium-sub">
+            ${dur ? `<span>⏱️ ${maHoaHTML(dur)}</span>` : ""}
+            ${e.submittedAt ? `<span data-rel-time="${maHoaHTML(e.submittedAt)}">${maHoaHTML(rel)}</span>` : ""}
+          </div>
         </div>
-        <div class="honor-podium-score">${dinhDangDiemBangVang(e.diem)}<span>/10</span></div>
-        <div class="honor-podium-sub">
-          ${dur ? `<span>⏱️ ${maHoaHTML(dur)}</span>` : ""}
-          ${e.submittedAt ? `<span data-rel-time="${maHoaHTML(e.submittedAt)}">${maHoaHTML(rel)}</span>` : ""}
-        </div>
+        <div class="honor-podium-pedestal is-rank-${rank}" aria-hidden="true"><span>${rank}</span></div>
       </article>
     `;
   }).join("");
@@ -1452,15 +1539,20 @@ function renderBangVangTrangChu(data) {
   listEl.innerHTML = rest.map((e, idx) => {
     const rank = Number(e.rank || (idx + 4));
     const isMe = laChinhEmTrenBangVang(e, meInfo);
+    const isFresh = honorRollFreshKeys.has(taoKhoaHocSinhBangVang(e));
     const cls = chuanHoaLopBangVang(e.lop || "");
     const dur = dinhDangThoiLuongGiay(e.elapsedSec);
     const rel = dinhDangThoiGianTuongDoi(e.submittedAt);
     const toneCls = taoMauBadgeLop(cls);
+    const tier = layDanhHieuBangVang(e.diem);
+    const initials = taoChuCaiAvatar(e.hoTen);
+    const useRainbow = tier.rainbow || Number(e.diem) >= 9.99;
     return `
-      <div class="honor-list-row${isMe ? " is-me" : ""}">
+      <div class="honor-list-row${isMe ? " is-me" : ""}${isFresh ? " is-fresh-entry" : ""}">
         <span class="honor-rank-num">#${rank}</span>
+        <div class="honor-avatar is-mini" aria-hidden="true">${maHoaHTML(initials)}</div>
         <div class="honor-list-student">
-          <div class="honor-list-name">${maHoaHTML(e.hoTen || "Học sinh")}${isMe ? ` <span class="honor-me-badge">⭐ Em</span>` : ""}</div>
+          <div class="honor-list-name">${useRainbow ? `<span class="honor-rainbow-text">${maHoaHTML(e.hoTen || "Học sinh")}</span>` : maHoaHTML(e.hoTen || "Học sinh")}${useRainbow ? ` <span class="honor-tier-mini">💎 Điểm 10</span>` : ""}${isMe ? ` <span class="honor-me-badge">⭐ Em</span>` : ""}${isFresh ? ` <span class="honor-new-badge">🆕 MỚI</span>` : ""}</div>
           <div class="honor-list-tags">
             ${cls ? `<span class="honor-class-badge ${toneCls}">${maHoaHTML(cls)}</span>` : ""}
             <span>${e.attemptCount || 1} lượt</span>
@@ -1468,7 +1560,7 @@ function renderBangVangTrangChu(data) {
             ${e.submittedAt ? `<span data-rel-time="${maHoaHTML(e.submittedAt)}">${maHoaHTML(rel)}</span>` : ""}
           </div>
         </div>
-        <strong class="honor-list-score">${dinhDangDiemBangVang(e.diem)}</strong>
+        <strong class="honor-list-score${useRainbow ? " honor-rainbow-text" : ""}">${dinhDangDiemBangVang(e.diem)}</strong>
       </div>
     `;
   }).join("");
@@ -1507,11 +1599,35 @@ async function taiBangVangTrangChu(manual = false) {
       throw new Error(errMsg);
     }
 
+    const nextEntries = Array.isArray(data.entries) ? data.entries : [];
+    const curKeys = new Set(nextEntries.map(taoKhoaHocSinhBangVang).filter(Boolean));
+    const curLeader = nextEntries[0] ? taoKhoaHocSinhBangVang(nextEntries[0]) : "";
+    let shouldCelebrate = false;
+    const freshSet = new Set();
+
+    if (honorRollPrevKeys !== null) {
+      curKeys.forEach((k) => {
+        if (!honorRollPrevKeys.has(k)) freshSet.add(k);
+      });
+      const leaderChanged = Boolean(curLeader && honorRollPrevLeader && curLeader !== honorRollPrevLeader);
+      if (freshSet.size > 0 || leaderChanged || honorRollPendingCelebrate) {
+        shouldCelebrate = true;
+      }
+      honorRollFreshKeys = freshSet;
+    } else {
+      if (honorRollPendingCelebrate && curKeys.size > 0) shouldCelebrate = true;
+      honorRollFreshKeys = new Set();
+    }
+    honorRollPrevKeys = curKeys;
+    honorRollPrevLeader = curLeader;
+    honorRollPendingCelebrate = false;
+
     honorRollDataCache = data;
     honorRollLastFetchAt = Date.now();
     dongBoDanhSachBaiHocBangVang(data.lessons || [], data.selectedLessonId || "");
     renderBangVangTrangChu(data);
     capNhatTrangThaiLiveBangVang();
+    if (shouldCelebrate) banPhaoGiayBangVang();
   } catch (err) {
     console.warn("Không tải được Bảng Vàng:", err);
     if (!honorRollDataCache) {
@@ -1535,6 +1651,9 @@ function doiBaiHocBangVang() {
       : "lam-bai.html";
   }
   honorRollDataCache = null;
+  honorRollPrevKeys = null;
+  honorRollPrevLeader = "";
+  honorRollFreshKeys = new Set();
   taiBangVangTrangChu(true);
 }
 
@@ -1545,6 +1664,9 @@ function chonKyBangVang(period) {
     btn.classList.toggle("is-active", active);
     btn.setAttribute("aria-pressed", String(active));
   });
+  honorRollPrevKeys = null;
+  honorRollPrevLeader = "";
+  honorRollFreshKeys = new Set();
   taiBangVangTrangChu(true);
 }
 
@@ -1588,6 +1710,7 @@ function batTatChieuBangVang(forceState) {
 }
 
 function lenLichTaiLaiBangVangNhanh() {
+  honorRollPendingCelebrate = true;
   if (honorRollPingTimer) clearTimeout(honorRollPingTimer);
   honorRollPingTimer = setTimeout(() => {
     honorRollPingTimer = null;

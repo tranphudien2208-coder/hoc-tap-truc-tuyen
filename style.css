@@ -6485,31 +6485,174 @@ body.dark-mode .result-save-status.is-pending {
   }
 }
 
-/* === Bảng Vàng Thành Tích Thời Gian Thực (index.html) === */
+/* === Bảng Vàng Thành Tích Thời Gian Thực — Lễ Hội Cầu Vồng (index.html) === */
 @keyframes honorPulse {
   0%, 100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.55); transform: scale(1); }
   50% { box-shadow: 0 0 0 6px rgba(34, 197, 94, 0); transform: scale(1.08); }
 }
 
+@keyframes honorRainbowFlow {
+  0% { background-position: 0% 50%; }
+  100% { background-position: 260% 50%; }
+}
+
+@keyframes honorBorderGlow {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+@keyframes honorShineSweep {
+  0% { transform: translateX(-140%) skewX(-22deg); }
+  38%, 100% { transform: translateX(240%) skewX(-22deg); }
+}
+
+@keyframes honorTwinkle {
+  0%, 100% { opacity: 0.2; transform: scale(0.75) rotate(0deg); }
+  50% { opacity: 1; transform: scale(1.22) rotate(22deg); }
+}
+
+@keyframes honorCrownFloat {
+  0%, 100% { transform: translateY(0) rotate(-4deg); }
+  50% { transform: translateY(-5px) rotate(4deg); }
+}
+
+@keyframes honorTrophyBounce {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-3px) scale(1.09); }
+}
+
+@keyframes honorMarquee {
+  0% { transform: translate3d(0, 0, 0); }
+  100% { transform: translate3d(-50%, 0, 0); }
+}
+
+@keyframes honorConfettiFall {
+  0% { opacity: 1; transform: translate3d(0, -14px, 0) rotate(0deg) scale(1); }
+  85% { opacity: 0.95; }
+  100% { opacity: 0; transform: translate3d(var(--dx, 40px), 340px, 0) rotate(var(--rot, 540deg)) scale(0.8); }
+}
+
+@keyframes honorPopIn {
+  0% { opacity: 0.7; transform: scale(0.96); }
+  55% { opacity: 1; transform: scale(1.02); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+/* Chữ 7 màu lấp lánh (tách riêng emoji bên ngoài .honor-rainbow-text) */
+.honor-rainbow-text {
+  background-image: linear-gradient(90deg, #e11d48, #ea580c, #ca8a04, #16a34a, #0284c7, #4f46e5, #9333ea, #e11d48);
+  background-size: 260% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: honorRainbowFlow 4s linear infinite;
+  filter: drop-shadow(0 1px 1px rgba(15, 23, 42, 0.12));
+  will-change: background-position;
+}
+
+body.dark-mode .honor-rainbow-text,
+.honor-roll-card.is-projector-mode .honor-rainbow-text {
+  background-image: linear-gradient(90deg, #ff5f6d, #ff9f43, #ffe55c, #4ade80, #38bdf8, #818cf8, #f472b6, #ff5f6d);
+  filter: drop-shadow(0 0 10px rgba(250, 204, 21, 0.32));
+}
+
 .honor-roll-card {
   position: relative;
+  isolation: isolate;
   margin-bottom: 18px;
-  padding: 18px 20px;
-  border-radius: 20px;
-  border: 1.5px solid rgba(245, 158, 11, 0.38);
+  padding: 20px 22px;
+  border-radius: 22px;
+  border: 1px solid transparent;
   background:
-    radial-gradient(circle at 12% 0%, rgba(254, 243, 199, 0.65) 0%, transparent 45%),
-    radial-gradient(circle at 92% 10%, rgba(224, 231, 255, 0.55) 0%, transparent 42%),
+    radial-gradient(circle at 8% 0%, rgba(254, 240, 138, 0.55) 0%, transparent 42%),
+    radial-gradient(circle at 92% 4%, rgba(216, 180, 254, 0.45) 0%, transparent 42%),
+    radial-gradient(circle at 50% 100%, rgba(186, 230, 253, 0.35) 0%, transparent 45%),
     var(--bg-surface);
-  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.06);
+  box-shadow:
+    0 14px 36px rgba(15, 23, 42, 0.08),
+    0 0 26px rgba(245, 158, 11, 0.12);
   max-width: 100%;
   box-sizing: border-box;
   overflow: hidden;
 }
 
+/* Viền 7 màu chạy mượt bằng CSS Mask Border */
+.honor-roll-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 2.5px;
+  border-radius: inherit;
+  background: linear-gradient(120deg, #ff5f6d, #ff9f43, #facc15, #22c55e, #38bdf8, #818cf8, #e879f9, #ff5f6d);
+  background-size: 300% 300%;
+  animation: honorBorderGlow 6.5s ease infinite;
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  z-index: 3;
+}
+
 .honor-roll-card.is-collapsed {
   padding-top: 14px;
   padding-bottom: 14px;
+}
+
+/* Lớp sao lấp lánh & pháo giấy */
+.honor-sparkles-layer,
+.honor-confetti-layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  border-radius: inherit;
+}
+
+.honor-sparkles-layer {
+  z-index: 0;
+}
+
+.honor-confetti-layer {
+  z-index: 5;
+}
+
+.honor-star {
+  position: absolute;
+  font-size: 14px;
+  line-height: 1;
+  color: #f59e0b;
+  opacity: 0.35;
+  animation: honorTwinkle 2.8s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.honor-star.s1 { top: 8%; left: 3%; font-size: 15px; color: #f59e0b; animation-delay: 0s; }
+.honor-star.s2 { top: 14%; left: 24%; font-size: 12px; color: #ec4899; animation-delay: 0.4s; }
+.honor-star.s3 { top: 6%; left: 48%; font-size: 16px; color: #3b82f6; animation-delay: 0.9s; }
+.honor-star.s4 { top: 12%; right: 20%; font-size: 13px; color: #a855f7; animation-delay: 1.3s; }
+.honor-star.s5 { top: 7%; right: 4%; font-size: 15px; color: #eab308; animation-delay: 1.8s; }
+.honor-star.s6 { top: 36%; left: 2%; font-size: 12px; color: #22c55e; animation-delay: 0.7s; }
+.honor-star.s7 { top: 42%; right: 2.5%; font-size: 13px; color: #f97316; animation-delay: 1.1s; }
+.honor-star.s8 { top: 52%; left: 32%; font-size: 12px; color: #06b6d4; animation-delay: 1.6s; }
+.honor-star.s9 { top: 48%; right: 30%; font-size: 12px; color: #eab308; animation-delay: 2.1s; }
+.honor-star.s10 { top: 28%; right: 8%; font-size: 14px; color: #f43f5e; animation-delay: 2.4s; }
+
+.honor-confetti-piece {
+  position: absolute;
+  top: 0;
+  border-radius: 3px;
+  animation-name: honorConfettiFall;
+  animation-timing-function: cubic-bezier(0.22, 0.61, 0.36, 1);
+  animation-fill-mode: forwards;
+  will-change: transform, opacity;
+}
+
+.honor-roll-head,
+.honor-roll-body {
+  position: relative;
+  z-index: 2;
 }
 
 .honor-roll-head {
@@ -6520,12 +6663,27 @@ body.dark-mode .result-save-status.is-pending {
   gap: 10px 16px;
 }
 
-.honor-roll-title-wrap h2 {
+.honor-roll-title-wrap h2,
+.honor-rainbow-title {
   margin: 0;
-  font-size: 1.28rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 1.38rem;
   font-weight: 800;
   letter-spacing: -0.02em;
-  color: var(--text-primary);
+  line-height: 1.25;
+}
+
+.honor-trophy-icon {
+  display: inline-block;
+  animation: honorTrophyBounce 2.2s ease-in-out infinite;
+  filter: drop-shadow(0 2px 5px rgba(245, 158, 11, 0.4));
+}
+
+.honor-title-spark {
+  display: inline-block;
+  animation: honorTwinkle 2.1s ease-in-out infinite;
 }
 
 .honor-roll-subtitle {
@@ -6638,7 +6796,7 @@ body.dark-mode .result-save-status.is-pending {
 
 .honor-my-rank {
   margin: 0 0 10px;
-  padding: 8px 14px;
+  padding: 9px 14px;
   border-radius: 12px;
   background: linear-gradient(135deg, #eff6ff 0%, #f5f3ff 100%);
   border: 1.5px solid #60a5fa;
@@ -6647,33 +6805,79 @@ body.dark-mode .result-save-status.is-pending {
   font-weight: 700;
 }
 
+/* Dải tin nóng chạy ngang (Marquee 1 hàng mượt) */
 .honor-ticker {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+  align-items: center;
+  gap: 10px;
   margin-bottom: 14px;
-  padding: 9px 12px;
-  border-radius: 12px;
-  background: rgba(255, 251, 235, 0.92);
-  border: 1px solid #fde68a;
+  padding: 7px 10px;
+  border-radius: 999px;
+  background: rgba(255, 251, 235, 0.94);
+  border: 1px solid #fcd34d;
+  overflow: hidden;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.honor-ticker-badge {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #ef4444 0%, #f97316 100%);
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  box-shadow: 0 2px 8px rgba(239, 68, 68, 0.3);
+}
+
+.honor-ticker-viewport {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.honor-ticker-track {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  width: max-content;
+  white-space: nowrap;
+}
+
+.honor-ticker-track.is-marquee {
+  animation: honorMarquee 22s linear infinite;
+  will-change: transform;
+}
+
+.honor-ticker:hover .honor-ticker-track.is-marquee {
+  animation-play-state: paused;
 }
 
 .honor-ticker-item {
+  flex: 0 0 auto;
   font-size: 0.82rem;
   color: #78350f;
-  padding: 3px 9px;
+  padding: 3px 10px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.85);
-  border: 1px solid #fcd34d;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid #fde68a;
   line-height: 1.35;
 }
 
+/* Bục vinh danh 3 tầng */
 .honor-podium {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   align-items: end;
-  gap: 12px;
-  margin-bottom: 12px;
+  gap: 14px;
+  margin-bottom: 14px;
+  padding-top: 8px;
 }
 
 .honor-empty-box {
@@ -6691,72 +6895,234 @@ body.dark-mode .result-save-status.is-pending {
   position: relative;
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: stretch;
   text-align: center;
-  gap: 6px;
-  padding: 14px 12px;
-  border-radius: 16px;
-  border: 1px solid var(--border-color);
+  border-radius: 18px;
+  border: 1.5px solid var(--border-color);
   background: var(--bg-surface);
-  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.05);
-  transition: transform 0.16s ease, box-shadow 0.16s ease;
+  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.06);
+  overflow: hidden;
   min-width: 0;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+/* Ánh sáng quét kính chéo */
+.honor-podium-card::after {
+  content: "";
+  position: absolute;
+  top: -15%;
+  bottom: -15%;
+  left: 0;
+  width: 44%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.45), transparent);
+  transform: translateX(-140%) skewX(-22deg);
+  animation: honorShineSweep 5s ease-in-out infinite;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.honor-podium-card.is-rank-1::after {
+  animation-duration: 3.6s;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.62), transparent);
+}
+
+.honor-podium-inner {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 14px 12px 12px;
 }
 
 .honor-podium-card.is-rank-2 {
   order: 1;
-  background: linear-gradient(180deg, #f8fafc 0%, var(--bg-surface) 100%);
-  border-color: #cbd5e1;
+  background: linear-gradient(180deg, #f1f5f9 0%, var(--bg-surface) 60%);
+  border-color: #94a3b8;
 }
 
 .honor-podium-card.is-rank-1 {
   order: 2;
-  padding: 20px 14px 18px;
-  background: linear-gradient(180deg, #fffbeb 0%, #fef3c7 52%, var(--bg-surface) 100%);
+  background:
+    radial-gradient(circle at 50% 0%, rgba(254, 240, 138, 0.72) 0%, transparent 56%),
+    linear-gradient(180deg, #fffbeb 0%, #fef3c7 48%, var(--bg-surface) 100%);
   border: 2px solid #f59e0b;
-  box-shadow: 0 12px 28px rgba(245, 158, 11, 0.22);
-  transform: translateY(-4px);
+  box-shadow:
+    0 14px 32px rgba(245, 158, 11, 0.28),
+    0 0 0 2px rgba(236, 72, 153, 0.14),
+    0 0 24px rgba(124, 58, 237, 0.16);
+  transform: translateY(-6px);
+}
+
+.honor-podium-card.is-rank-1 .honor-podium-inner {
+  padding-top: 16px;
+  padding-bottom: 14px;
 }
 
 .honor-podium-card.is-rank-3 {
   order: 3;
-  background: linear-gradient(180deg, #fff7ed 0%, var(--bg-surface) 100%);
-  border-color: #fdba74;
+  background: linear-gradient(180deg, #ffedd5 0%, var(--bg-surface) 60%);
+  border-color: #fb923c;
 }
 
 .honor-podium-card.is-me,
 .honor-list-row.is-me {
   border-color: #3b82f6 !important;
-  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.28), 0 10px 22px rgba(37, 99, 235, 0.16) !important;
+  box-shadow: 0 0 0 2.5px rgba(59, 130, 246, 0.34), 0 12px 26px rgba(37, 99, 235, 0.18) !important;
+}
+
+.honor-podium-card.is-fresh-entry,
+.honor-list-row.is-fresh-entry {
+  animation: honorPopIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.honor-crown {
+  font-size: 1.65rem;
+  line-height: 1;
+  margin-bottom: -2px;
+  animation: honorCrownFloat 2.3s ease-in-out infinite;
+  filter: drop-shadow(0 3px 6px rgba(245, 158, 11, 0.5));
 }
 
 .honor-podium-medal {
-  font-size: 0.85rem;
+  font-size: 0.82rem;
   font-weight: 800;
   color: var(--text-primary);
   padding: 3px 10px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.85);
-  border: 1px solid rgba(148, 163, 184, 0.35);
+  background: rgba(255, 255, 255, 0.9);
+  border: 1px solid rgba(148, 163, 184, 0.4);
 }
 
 .honor-podium-card.is-rank-1 .honor-podium-medal {
-  background: #f59e0b;
+  background: linear-gradient(135deg, #f59e0b 0%, #ea580c 100%);
   color: #ffffff;
   border-color: #d97706;
-  font-size: 0.92rem;
+  font-size: 0.88rem;
+}
+
+/* Avatar tròn ánh kim */
+.honor-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  font-weight: 800;
+  font-size: 1rem;
+  letter-spacing: 0.02em;
+  color: #ffffff;
+  border: 2.5px solid rgba(255, 255, 255, 0.92);
+  box-shadow: 0 6px 14px rgba(15, 23, 42, 0.16);
+  flex-shrink: 0;
+  background: linear-gradient(135deg, #2563eb 0%, #7c3aed 100%);
+}
+
+.honor-avatar.is-rank-1 {
+  width: 58px;
+  height: 58px;
+  font-size: 1.2rem;
+  background: linear-gradient(135deg, #facc15 0%, #f59e0b 48%, #ec4899 100%);
+  box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.38), 0 10px 20px rgba(245, 158, 11, 0.38);
+}
+
+.honor-avatar.is-rank-2 {
+  background: linear-gradient(135deg, #38bdf8 0%, #6366f1 100%);
+  box-shadow: 0 0 0 2.5px rgba(56, 189, 248, 0.32), 0 6px 14px rgba(99, 102, 241, 0.28);
+}
+
+.honor-avatar.is-rank-3 {
+  background: linear-gradient(135deg, #fb923c 0%, #e11d48 100%);
+  box-shadow: 0 0 0 2.5px rgba(251, 146, 60, 0.32), 0 6px 14px rgba(225, 29, 72, 0.24);
+}
+
+.honor-avatar.is-mini {
+  width: 34px;
+  height: 34px;
+  font-size: 0.78rem;
+  border-width: 1.5px;
+  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.2);
 }
 
 .honor-podium-name {
   font-size: 1rem;
   font-weight: 800;
-  color: var(--text-primary);
   line-height: 1.3;
   word-break: break-word;
 }
 
 .honor-podium-card.is-rank-1 .honor-podium-name {
-  font-size: 1.12rem;
+  font-size: 1.1rem;
+}
+
+.honor-spark-glyph {
+  font-size: 0.78em;
+  color: #f59e0b;
+  vertical-align: middle;
+}
+
+/* Danh hiệu */
+.honor-tier-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 800;
+  border: 1px solid transparent;
+  line-height: 1.35;
+}
+
+.honor-tier-badge.is-legend {
+  background: #fdf2f8;
+  border-color: #f472b6;
+}
+
+.honor-tier-badge.is-superstar {
+  background: #fef3c7;
+  color: #92400e;
+  border-color: #f59e0b;
+}
+
+.honor-tier-badge.is-ace {
+  background: #ffedd5;
+  color: #9a3412;
+  border-color: #fb923c;
+}
+
+.honor-tier-badge.is-warrior {
+  background: #eff6ff;
+  color: #1d4ed8;
+  border-color: #93c5fd;
+}
+
+.honor-tier-mini {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 800;
+  background: #fdf2f8;
+  color: #be185d;
+  border: 1px solid #f472b6;
+  margin-left: 4px;
+  vertical-align: middle;
+}
+
+.honor-new-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  background: linear-gradient(135deg, #10b981 0%, #06b6d4 100%);
+  color: #ffffff;
+  vertical-align: middle;
 }
 
 .honor-podium-meta {
@@ -6769,21 +7135,20 @@ body.dark-mode .result-save-status.is-pending {
 
 .honor-podium-score {
   font-family: "JetBrains Mono", "Be Vietnam Pro", monospace;
-  font-size: 1.4rem;
+  font-size: 1.48rem;
   font-weight: 800;
-  color: #b45309;
   line-height: 1.1;
 }
 
 .honor-podium-card.is-rank-1 .honor-podium-score {
-  font-size: 1.72rem;
-  color: #92400e;
+  font-size: 1.82rem;
 }
 
-.honor-podium-score span {
+.honor-score-denom {
   font-size: 0.78rem;
-  font-weight: 600;
+  font-weight: 700;
   color: var(--text-secondary);
+  margin-left: 2px;
 }
 
 .honor-podium-sub {
@@ -6793,6 +7158,37 @@ body.dark-mode .result-save-status.is-pending {
   gap: 8px;
   font-size: 0.76rem;
   color: var(--text-secondary);
+}
+
+/* Bệ chân bục 3 tầng cao thấp rõ rệt */
+.honor-podium-pedestal {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  font-family: "JetBrains Mono", "Be Vietnam Pro", monospace;
+  font-weight: 900;
+  color: rgba(255, 255, 255, 0.85);
+  text-shadow: 0 1px 2px rgba(15, 23, 42, 0.25);
+  margin-top: auto;
+}
+
+.honor-podium-pedestal.is-rank-1 {
+  height: 38px;
+  font-size: 1.3rem;
+  background: linear-gradient(180deg, #f59e0b 0%, #d97706 100%);
+}
+
+.honor-podium-pedestal.is-rank-2 {
+  height: 26px;
+  font-size: 1.05rem;
+  background: linear-gradient(180deg, #64748b 0%, #475569 100%);
+}
+
+.honor-podium-pedestal.is-rank-3 {
+  height: 18px;
+  font-size: 0.9rem;
+  background: linear-gradient(180deg, #ea580c 0%, #c2410c 100%);
 }
 
 .honor-class-badge {
@@ -6849,20 +7245,26 @@ body.dark-mode .result-save-status.is-pending {
 .honor-list-row {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   padding: 9px 13px;
-  border-radius: 12px;
+  border-radius: 13px;
   border: 1px solid var(--border-color);
   background: var(--bg-surface);
   min-width: 0;
+  transition: transform 0.14s ease, border-color 0.14s ease;
+}
+
+.honor-list-row:hover {
+  transform: translateY(-1px);
+  border-color: rgba(124, 58, 237, 0.45);
 }
 
 .honor-rank-num {
-  flex: 0 0 38px;
+  flex: 0 0 36px;
   text-align: center;
   font-family: "JetBrains Mono", "Be Vietnam Pro", monospace;
   font-weight: 800;
-  font-size: 0.9rem;
+  font-size: 0.88rem;
   color: var(--text-secondary);
   background: var(--bg-surface-muted);
   border-radius: 8px;
@@ -6906,7 +7308,7 @@ body.dark-mode .result-save-status.is-pending {
   margin-top: 14px;
 }
 
-/* Chế độ Chiếu lớp (Projector Fullscreen) */
+/* Sân khấu Đêm Hoàng Kim khi bật Chiếu lớp */
 body.honor-roll-projector-open {
   overflow: hidden;
 }
@@ -6922,50 +7324,134 @@ body.honor-roll-projector-open {
   overflow-y: auto;
   display: flex;
   flex-direction: column;
+  color: #f8fafc;
+  background:
+    radial-gradient(ellipse 52% 48% at 15% 0%, rgba(250, 204, 21, 0.28) 0%, transparent 65%),
+    radial-gradient(ellipse 52% 48% at 85% 0%, rgba(56, 189, 248, 0.28) 0%, transparent 65%),
+    radial-gradient(circle at 50% 60%, rgba(168, 85, 247, 0.16) 0%, transparent 55%),
+    linear-gradient(180deg, #090d24 0%, #131b42 100%);
+}
+
+.honor-roll-card.is-projector-mode::before {
+  border-radius: 0;
+  padding: 3px;
+}
+
+.honor-roll-card.is-projector-mode .honor-roll-subtitle,
+.honor-roll-card.is-projector-mode .honor-summary-meta,
+.honor-roll-card.is-projector-mode .honor-podium-sub,
+.honor-roll-card.is-projector-mode .honor-list-tags,
+.honor-roll-card.is-projector-mode .honor-score-denom {
+  color: #cbd5e1;
 }
 
 .honor-roll-card.is-projector-mode .honor-roll-title-wrap h2 {
-  font-size: 2rem;
+  font-size: 2.1rem;
 }
 
 .honor-roll-card.is-projector-mode .honor-roll-subtitle {
   font-size: 1.05rem;
 }
 
+.honor-roll-card.is-projector-mode .honor-period-tabs {
+  background: rgba(15, 23, 42, 0.65);
+  border-color: rgba(148, 163, 184, 0.3);
+}
+
+.honor-roll-card.is-projector-mode .honor-period-btn {
+  color: #cbd5e1;
+}
+
+.honor-roll-card.is-projector-mode .honor-lesson-picker select {
+  background: rgba(15, 23, 42, 0.78);
+  color: #f8fafc;
+  border-color: rgba(148, 163, 184, 0.4);
+}
+
+.honor-roll-card.is-projector-mode .honor-ticker {
+  background: rgba(15, 23, 42, 0.72);
+  border-color: rgba(250, 204, 21, 0.45);
+}
+
+.honor-roll-card.is-projector-mode .honor-ticker-item {
+  background: rgba(30, 41, 59, 0.88);
+  border-color: rgba(250, 204, 21, 0.42);
+  color: #fef3c7;
+}
+
 .honor-roll-card.is-projector-mode .honor-podium {
   gap: 20px;
-  margin: 16px 0 20px;
+  margin: 16px 0 22px;
+}
+
+.honor-roll-card.is-projector-mode .honor-podium-card {
+  background: rgba(15, 23, 42, 0.72);
+  border-color: rgba(148, 163, 184, 0.42);
 }
 
 .honor-roll-card.is-projector-mode .honor-podium-card.is-rank-1 {
-  padding: 28px 20px 24px;
+  background:
+    radial-gradient(circle at 50% 0%, rgba(250, 204, 21, 0.32) 0%, transparent 55%),
+    linear-gradient(180deg, rgba(180, 83, 9, 0.42) 0%, rgba(15, 23, 42, 0.9) 100%);
+  border-color: #facc15;
+}
+
+.honor-roll-card.is-projector-mode .honor-podium-medal {
+  background: rgba(15, 23, 42, 0.85);
+  color: #f8fafc;
+  border-color: rgba(250, 204, 21, 0.45);
+}
+
+.honor-roll-card.is-projector-mode .honor-crown {
+  font-size: 2.3rem;
+}
+
+.honor-roll-card.is-projector-mode .honor-avatar {
+  width: 66px;
+  height: 66px;
+  font-size: 1.35rem;
+}
+
+.honor-roll-card.is-projector-mode .honor-avatar.is-rank-1 {
+  width: 78px;
+  height: 78px;
+  font-size: 1.55rem;
 }
 
 .honor-roll-card.is-projector-mode .honor-podium-name {
-  font-size: 1.45rem;
+  font-size: 1.48rem;
 }
 
 .honor-roll-card.is-projector-mode .honor-podium-card.is-rank-1 .honor-podium-name {
-  font-size: 1.7rem;
+  font-size: 1.72rem;
 }
 
 .honor-roll-card.is-projector-mode .honor-podium-score {
-  font-size: 2.15rem;
+  font-size: 2.2rem;
 }
 
 .honor-roll-card.is-projector-mode .honor-podium-card.is-rank-1 .honor-podium-score {
-  font-size: 2.6rem;
+  font-size: 2.75rem;
 }
 
 .honor-roll-card.is-projector-mode .honor-list-row {
+  background: rgba(15, 23, 42, 0.68);
+  border-color: rgba(148, 163, 184, 0.3);
   padding: 13px 18px;
 }
 
+.honor-roll-card.is-projector-mode .honor-rank-num {
+  background: rgba(30, 41, 59, 0.9);
+  color: #e2e8f0;
+}
+
 .honor-roll-card.is-projector-mode .honor-list-name {
+  color: #f8fafc;
   font-size: 1.18rem;
 }
 
 .honor-roll-card.is-projector-mode .honor-list-score {
+  color: #38bdf8;
   font-size: 1.38rem;
 }
 
@@ -6976,10 +7462,9 @@ body.honor-roll-projector-open {
 
 /* Dark Mode */
 body.dark-mode .honor-roll-card {
-  border-color: rgba(245, 158, 11, 0.42);
   background:
-    radial-gradient(circle at 12% 0%, rgba(180, 83, 9, 0.24) 0%, transparent 45%),
-    radial-gradient(circle at 92% 10%, rgba(67, 56, 202, 0.24) 0%, transparent 42%),
+    radial-gradient(circle at 12% 0%, rgba(180, 83, 9, 0.28) 0%, transparent 45%),
+    radial-gradient(circle at 92% 10%, rgba(67, 56, 202, 0.28) 0%, transparent 42%),
     var(--bg-surface);
 }
 
@@ -7002,43 +7487,62 @@ body.dark-mode .honor-my-rank {
 }
 
 body.dark-mode .honor-ticker {
-  background: rgba(120, 53, 15, 0.28);
+  background: rgba(120, 53, 15, 0.32);
   border-color: rgba(245, 158, 11, 0.45);
 }
 
 body.dark-mode .honor-ticker-item {
-  background: rgba(15, 23, 42, 0.72);
+  background: rgba(15, 23, 42, 0.78);
   border-color: rgba(245, 158, 11, 0.45);
   color: #fde68a;
 }
 
 body.dark-mode .honor-podium-card.is-rank-1 {
-  background: linear-gradient(180deg, rgba(180, 83, 9, 0.34) 0%, rgba(120, 53, 15, 0.16) 55%, var(--bg-surface) 100%);
+  background:
+    radial-gradient(circle at 50% 0%, rgba(250, 204, 21, 0.26) 0%, transparent 55%),
+    linear-gradient(180deg, rgba(180, 83, 9, 0.36) 0%, rgba(120, 53, 15, 0.16) 55%, var(--bg-surface) 100%);
   border-color: #f59e0b;
 }
 
 body.dark-mode .honor-podium-card.is-rank-2 {
-  background: linear-gradient(180deg, rgba(71, 85, 105, 0.32) 0%, var(--bg-surface) 100%);
+  background: linear-gradient(180deg, rgba(71, 85, 105, 0.36) 0%, var(--bg-surface) 100%);
   border-color: #64748b;
 }
 
 body.dark-mode .honor-podium-card.is-rank-3 {
-  background: linear-gradient(180deg, rgba(154, 52, 18, 0.26) 0%, var(--bg-surface) 100%);
+  background: linear-gradient(180deg, rgba(154, 52, 18, 0.3) 0%, var(--bg-surface) 100%);
   border-color: #ea580c;
 }
 
 body.dark-mode .honor-podium-medal {
-  background: rgba(15, 23, 42, 0.75);
+  background: rgba(15, 23, 42, 0.78);
   border-color: rgba(148, 163, 184, 0.35);
   color: #f8fafc;
 }
 
-body.dark-mode .honor-podium-score {
-  color: #fbbf24;
+body.dark-mode .honor-tier-badge.is-legend,
+body.dark-mode .honor-tier-mini {
+  background: rgba(157, 23, 77, 0.32);
+  border-color: #f472b6;
+  color: #fbcfe8;
 }
 
-body.dark-mode .honor-podium-card.is-rank-1 .honor-podium-score {
+body.dark-mode .honor-tier-badge.is-superstar {
+  background: rgba(180, 83, 9, 0.34);
   color: #fde68a;
+  border-color: #f59e0b;
+}
+
+body.dark-mode .honor-tier-badge.is-ace {
+  background: rgba(154, 52, 18, 0.34);
+  color: #fed7aa;
+  border-color: #fb923c;
+}
+
+body.dark-mode .honor-tier-badge.is-warrior {
+  background: rgba(30, 58, 138, 0.34);
+  color: #bfdbfe;
+  border-color: #60a5fa;
 }
 
 body.dark-mode .honor-list-score {
@@ -7055,13 +7559,17 @@ body.dark-mode .honor-class-badge.is-tone-5 { background: rgba(8, 145, 178, 0.26
 /* Responsive Mobile (375px zero horizontal overflow) */
 @media (max-width: 640px) {
   .honor-roll-card {
-    padding: 14px 12px;
-    border-radius: 16px;
+    padding: 15px 12px;
+    border-radius: 18px;
   }
 
   .honor-roll-head {
     flex-direction: column;
     align-items: flex-start;
+  }
+
+  .honor-rainbow-title {
+    font-size: 1.2rem;
   }
 
   .honor-roll-head-actions {
@@ -7101,6 +7609,16 @@ body.dark-mode .honor-class-badge.is-tone-5 { background: rgba(8, 145, 178, 0.26
     font-size: 0.8rem;
   }
 
+  .honor-ticker {
+    padding: 6px 8px;
+    gap: 7px;
+  }
+
+  .honor-ticker-badge {
+    padding: 3px 7px;
+    font-size: 0.68rem;
+  }
+
   .honor-podium {
     grid-template-columns: 1fr;
     gap: 10px;
@@ -7109,7 +7627,6 @@ body.dark-mode .honor-class-badge.is-tone-5 { background: rgba(8, 145, 178, 0.26
   .honor-podium-card.is-rank-1 {
     order: 1;
     transform: none;
-    padding: 16px 12px;
   }
 
   .honor-podium-card.is-rank-2 {
@@ -7120,14 +7637,27 @@ body.dark-mode .honor-class-badge.is-tone-5 { background: rgba(8, 145, 178, 0.26
     order: 3;
   }
 
+  .honor-podium-pedestal.is-rank-1,
+  .honor-podium-pedestal.is-rank-2,
+  .honor-podium-pedestal.is-rank-3 {
+    height: 6px;
+    font-size: 0;
+  }
+
   .honor-list-row {
     padding: 9px 10px;
-    gap: 9px;
+    gap: 8px;
   }
 
   .honor-rank-num {
-    flex: 0 0 32px;
-    font-size: 0.82rem;
+    flex: 0 0 30px;
+    font-size: 0.8rem;
+  }
+
+  .honor-avatar.is-mini {
+    width: 30px;
+    height: 30px;
+    font-size: 0.72rem;
   }
 
   .honor-roll-foot .btn-primary {
@@ -7138,5 +7668,29 @@ body.dark-mode .honor-class-badge.is-tone-5 { background: rgba(8, 145, 178, 0.26
 
   .honor-roll-card.is-projector-mode {
     padding: 14px 12px;
+  }
+
+  .honor-roll-card.is-projector-mode .honor-roll-title-wrap h2 {
+    font-size: 1.45rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .honor-rainbow-text,
+  .honor-roll-card::before,
+  .honor-podium-card::after,
+  .honor-star,
+  .honor-crown,
+  .honor-trophy-icon,
+  .honor-title-spark,
+  .honor-live-dot,
+  .honor-ticker-track.is-marquee,
+  .honor-podium-card.is-fresh-entry,
+  .honor-list-row.is-fresh-entry {
+    animation: none !important;
+  }
+
+  .honor-confetti-layer {
+    display: none !important;
   }
 }
