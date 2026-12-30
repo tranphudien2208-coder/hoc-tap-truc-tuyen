@@ -6484,3 +6484,659 @@ body.dark-mode .result-save-status.is-pending {
     max-width: none;
   }
 }
+
+/* === Bảng Vàng Thành Tích Thời Gian Thực (index.html) === */
+@keyframes honorPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.55); transform: scale(1); }
+  50% { box-shadow: 0 0 0 6px rgba(34, 197, 94, 0); transform: scale(1.08); }
+}
+
+.honor-roll-card {
+  position: relative;
+  margin-bottom: 18px;
+  padding: 18px 20px;
+  border-radius: 20px;
+  border: 1.5px solid rgba(245, 158, 11, 0.38);
+  background:
+    radial-gradient(circle at 12% 0%, rgba(254, 243, 199, 0.65) 0%, transparent 45%),
+    radial-gradient(circle at 92% 10%, rgba(224, 231, 255, 0.55) 0%, transparent 42%),
+    var(--bg-surface);
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.06);
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.honor-roll-card.is-collapsed {
+  padding-top: 14px;
+  padding-bottom: 14px;
+}
+
+.honor-roll-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+}
+
+.honor-roll-title-wrap h2 {
+  margin: 0;
+  font-size: 1.28rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+}
+
+.honor-roll-subtitle {
+  margin: 3px 0 0;
+  font-size: 0.86rem;
+  color: var(--text-secondary);
+}
+
+.honor-roll-head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.honor-live-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: #dcfce7;
+  color: #166534;
+  border: 1px solid #86efac;
+  font-size: 0.78rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.honor-live-pill.is-error {
+  background: #fef3c7;
+  color: #92400e;
+  border-color: #fcd34d;
+}
+
+.honor-live-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #16a34a;
+  animation: honorPulse 1.8s ease-in-out infinite;
+}
+
+.honor-live-pill.is-error .honor-live-dot {
+  background: #d97706;
+  animation: none;
+}
+
+.honor-roll-body {
+  margin-top: 14px;
+}
+
+.honor-roll-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.honor-lesson-picker {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+.honor-lesson-picker select {
+  width: 100%;
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 12px;
+  font-weight: 600;
+  box-sizing: border-box;
+}
+
+.honor-period-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 12px;
+  background: var(--bg-surface-muted);
+  border: 1px solid var(--border-color);
+}
+
+.honor-period-btn {
+  padding: 6px 12px;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: none;
+}
+
+.honor-period-btn.is-active {
+  background: linear-gradient(135deg, #2563eb 0%, #7c3aed 100%);
+  color: #ffffff;
+}
+
+.honor-summary-meta {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin-left: auto;
+}
+
+.honor-my-rank {
+  margin: 0 0 10px;
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #eff6ff 0%, #f5f3ff 100%);
+  border: 1.5px solid #60a5fa;
+  color: #1e3a8a;
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+.honor-ticker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: rgba(255, 251, 235, 0.92);
+  border: 1px solid #fde68a;
+}
+
+.honor-ticker-item {
+  font-size: 0.82rem;
+  color: #78350f;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid #fcd34d;
+  line-height: 1.35;
+}
+
+.honor-podium {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: end;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.honor-empty-box {
+  grid-column: 1 / -1;
+  padding: 18px 16px;
+  text-align: center;
+  border-radius: 14px;
+  background: var(--bg-surface-muted);
+  border: 1px dashed var(--border-strong);
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+}
+
+.honor-podium-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 6px;
+  padding: 14px 12px;
+  border-radius: 16px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-surface);
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.05);
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+  min-width: 0;
+}
+
+.honor-podium-card.is-rank-2 {
+  order: 1;
+  background: linear-gradient(180deg, #f8fafc 0%, var(--bg-surface) 100%);
+  border-color: #cbd5e1;
+}
+
+.honor-podium-card.is-rank-1 {
+  order: 2;
+  padding: 20px 14px 18px;
+  background: linear-gradient(180deg, #fffbeb 0%, #fef3c7 52%, var(--bg-surface) 100%);
+  border: 2px solid #f59e0b;
+  box-shadow: 0 12px 28px rgba(245, 158, 11, 0.22);
+  transform: translateY(-4px);
+}
+
+.honor-podium-card.is-rank-3 {
+  order: 3;
+  background: linear-gradient(180deg, #fff7ed 0%, var(--bg-surface) 100%);
+  border-color: #fdba74;
+}
+
+.honor-podium-card.is-me,
+.honor-list-row.is-me {
+  border-color: #3b82f6 !important;
+  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.28), 0 10px 22px rgba(37, 99, 235, 0.16) !important;
+}
+
+.honor-podium-medal {
+  font-size: 0.85rem;
+  font-weight: 800;
+  color: var(--text-primary);
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid rgba(148, 163, 184, 0.35);
+}
+
+.honor-podium-card.is-rank-1 .honor-podium-medal {
+  background: #f59e0b;
+  color: #ffffff;
+  border-color: #d97706;
+  font-size: 0.92rem;
+}
+
+.honor-podium-name {
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--text-primary);
+  line-height: 1.3;
+  word-break: break-word;
+}
+
+.honor-podium-card.is-rank-1 .honor-podium-name {
+  font-size: 1.12rem;
+}
+
+.honor-podium-meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 5px;
+}
+
+.honor-podium-score {
+  font-family: "JetBrains Mono", "Be Vietnam Pro", monospace;
+  font-size: 1.4rem;
+  font-weight: 800;
+  color: #b45309;
+  line-height: 1.1;
+}
+
+.honor-podium-card.is-rank-1 .honor-podium-score {
+  font-size: 1.72rem;
+  color: #92400e;
+}
+
+.honor-podium-score span {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.honor-podium-sub {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  font-size: 0.76rem;
+  color: var(--text-secondary);
+}
+
+.honor-class-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+
+.honor-class-badge.is-tone-0 { background: #dbeafe; color: #1d4ed8; border-color: #93c5fd; }
+.honor-class-badge.is-tone-1 { background: #dcfce7; color: #15803d; border-color: #86efac; }
+.honor-class-badge.is-tone-2 { background: #f3e8ff; color: #6d28d9; border-color: #d8b4fe; }
+.honor-class-badge.is-tone-3 { background: #ffe4e6; color: #be123c; border-color: #fda4af; }
+.honor-class-badge.is-tone-4 { background: #fef3c7; color: #b45309; border-color: #fcd34d; }
+.honor-class-badge.is-tone-5 { background: #cffafe; color: #0e7490; border-color: #67e8f9; }
+
+.honor-attempt-mini {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  background: var(--bg-surface-muted);
+  border: 1px solid var(--border-color);
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+
+.honor-me-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  background: linear-gradient(135deg, #2563eb 0%, #7c3aed 100%);
+  color: #ffffff;
+  vertical-align: middle;
+}
+
+.honor-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.honor-list:empty {
+  display: none;
+}
+
+.honor-list-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 13px;
+  border-radius: 12px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-surface);
+  min-width: 0;
+}
+
+.honor-rank-num {
+  flex: 0 0 38px;
+  text-align: center;
+  font-family: "JetBrains Mono", "Be Vietnam Pro", monospace;
+  font-weight: 800;
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+  background: var(--bg-surface-muted);
+  border-radius: 8px;
+  padding: 4px 0;
+}
+
+.honor-list-student {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.honor-list-name {
+  font-weight: 700;
+  font-size: 0.94rem;
+  color: var(--text-primary);
+  line-height: 1.3;
+  word-break: break-word;
+}
+
+.honor-list-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin-top: 3px;
+  font-size: 0.77rem;
+  color: var(--text-secondary);
+}
+
+.honor-list-score {
+  flex: 0 0 auto;
+  font-family: "JetBrains Mono", "Be Vietnam Pro", monospace;
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: #2563eb;
+}
+
+.honor-roll-foot {
+  display: flex;
+  justify-content: center;
+  margin-top: 14px;
+}
+
+/* Chế độ Chiếu lớp (Projector Fullscreen) */
+body.honor-roll-projector-open {
+  overflow: hidden;
+}
+
+.honor-roll-card.is-projector-mode {
+  position: fixed;
+  inset: 0;
+  z-index: 9800;
+  margin: 0;
+  border-radius: 0;
+  border: none;
+  padding: 24px 32px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.honor-roll-card.is-projector-mode .honor-roll-title-wrap h2 {
+  font-size: 2rem;
+}
+
+.honor-roll-card.is-projector-mode .honor-roll-subtitle {
+  font-size: 1.05rem;
+}
+
+.honor-roll-card.is-projector-mode .honor-podium {
+  gap: 20px;
+  margin: 16px 0 20px;
+}
+
+.honor-roll-card.is-projector-mode .honor-podium-card.is-rank-1 {
+  padding: 28px 20px 24px;
+}
+
+.honor-roll-card.is-projector-mode .honor-podium-name {
+  font-size: 1.45rem;
+}
+
+.honor-roll-card.is-projector-mode .honor-podium-card.is-rank-1 .honor-podium-name {
+  font-size: 1.7rem;
+}
+
+.honor-roll-card.is-projector-mode .honor-podium-score {
+  font-size: 2.15rem;
+}
+
+.honor-roll-card.is-projector-mode .honor-podium-card.is-rank-1 .honor-podium-score {
+  font-size: 2.6rem;
+}
+
+.honor-roll-card.is-projector-mode .honor-list-row {
+  padding: 13px 18px;
+}
+
+.honor-roll-card.is-projector-mode .honor-list-name {
+  font-size: 1.18rem;
+}
+
+.honor-roll-card.is-projector-mode .honor-list-score {
+  font-size: 1.38rem;
+}
+
+.honor-roll-card.is-projector-mode .honor-class-badge {
+  font-size: 0.92rem;
+  padding: 3px 10px;
+}
+
+/* Dark Mode */
+body.dark-mode .honor-roll-card {
+  border-color: rgba(245, 158, 11, 0.42);
+  background:
+    radial-gradient(circle at 12% 0%, rgba(180, 83, 9, 0.24) 0%, transparent 45%),
+    radial-gradient(circle at 92% 10%, rgba(67, 56, 202, 0.24) 0%, transparent 42%),
+    var(--bg-surface);
+}
+
+body.dark-mode .honor-live-pill {
+  background: rgba(20, 83, 45, 0.48);
+  color: #bbf7d0;
+  border-color: #22c55e;
+}
+
+body.dark-mode .honor-live-pill.is-error {
+  background: rgba(120, 53, 15, 0.48);
+  color: #fde68a;
+  border-color: #f59e0b;
+}
+
+body.dark-mode .honor-my-rank {
+  background: rgba(30, 58, 138, 0.35);
+  border-color: #60a5fa;
+  color: #dbeafe;
+}
+
+body.dark-mode .honor-ticker {
+  background: rgba(120, 53, 15, 0.28);
+  border-color: rgba(245, 158, 11, 0.45);
+}
+
+body.dark-mode .honor-ticker-item {
+  background: rgba(15, 23, 42, 0.72);
+  border-color: rgba(245, 158, 11, 0.45);
+  color: #fde68a;
+}
+
+body.dark-mode .honor-podium-card.is-rank-1 {
+  background: linear-gradient(180deg, rgba(180, 83, 9, 0.34) 0%, rgba(120, 53, 15, 0.16) 55%, var(--bg-surface) 100%);
+  border-color: #f59e0b;
+}
+
+body.dark-mode .honor-podium-card.is-rank-2 {
+  background: linear-gradient(180deg, rgba(71, 85, 105, 0.32) 0%, var(--bg-surface) 100%);
+  border-color: #64748b;
+}
+
+body.dark-mode .honor-podium-card.is-rank-3 {
+  background: linear-gradient(180deg, rgba(154, 52, 18, 0.26) 0%, var(--bg-surface) 100%);
+  border-color: #ea580c;
+}
+
+body.dark-mode .honor-podium-medal {
+  background: rgba(15, 23, 42, 0.75);
+  border-color: rgba(148, 163, 184, 0.35);
+  color: #f8fafc;
+}
+
+body.dark-mode .honor-podium-score {
+  color: #fbbf24;
+}
+
+body.dark-mode .honor-podium-card.is-rank-1 .honor-podium-score {
+  color: #fde68a;
+}
+
+body.dark-mode .honor-list-score {
+  color: #60a5fa;
+}
+
+body.dark-mode .honor-class-badge.is-tone-0 { background: rgba(37, 99, 235, 0.25); color: #bfdbfe; border-color: #3b82f6; }
+body.dark-mode .honor-class-badge.is-tone-1 { background: rgba(22, 163, 74, 0.25); color: #bbf7d0; border-color: #22c55e; }
+body.dark-mode .honor-class-badge.is-tone-2 { background: rgba(124, 58, 237, 0.28); color: #ddd6fe; border-color: #8b5cf6; }
+body.dark-mode .honor-class-badge.is-tone-3 { background: rgba(225, 29, 72, 0.25); color: #fecdd3; border-color: #fb7185; }
+body.dark-mode .honor-class-badge.is-tone-4 { background: rgba(217, 119, 6, 0.26); color: #fde68a; border-color: #f59e0b; }
+body.dark-mode .honor-class-badge.is-tone-5 { background: rgba(8, 145, 178, 0.26); color: #a5f3fc; border-color: #22d3ee; }
+
+/* Responsive Mobile (375px zero horizontal overflow) */
+@media (max-width: 640px) {
+  .honor-roll-card {
+    padding: 14px 12px;
+    border-radius: 16px;
+  }
+
+  .honor-roll-head {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .honor-roll-head-actions {
+    width: 100%;
+    gap: 6px;
+  }
+
+  .honor-live-pill {
+    font-size: 0.74rem;
+    padding: 4px 9px;
+  }
+
+  .honor-roll-controls {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .honor-lesson-picker {
+    flex: none;
+    width: 100%;
+  }
+
+  .honor-period-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  .honor-period-btn {
+    text-align: center;
+    padding: 6px 4px;
+  }
+
+  .honor-summary-meta {
+    margin-left: 0;
+    font-size: 0.8rem;
+  }
+
+  .honor-podium {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .honor-podium-card.is-rank-1 {
+    order: 1;
+    transform: none;
+    padding: 16px 12px;
+  }
+
+  .honor-podium-card.is-rank-2 {
+    order: 2;
+  }
+
+  .honor-podium-card.is-rank-3 {
+    order: 3;
+  }
+
+  .honor-list-row {
+    padding: 9px 10px;
+    gap: 9px;
+  }
+
+  .honor-rank-num {
+    flex: 0 0 32px;
+    font-size: 0.82rem;
+  }
+
+  .honor-roll-foot .btn-primary {
+    width: 100%;
+    justify-content: center;
+    text-align: center;
+  }
+
+  .honor-roll-card.is-projector-mode {
+    padding: 14px 12px;
+  }
+}

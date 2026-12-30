@@ -65,6 +65,7 @@ function khoiTaoSauKhiTaiBaiHoc({ baiHocDiaPhuong, loiKhoDiaPhuong, fromCatch })
   chonBaiHocTuUrl();
   capNhatWidgetHeroTrangChu();
   xuLyHanhDongTuUrlTrangChu();
+  khoiTaoBangVangTrangChu();
   const trangThai = document.getElementById("trangThaiBaiHoc");
   if (!trangThai) return;
   if (fromCatch) {
@@ -1128,3 +1129,547 @@ document.addEventListener("DOMContentLoaded", () => {
   khoiTaoHieuUngGoChuHero();
   capNhatWidgetHeroTrangChu();
 });
+
+/* ==========================================================================
+   BẢNG VÀNG THÀNH TÍCH THỜI GIAN THỰC (TRANG CHỦ)
+   ========================================================================== */
+const KHOA_BANG_VANG_THU_GON = "hocTapHonorRollCollapsedV1";
+const KHOA_HONOR_ROLL_PING_HOME = "hocTapHonorRollPingV1";
+const HONOR_ROLL_CHANNEL_HOME = "tdth_honor_roll";
+
+let honorRollPeriod = "all";
+let honorRollSelectedLessonId = "";
+let honorRollCollapsed = false;
+let honorRollLastFetchAt = 0;
+let honorRollFetching = false;
+let honorRollPollTimer = null;
+let honorRollTickTimer = null;
+let honorRollListenersBound = false;
+let honorRollPingTimer = null;
+let honorRollDataCache = null;
+
+function chuanHoaLopBangVang(raw) {
+  return String(raw === null || raw === undefined ? "" : raw)
+    .trim()
+    .replace(/^(?:lớp|lop)\s+/i, "")
+    .replace(/\s+/g, "")
+    .toUpperCase()
+    .slice(0, 30);
+}
+
+function docThongTinHocSinhHienTai() {
+  let hoTen = "";
+  let lop = "";
+  try {
+    const rawLast = localStorage.getItem("hocTapLastStudentInfoV1");
+    if (rawLast) {
+      const parsed = JSON.parse(rawLast);
+      if (parsed && typeof parsed === "object") {
+        hoTen = String(parsed.hoTen || "").trim();
+        lop = chuanHoaLopBangVang(parsed.lop || "");
+      }
+    }
+  } catch (_) {}
+  if (!hoTen || !lop) {
+    try {
+      const rawPp = localStorage.getItem("hocTapStudentPassportV1");
+      if (rawPp) {
+        const pp = JSON.parse(rawPp);
+        if (pp && typeof pp === "object") {
+          if (!hoTen && pp.displayName) hoTen = String(pp.displayName).trim();
+          if (!lop && pp.className) lop = chuanHoaLopBangVang(pp.className);
+        }
+      }
+    } catch (_) {}
+  }
+  return {
+    hoTenKey: hoTen.toLocaleLowerCase("vi"),
+    lopKey: lop.toLocaleLowerCase("vi")
+  };
+}
+
+function laChinhEmTrenBangVang(entry, meInfo) {
+  if (!entry || !meInfo || !meInfo.hoTenKey) return false;
+  const entryName = String(entry.hoTen || "").trim().toLocaleLowerCase("vi");
+  const entryClass = chuanHoaLopBangVang(entry.lop || "").toLocaleLowerCase("vi");
+  if (entryName !== meInfo.hoTenKey) return false;
+  if (meInfo.lopKey && entryClass && entryClass !== meInfo.lopKey) return false;
+  return true;
+}
+
+function taoMauBadgeLop(lop) {
+  const s = chuanHoaLopBangVang(lop);
+  if (!s) return "is-tone-0";
+  let hash = 0;
+  for (let i = 0; i < s.length; i += 1) {
+    hash = ((hash << 5) - hash) + s.charCodeAt(i);
+    hash |= 0;
+  }
+  return `is-tone-${Math.abs(hash) % 6}`;
+}
+
+function dinhDangThoiGianTuongDoi(isoStr) {
+  if (!isoStr) return "";
+  const ts = Date.parse(isoStr);
+  if (!Number.isFinite(ts)) return "";
+  const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+  if (diffSec < 45) return "vừa xong";
+  const diffMin = Math.floor(diffSec / 60);
+  if (diffMin < 60) return `${diffMin} phút trước`;
+  const diffHour = Math.floor(diffMin / 60);
+  if (diffHour < 24) {
+    const nowDay = new Date().toDateString();
+    const recDay = new Date(ts).toDateString();
+    if (nowDay !== recDay) return "Hôm qua";
+    return `${diffHour} giờ trước`;
+  }
+  const dNow = new Date();
+  const yest = new Date(dNow.getFullYear(), dNow.getMonth(), dNow.getDate() - 1);
+  const dRec = new Date(ts);
+  if (dRec.toDateString() === yest.toDateString()) return "Hôm qua";
+  const dd = String(dRec.getDate()).padStart(2, "0");
+  const mm = String(dRec.getMonth() + 1).padStart(2, "0");
+  const hh = String(dRec.getHours()).padStart(2, "0");
+  const mi = String(dRec.getMinutes()).padStart(2, "0");
+  return `${dd}/${mm} ${hh}:${mi}`;
+}
+
+function dinhDangThoiLuongGiay(sec) {
+  const n = Number(sec);
+  if (!Number.isFinite(n) || n <= 0) return "";
+  const total = Math.round(n);
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = total % 60;
+  if (h > 0) return `${h}g ${String(m).padStart(2, "0")}p`;
+  return `${String(m).padStart(2, "0")}p ${String(s).padStart(2, "0")}s`;
+}
+
+function dinhDangDiemBangVang(diem) {
+  const n = Number(diem);
+  if (!Number.isFinite(n)) return "0.00";
+  return n.toFixed(2);
+}
+
+function capNhatTrangThaiLiveBangVang(customText = "", isError = false) {
+  const pill = document.getElementById("honorRollLiveStatus");
+  const txt = document.getElementById("honorRollLiveText");
+  if (!pill || !txt) return;
+  pill.classList.toggle("is-error", Boolean(isError));
+  if (customText) {
+    txt.textContent = customText;
+    return;
+  }
+  if (!honorRollLastFetchAt) {
+    txt.textContent = "Đang đồng bộ...";
+    return;
+  }
+  const sec = Math.max(0, Math.floor((Date.now() - honorRollLastFetchAt) / 1000));
+  txt.textContent = sec < 5
+    ? "Trực tiếp · Vừa cập nhật"
+    : `Trực tiếp · Cập nhật ${sec} giây trước`;
+}
+
+function capNhatNhanThoiGianTuongDoiTrenDOM() {
+  document.querySelectorAll("#bangVangTrangChu [data-rel-time]").forEach((el) => {
+    const iso = el.getAttribute("data-rel-time");
+    if (!iso) return;
+    const label = dinhDangThoiGianTuongDoi(iso);
+    if (label) el.textContent = label;
+  });
+}
+
+function dongBoDanhSachBaiHocBangVang(serverLessons = [], serverSelectedId = "") {
+  const select = document.getElementById("honorRollLessonSelect");
+  const cta = document.getElementById("btnHonorRollTakeQuiz");
+  if (!select) return;
+
+  const merged = [];
+  const seen = new Set();
+  const pushOption = (id, title, badgeText) => {
+    const cleanId = String(id || "").trim();
+    if (!cleanId || seen.has(cleanId)) return;
+    seen.add(cleanId);
+    merged.push({ id: cleanId, title: String(title || cleanId).trim(), badgeText: badgeText || "" });
+  };
+
+  if (Array.isArray(serverLessons)) {
+    serverLessons.forEach((l) => {
+      if (!l || !l.id) return;
+      const hi = Number(l.highScoreCount || 0);
+      pushOption(l.id, l.title || l.id, hi > 0 ? ` (${hi} ★)` : "");
+    });
+  }
+  if (Array.isArray(duLieuBaiHoc)) {
+    duLieuBaiHoc.forEach((row) => {
+      if (!row) return;
+      const id = String(row[0] || row[1] || "").trim();
+      const title = String(row[1] || "Bài học").trim();
+      const lop = row[10] ? ` · Lớp ${row[10]}` : "";
+      pushOption(id, `${title}${lop}`, "");
+    });
+  }
+
+  const prevVal = honorRollSelectedLessonId || select.value;
+  select.replaceChildren();
+  if (merged.length === 0) {
+    select.add(new Option("Chưa có bài học nào", ""));
+    select.disabled = true;
+  } else {
+    select.disabled = false;
+    merged.forEach((item) => {
+      select.add(new Option(`${item.title}${item.badgeText}`, item.id));
+    });
+  }
+
+  const candidate = prevVal && seen.has(prevVal)
+    ? prevVal
+    : (serverSelectedId && seen.has(serverSelectedId) ? serverSelectedId : (merged[0] ? merged[0].id : ""));
+  if (candidate) {
+    select.value = candidate;
+    honorRollSelectedLessonId = candidate;
+  }
+
+  if (cta) {
+    cta.href = honorRollSelectedLessonId
+      ? `lam-bai.html?bai=${encodeURIComponent(honorRollSelectedLessonId)}`
+      : "lam-bai.html";
+  }
+}
+
+function apDungTrangThaiThuGonBangVang(collapsed) {
+  honorRollCollapsed = Boolean(collapsed);
+  const card = document.getElementById("bangVangTrangChu");
+  const body = document.getElementById("honorRollBody");
+  const btn = document.getElementById("btnToggleHonorRollCollapse");
+  if (card) card.classList.toggle("is-collapsed", honorRollCollapsed);
+  if (body) body.hidden = honorRollCollapsed;
+  if (btn) {
+    btn.setAttribute("aria-expanded", String(!honorRollCollapsed));
+    btn.textContent = honorRollCollapsed ? "Mở rộng" : "Thu gọn";
+  }
+}
+
+function thuGonBangVang() {
+  apDungTrangThaiThuGonBangVang(!honorRollCollapsed);
+  try {
+    sessionStorage.setItem(KHOA_BANG_VANG_THU_GON, honorRollCollapsed ? "1" : "0");
+  } catch (_) {}
+  if (!honorRollCollapsed && (Date.now() - honorRollLastFetchAt > 15000)) {
+    taiBangVangTrangChu(false);
+  }
+}
+
+function renderBangVangTrangChu(data) {
+  const tickerEl = document.getElementById("honorRollTicker");
+  const podiumEl = document.getElementById("honorRollPodium");
+  const listEl = document.getElementById("honorRollList");
+  const metaEl = document.getElementById("honorRollSummaryMeta");
+  const myRankEl = document.getElementById("honorRollMyRank");
+  if (!podiumEl || !listEl) return;
+
+  const entries = Array.isArray(data && data.entries) ? data.entries : [];
+  const highlights = Array.isArray(data && data.recentHighlights) ? data.recentHighlights.slice(0, 3) : [];
+  const totalParticipants = Number(data && data.totalParticipants || 0);
+  const totalHighScorers = Number(data && data.totalHighScorers || entries.length);
+  const meInfo = docThongTinHocSinhHienTai();
+
+  if (metaEl) {
+    metaEl.textContent = (totalParticipants > 0 || totalHighScorers > 0)
+      ? `${totalHighScorers} học sinh xuất sắc/giỏi · ${totalParticipants} bạn tham gia`
+      : "Chưa có lượt đạt từ 8.0 điểm";
+  }
+
+  // Highlight thứ hạng của chính em
+  if (myRankEl) {
+    const myEntry = entries.find((e) => laChinhEmTrenBangVang(e, meInfo));
+    if (myEntry) {
+      myRankEl.textContent = `🎉 Em đang xếp hạng #${myEntry.rank} trên Bảng Vàng bài này (${dinhDangDiemBangVang(myEntry.diem)}/10đ)!`;
+      myRankEl.hidden = false;
+    } else {
+      myRankEl.hidden = true;
+      myRankEl.textContent = "";
+    }
+  }
+
+  // Dải tin nóng thời gian thực
+  if (tickerEl) {
+    if (highlights.length > 0) {
+      tickerEl.innerHTML = highlights.map((h) => {
+        const cls = chuanHoaLopBangVang(h.lop || "");
+        const rel = dinhDangThoiGianTuongDoi(h.submittedAt);
+        const relHtml = h.submittedAt
+          ? ` · <span data-rel-time="${maHoaHTML(h.submittedAt)}">${maHoaHTML(rel || "mới đây")}</span>`
+          : "";
+        return `<span class="honor-ticker-item">🔥 <strong>${maHoaHTML(h.hoTen || "Học sinh")}</strong>${cls ? ` (${maHoaHTML(cls)})` : ""} vừa đạt <strong>${dinhDangDiemBangVang(h.diem)}đ</strong>${relHtml}</span>`;
+      }).join("");
+      tickerEl.hidden = false;
+    } else {
+      tickerEl.innerHTML = "";
+      tickerEl.hidden = true;
+    }
+  }
+
+  if (entries.length === 0) {
+    podiumEl.innerHTML = `<div class="honor-empty-box">🌟 Chưa có học sinh nào ghi danh từ 8.0 điểm ở mốc thời gian này. Hãy là người đầu tiên bước lên bục vinh danh nhé!</div>`;
+    listEl.innerHTML = "";
+    return;
+  }
+
+  // Bục vinh danh Top 3
+  const top3 = entries.slice(0, 3);
+  const medals = { 1: "🥇 Hạng 1", 2: "🥈 Hạng 2", 3: "🥉 Hạng 3" };
+  podiumEl.innerHTML = top3.map((e, idx) => {
+    const rank = Number(e.rank || (idx + 1));
+    const isMe = laChinhEmTrenBangVang(e, meInfo);
+    const cls = chuanHoaLopBangVang(e.lop || "");
+    const dur = dinhDangThoiLuongGiay(e.elapsedSec);
+    const rel = dinhDangThoiGianTuongDoi(e.submittedAt);
+    const toneCls = taoMauBadgeLop(cls);
+    return `
+      <article class="honor-podium-card is-rank-${rank}${isMe ? " is-me" : ""}">
+        <div class="honor-podium-medal">${medals[rank] || `Hạng ${rank}`}</div>
+        <div class="honor-podium-name">${maHoaHTML(e.hoTen || "Học sinh")}${isMe ? ` <span class="honor-me-badge">⭐ Em</span>` : ""}</div>
+        <div class="honor-podium-meta">
+          ${cls ? `<span class="honor-class-badge ${toneCls}">${maHoaHTML(cls)}</span>` : ""}
+          ${e.attemptCount > 1 ? `<span class="honor-attempt-mini">${e.attemptCount} lượt</span>` : ""}
+        </div>
+        <div class="honor-podium-score">${dinhDangDiemBangVang(e.diem)}<span>/10</span></div>
+        <div class="honor-podium-sub">
+          ${dur ? `<span>⏱️ ${maHoaHTML(dur)}</span>` : ""}
+          ${e.submittedAt ? `<span data-rel-time="${maHoaHTML(e.submittedAt)}">${maHoaHTML(rel)}</span>` : ""}
+        </div>
+      </article>
+    `;
+  }).join("");
+
+  // Bảng xếp hạng Top 4–15
+  const rest = entries.slice(3);
+  if (rest.length === 0) {
+    listEl.innerHTML = "";
+    return;
+  }
+  listEl.innerHTML = rest.map((e, idx) => {
+    const rank = Number(e.rank || (idx + 4));
+    const isMe = laChinhEmTrenBangVang(e, meInfo);
+    const cls = chuanHoaLopBangVang(e.lop || "");
+    const dur = dinhDangThoiLuongGiay(e.elapsedSec);
+    const rel = dinhDangThoiGianTuongDoi(e.submittedAt);
+    const toneCls = taoMauBadgeLop(cls);
+    return `
+      <div class="honor-list-row${isMe ? " is-me" : ""}">
+        <span class="honor-rank-num">#${rank}</span>
+        <div class="honor-list-student">
+          <div class="honor-list-name">${maHoaHTML(e.hoTen || "Học sinh")}${isMe ? ` <span class="honor-me-badge">⭐ Em</span>` : ""}</div>
+          <div class="honor-list-tags">
+            ${cls ? `<span class="honor-class-badge ${toneCls}">${maHoaHTML(cls)}</span>` : ""}
+            <span>${e.attemptCount || 1} lượt</span>
+            ${dur ? `<span>⏱️ ${maHoaHTML(dur)}</span>` : ""}
+            ${e.submittedAt ? `<span data-rel-time="${maHoaHTML(e.submittedAt)}">${maHoaHTML(rel)}</span>` : ""}
+          </div>
+        </div>
+        <strong class="honor-list-score">${dinhDangDiemBangVang(e.diem)}</strong>
+      </div>
+    `;
+  }).join("");
+}
+
+async function taiBangVangTrangChu(manual = false) {
+  const section = document.getElementById("bangVangTrangChu");
+  const podiumEl = document.getElementById("honorRollPodium");
+  const listEl = document.getElementById("honorRollList");
+  const refreshBtn = document.getElementById("btnRefreshHonorRoll");
+  if (!section || !podiumEl || honorRollFetching) return;
+
+  honorRollFetching = true;
+  if (refreshBtn) refreshBtn.disabled = true;
+  if (manual || !honorRollDataCache) {
+    capNhatTrangThaiLiveBangVang("Đang đồng bộ...");
+  }
+  if (!honorRollDataCache) {
+    podiumEl.innerHTML = `<div class="honor-empty-box">⏳ Đang tải Bảng Vàng thành tích...</div>`;
+  }
+
+  try {
+    const lessonId = honorRollSelectedLessonId || "";
+    const url = `${SCRIPT_URL}?action=getHonorRoll&lessonId=${encodeURIComponent(lessonId)}&period=${encodeURIComponent(honorRollPeriod)}&minScore=8&limit=15`;
+    const res = await fetch(url, { cache: "no-store" });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    if (!data || data.success === false) {
+      const errMsg = String((data && data.error) || "Chưa tải được Bảng Vàng");
+      if (/Hành động không hợp lệ|Unknown action/i.test(errMsg)) {
+        podiumEl.innerHTML = `<div class="honor-empty-box">ℹ️ Máy chủ chưa cập nhật API <code>getHonorRoll</code>. Thầy vui lòng cập nhật lại <code>lesson_backend.gs</code> trên Google Apps Script để kích hoạt Bảng Vàng thời gian thực.</div>`;
+        if (listEl) listEl.innerHTML = "";
+        capNhatTrangThaiLiveBangVang("Chờ cập nhật backend", true);
+        return;
+      }
+      throw new Error(errMsg);
+    }
+
+    honorRollDataCache = data;
+    honorRollLastFetchAt = Date.now();
+    dongBoDanhSachBaiHocBangVang(data.lessons || [], data.selectedLessonId || "");
+    renderBangVangTrangChu(data);
+    capNhatTrangThaiLiveBangVang();
+  } catch (err) {
+    console.warn("Không tải được Bảng Vàng:", err);
+    if (!honorRollDataCache) {
+      podiumEl.innerHTML = `<div class="honor-empty-box">⚠️ Chưa thể kết nối Bảng Vàng lúc này. Bấm 🔄 để thử lại sau.</div>`;
+      if (listEl) listEl.innerHTML = "";
+    }
+    capNhatTrangThaiLiveBangVang("Tạm mất kết nối", true);
+  } finally {
+    honorRollFetching = false;
+    if (refreshBtn) refreshBtn.disabled = false;
+  }
+}
+
+function doiBaiHocBangVang() {
+  const select = document.getElementById("honorRollLessonSelect");
+  const cta = document.getElementById("btnHonorRollTakeQuiz");
+  honorRollSelectedLessonId = select ? String(select.value || "").trim() : "";
+  if (cta) {
+    cta.href = honorRollSelectedLessonId
+      ? `lam-bai.html?bai=${encodeURIComponent(honorRollSelectedLessonId)}`
+      : "lam-bai.html";
+  }
+  honorRollDataCache = null;
+  taiBangVangTrangChu(true);
+}
+
+function chonKyBangVang(period) {
+  honorRollPeriod = (period === "today" || period === "week") ? period : "all";
+  document.querySelectorAll(".honor-period-btn").forEach((btn) => {
+    const active = btn.dataset.period === honorRollPeriod;
+    btn.classList.toggle("is-active", active);
+    btn.setAttribute("aria-pressed", String(active));
+  });
+  taiBangVangTrangChu(true);
+}
+
+function capNhatGiaoDienNutChieuBangVang(active) {
+  const btn = document.getElementById("btnProjectorHonorRoll");
+  if (btn) {
+    btn.textContent = active ? "✕ Thoát chiếu" : "📺 Chiếu lớp";
+    btn.setAttribute("aria-pressed", String(active));
+  }
+}
+
+function batTatChieuBangVang(forceState) {
+  const section = document.getElementById("bangVangTrangChu");
+  if (!section) return;
+  const shouldOpen = typeof forceState === "boolean"
+    ? forceState
+    : !section.classList.contains("is-projector-mode");
+
+  if (shouldOpen && honorRollCollapsed) {
+    apDungTrangThaiThuGonBangVang(false);
+  }
+  section.classList.toggle("is-projector-mode", shouldOpen);
+  document.body.classList.toggle("honor-roll-projector-open", shouldOpen);
+  capNhatGiaoDienNutChieuBangVang(shouldOpen);
+
+  if (shouldOpen) {
+    try {
+      if (section.requestFullscreen && !document.fullscreenElement) {
+        const p = section.requestFullscreen();
+        if (p && typeof p.catch === "function") p.catch(() => {});
+      }
+    } catch (_) {}
+  } else {
+    try {
+      if (document.fullscreenElement === section && document.exitFullscreen) {
+        const p = document.exitFullscreen();
+        if (p && typeof p.catch === "function") p.catch(() => {});
+      }
+    } catch (_) {}
+  }
+}
+
+function lenLichTaiLaiBangVangNhanh() {
+  if (honorRollPingTimer) clearTimeout(honorRollPingTimer);
+  honorRollPingTimer = setTimeout(() => {
+    honorRollPingTimer = null;
+    if (!honorRollCollapsed) taiBangVangTrangChu(false);
+  }, 800);
+}
+
+function khoiTaoBangVangTrangChu() {
+  const section = document.getElementById("bangVangTrangChu");
+  if (!section) return;
+
+  try {
+    const savedCollapsed = sessionStorage.getItem(KHOA_BANG_VANG_THU_GON) === "1";
+    apDungTrangThaiThuGonBangVang(savedCollapsed);
+  } catch (_) {}
+
+  dongBoDanhSachBaiHocBangVang(
+    honorRollDataCache && Array.isArray(honorRollDataCache.lessons) ? honorRollDataCache.lessons : [],
+    honorRollDataCache ? honorRollDataCache.selectedLessonId : ""
+  );
+
+  if (!honorRollListenersBound) {
+    honorRollListenersBound = true;
+
+    honorRollPollTimer = setInterval(() => {
+      if (document.visibilityState === "visible" && !honorRollCollapsed) {
+        taiBangVangTrangChu(false);
+      }
+    }, 25000);
+
+    honorRollTickTimer = setInterval(() => {
+      if (honorRollLastFetchAt) capNhatTrangThaiLiveBangVang();
+      capNhatNhanThoiGianTuongDoiTrenDOM();
+    }, 10000);
+
+    document.addEventListener("visibilitychange", () => {
+      if (
+        document.visibilityState === "visible"
+        && !honorRollCollapsed
+        && (Date.now() - honorRollLastFetchAt > 15000)
+      ) {
+        taiBangVangTrangChu(false);
+      }
+    });
+
+    window.addEventListener("storage", (ev) => {
+      if (ev && ev.key === KHOA_HONOR_ROLL_PING_HOME) {
+        lenLichTaiLaiBangVangNhanh();
+      }
+    });
+
+    try {
+      if (typeof BroadcastChannel === "function") {
+        const ch = new BroadcastChannel(HONOR_ROLL_CHANNEL_HOME);
+        ch.addEventListener("message", () => {
+          lenLichTaiLaiBangVangNhanh();
+        });
+      }
+    } catch (_) {}
+
+    document.addEventListener("keydown", (ev) => {
+      if (ev.key === "Escape" && section.classList.contains("is-projector-mode")) {
+        batTatChieuBangVang(false);
+      }
+    });
+
+    document.addEventListener("fullscreenchange", () => {
+      if (!document.fullscreenElement && section.classList.contains("is-projector-mode")) {
+        section.classList.remove("is-projector-mode");
+        document.body.classList.remove("honor-roll-projector-open");
+        capNhatGiaoDienNutChieuBangVang(false);
+      }
+    });
+  }
+
+  if (!honorRollCollapsed) {
+    taiBangVangTrangChu(false);
+  }
+}
+
+window.taiBangVangTrangChu = taiBangVangTrangChu;
+window.doiBaiHocBangVang = doiBaiHocBangVang;
+window.chonKyBangVang = chonKyBangVang;
+window.batTatChieuBangVang = batTatChieuBangVang;
+window.thuGonBangVang = thuGonBangVang;
