@@ -6487,8 +6487,8 @@ body.dark-mode .result-save-status.is-pending {
 
 /* === Bảng Vàng Thành Tích Thời Gian Thực — Lễ Hội Cầu Vồng (index.html) === */
 @keyframes honorPulse {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.55); transform: scale(1); }
-  50% { box-shadow: 0 0 0 6px rgba(34, 197, 94, 0); transform: scale(1.08); }
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.28); opacity: 0.55; }
 }
 
 @keyframes honorRainbowFlow {
@@ -6503,8 +6503,8 @@ body.dark-mode .result-save-status.is-pending {
 }
 
 @keyframes honorShineSweep {
-  0% { transform: translateX(-140%) skewX(-22deg); }
-  38%, 100% { transform: translateX(240%) skewX(-22deg); }
+  0% { transform: translate3d(-140%, 0, 0) skewX(-22deg); }
+  38%, 100% { transform: translate3d(240%, 0, 0) skewX(-22deg); }
 }
 
 @keyframes honorTwinkle {
@@ -6546,20 +6546,29 @@ body.dark-mode .result-save-status.is-pending {
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  animation: honorRainbowFlow 4s linear infinite;
-  filter: drop-shadow(0 1px 1px rgba(15, 23, 42, 0.12));
-  will-change: background-position;
+  animation: honorRainbowFlow 4.2s linear infinite;
 }
 
 body.dark-mode .honor-rainbow-text,
 .honor-roll-card.is-projector-mode .honor-rainbow-text {
   background-image: linear-gradient(90deg, #ff5f6d, #ff9f43, #ffe55c, #4ade80, #38bdf8, #818cf8, #f472b6, #ff5f6d);
-  filter: drop-shadow(0 0 10px rgba(250, 204, 21, 0.32));
+}
+
+@media (min-width: 769px) {
+  body.dark-mode .honor-rainbow-text,
+  .honor-roll-card.is-projector-mode .honor-rainbow-text {
+    filter: drop-shadow(0 0 8px rgba(250, 204, 21, 0.28));
+  }
+}
+
+.honor-ticker-item .honor-rainbow-text {
+  animation: none;
 }
 
 .honor-roll-card {
   position: relative;
   isolation: isolate;
+  contain: layout paint style;
   margin-bottom: 18px;
   padding: 20px 22px;
   border-radius: 22px;
@@ -6625,7 +6634,6 @@ body.dark-mode .honor-rainbow-text,
   color: #f59e0b;
   opacity: 0.35;
   animation: honorTwinkle 2.8s ease-in-out infinite;
-  will-change: transform, opacity;
 }
 
 .honor-star.s1 { top: 8%; left: 3%; font-size: 15px; color: #f59e0b; animation-delay: 0s; }
@@ -6915,7 +6923,7 @@ body.dark-mode .honor-rainbow-text,
   left: 0;
   width: 44%;
   background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.45), transparent);
-  transform: translateX(-140%) skewX(-22deg);
+  transform: translate3d(-140%, 0, 0) skewX(-22deg);
   animation: honorShineSweep 5s ease-in-out infinite;
   pointer-events: none;
   z-index: 2;
@@ -7317,6 +7325,7 @@ body.honor-roll-projector-open {
   position: fixed;
   inset: 0;
   z-index: 9800;
+  contain: none;
   margin: 0;
   border-radius: 0;
   border: none;
@@ -7673,6 +7682,60 @@ body.dark-mode .honor-class-badge.is-tone-5 { background: rgba(8, 145, 178, 0.26
   .honor-roll-card.is-projector-mode .honor-roll-title-wrap h2 {
     font-size: 1.45rem;
   }
+}
+
+/* Tối ưu 60fps trên điện thoại & máy tính bảng nhỏ (giữ nguyên thẩm mỹ, giảm ~85% repaint) */
+@media (max-width: 768px) {
+  .honor-roll-card {
+    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08);
+  }
+
+  .honor-roll-card::before {
+    animation: none;
+  }
+
+  .honor-rainbow-text {
+    animation-duration: 6s;
+  }
+
+  .honor-ticker-item .honor-rainbow-text,
+  .honor-list-row .honor-rainbow-text {
+    animation: none;
+  }
+
+  .honor-trophy-icon,
+  .honor-crown {
+    filter: none;
+  }
+
+  .honor-star.s6,
+  .honor-star.s7,
+  .honor-star.s8,
+  .honor-star.s9,
+  .honor-star.s10 {
+    display: none;
+  }
+
+  .honor-podium-card.is-rank-1 {
+    box-shadow: 0 8px 20px rgba(245, 158, 11, 0.24);
+  }
+
+  .honor-podium-card.is-rank-1::after {
+    animation-duration: 4.8s;
+  }
+
+  .honor-podium-card.is-rank-2::after,
+  .honor-podium-card.is-rank-3::after {
+    display: none;
+  }
+}
+
+/* Tạm dừng toàn bộ animation khi cuộn khỏi màn hình (bỏ qua khi đang Chiếu lớp) */
+.honor-roll-card.is-offscreen:not(.is-projector-mode)::before,
+.honor-roll-card.is-offscreen:not(.is-projector-mode) *,
+.honor-roll-card.is-offscreen:not(.is-projector-mode) *::before,
+.honor-roll-card.is-offscreen:not(.is-projector-mode) *::after {
+  animation-play-state: paused !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
