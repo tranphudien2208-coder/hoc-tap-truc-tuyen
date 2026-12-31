@@ -28,7 +28,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css?v=20261231a">
-  <link rel="stylesheet" href="word-editor.css?v=20261231f">
+  <link rel="stylesheet" href="word-editor.css?v=20261231h">
   <style id="weDynamicPrintStyle"></style>
 </head>
 <body class="student-page we-body" data-page="word-editor">
@@ -63,6 +63,7 @@
           <label for="weDocTitle" class="sr-only">Tên tài liệu</label>
           <input type="text" id="weDocTitle" class="we-doc-title-input" value="Bai_Thuc_Hanh_Tin_Hoc" maxlength="80" title="Bấm để đổi tên tệp">
           <span id="weSaveStatus" class="we-save-status" role="status" aria-live="polite">Đã lưu tự động</span>
+          <button type="button" id="weNewDocBtn" class="we-btn-new" title="Dọn sạch trang, làm bài mới">🆕 Bài mới</button>
         </div>
       </div>
       <div class="we-doc-bar-right">
@@ -95,6 +96,16 @@
       <div class="we-tasks-links">
         <a class="we-tasks-mini-link" href="index.html">← Trang chủ</a>
         <a class="we-tasks-mini-link" href="cong-cu.html">Công cụ</a>
+      </div>
+    </div>
+
+    <!-- Banner khôi phục bản nháp cũ (chỉ hiện khi phát hiện nháp chưa nộp từ phiên trước / quá 35 phút) -->
+    <div id="weDraftRecoveryBanner" class="we-draft-banner we-no-print" hidden role="region" aria-label="Khôi phục bản nháp cũ">
+      <span id="weDraftBannerText" class="we-draft-banner-text">🕒 Phát hiện bản nháp chưa nộp trên máy này.</span>
+      <div class="we-draft-banner-actions">
+        <button type="button" id="weDraftRestoreBtn" class="we-draft-btn-restore">↩ Khôi phục nháp</button>
+        <button type="button" id="weDraftDiscardBtn" class="we-draft-btn-discard">🗑️ Xóa nháp cũ</button>
+        <button type="button" id="weDraftDismissBtn" class="we-draft-btn-close" aria-label="Ẩn thông báo">✕</button>
       </div>
     </div>
 
@@ -524,6 +535,7 @@
             <button type="button" class="btn-primary btn-sm" id="weSubOpenLookupFromReceiptBtn">🔎 Xem điểm</button>
           </div>
           <p id="weSubReceiptMeta" class="we-receipt-meta"></p>
+          <button type="button" id="weSubFinishCleanBtn" class="we-btn-finish-clean">🧹 Hoàn tất &amp; Dọn trang mới cho bạn tiết sau</button>
         </div>
       </div>
 
@@ -555,10 +567,10 @@
 
         <div id="weLookupResult" class="we-lookup-result" hidden></div>
 
-        <div class="we-lookup-history">
-          <h4>🕒 Lịch sử mã bài nộp trên máy này</h4>
+        <details class="we-lookup-history-details" id="weLookupHistoryDetails">
+          <summary>📂 Xem mã bài từng nộp trên máy này</summary>
           <div id="weLookupHistoryList" class="we-history-list"></div>
-        </div>
+        </details>
       </div>
 
       <div class="we-modal-foot">
@@ -586,7 +598,7 @@
   </footer>
 
   <script defer src="common.js?v=20261231a"></script>
-  <script defer src="word-editor.js?v=20261231g"></script>
+  <script defer src="word-editor.js?v=20261231h"></script>
   <script defer src="ai-chatbot.js?v=20261224"></script>
 </body>
 </html>

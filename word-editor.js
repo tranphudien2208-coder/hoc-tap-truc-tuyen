@@ -4,7 +4,14 @@
 
   const STORAGE_KEY = "tdth_word_mini_doc_v1";
   const SUBMITTED_STORAGE_KEY = "tdth_word_submitted_v1";
+  const SESSION_ID_KEY = "tdth_word_session_id";
+  const SESSION_CLASS_KEY = "tdth_word_cur_class";
+  const SESSION_MEMBERS_KEY = "tdth_word_cur_members";
+  const SESSION_GROUP_KEY = "tdth_word_cur_group";
+  const SESSION_DEDUP_KEY = "tdth_word_dedup_sig_v1";
+  const DRAFT_STALE_MS = 35 * 60 * 1000;
   const MAX_SUBMIT_HTML_CHARS = 42000;
+  const WELCOME_HTML = `<p>Xin chào! Hãy bắt đầu soạn thảo văn bản hoặc chọn một <strong>Bài mẫu thực hành</strong> ở góc trên bên phải để luyện tập nhé.</p>`;
   const FONT_SIZES = [10, 11, 12, 13, 14, 16, 18, 20, 24, 28, 36];
   const CM_TO_PX = 37.79527559;
 
@@ -201,6 +208,11 @@
   let activeTab = "home";
   let activePopoverKey = "";
   let saveTimer = null;
+  let hasDirtyChanges = false;
+  let isDraftSubmitted = false;
+  let submittedCodeInSession = "";
+  let pendingLegacyDraft = null;
+  let currentSessionId = "";
   let toastTimer = null;
   let undoStack = [];
   let redoStack = [];
@@ -1197,20 +1209,20 @@
     reader.onload = (ev) => {
       const img = new Image();
       img.onload = () => {
-        const maxW = 1200;
-        let w = img.naturalWidth;
-        let h = img.naturalHeight;
-        if (w > maxW) {
-          h = Math.round((h * maxW) / w);
-          w = maxW;
-        }
+        const maxSide = 800;
+        let w = img.naturalWidth || img.width || 1;
+        let h = img.naturalHeight || img.height || 1;
+        const ratio = Math.min(1, maxSide / Math.max(w, h));
+        w = Math.max(1, Math.round(w * ratio));
+        h = Math.max(1, Math.round(h * ratio));
         const canvas = document.createElement("canvas");
         canvas.width = w;
         canvas.height = h;
         const ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, w, h);
         ctx.drawImage(img, 0, 0, w, h);
-        const mime = file.type === "image/png" ? "image/png" : "image/jpeg";
-        const dataUrl = canvas.toDataURL(mime, 0.85);
+        const dataUrl = canvas.toDataURL("image/jpeg", 0.78);
         insertImage(dataUrl, file.name || "Ảnh tải lên");
       };
       img.src = ev.target.result;
@@ -1723,8 +1735,150 @@
     return clone.innerHTML;
   }
 
-  function saveToLocalStorage() {
+  function ensureCurrentSessionId() {
     try {
+      let sid = sessionStorage.getItem(SESSION_ID_KEY);
+      if (!sid) {
+        sid = `ws_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+        sessionStorage.setItem(SESSION_ID_KEY, sid);
+      }
+      currentSessionId = sid;
+      return sid;
+    } catch (_) {
+      if (!currentSessionId) currentSessionId = `ws_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+      return currentSessionId;
+    }
+  }
+
+  function hasMeaningfulDraftContent() {
+    if (coverHost && !coverHost.hidden && coverHost.innerHTML.trim()) return true;
+    if (editor.querySelector("img, table, .we-page-break")) return true;
+    const txt = (editor.textContent || "").replace(/\u200B/g, "").replace(/\s+/g, " ").trim();
+    if (!txt) return false;
+    if (txt.startsWith("Xin chào! Hãy bắt đầu soạn thảo văn bản")) return false;
+    return true;
+  }
+
+  function restoreSampleImagesInDom(rootEl) {
+    rootEl.querySelectorAll("img").forEach((imgEl) => {
+      const key = imgEl.getAttribute("data-sample-img") || SAMPLE_IMG_KEY_BY_SRC[imgEl.getAttribute("src") || ""];
+      if (key && SAMPLE_IMG_BY_KEY[key]) {
+        imgEl.setAttribute("data-sample-img", key);
+        if (!imgEl.getAttribute("src")) imgEl.src = SAMPLE_IMG_BY_KEY[key].src;
+      }
+    });
+  }
+
+  function applyDraftDataToEditor(data) {
+    if (!data || typeof data !== "object") return;
+    if (data.title) {
+      state.title = data.title;
+      if ($("weDocTitle")) $("weDocTitle").value = data.title;
+    }
+    if (data.coverHtml) {
+      state.coverHtml = data.coverHtml;
+      coverHost.innerHTML = data.coverHtml;
+      coverHost.hidden = false;
+    } else {
+      state.coverHtml = "";
+      coverHost.innerHTML = "";
+      coverHost.hidden = true;
+    }
+    editor.innerHTML = data.bodyHtml || "<p><br></p>";
+    restoreSampleImagesInDom(editor);
+    if (data.paperSize && PAPER_MM[data.paperSize]) state.paperSize = data.paperSize;
+    if (data.orientation === "landscape" || data.orientation === "portrait") state.orientation = data.orientation;
+    if (data.margins && typeof data.margins === "object") state.margins = { ...state.margins, ...data.margins };
+    if (data.border) state.border = data.border;
+    if (Number.isFinite(Number(data.zoom))) state.zoom = Number(data.zoom);
+    if (data.tasks && typeof data.tasks === "object") state.tasks = { ...state.tasks, ...data.tasks };
+    isDraftSubmitted = Boolean(data.submitted);
+    submittedCodeInSession = String(data.submittedCode || "");
+  }
+
+  function clearSessionStudentFields() {
+    try {
+      sessionStorage.removeItem(SESSION_CLASS_KEY);
+      sessionStorage.removeItem(SESSION_MEMBERS_KEY);
+      sessionStorage.removeItem(SESSION_GROUP_KEY);
+      sessionStorage.removeItem(SESSION_DEDUP_KEY);
+    } catch (_) {}
+    subMembers = [{ hoTen: "", vaiTro: "" }];
+    if ($("weSubClass")) $("weSubClass").value = "";
+    if ($("weSubGroupName")) $("weSubGroupName").value = "";
+    if ($("weSubTitle")) $("weSubTitle").value = "";
+    lastSubmissionSig = "";
+    lastSubmissionClientId = "";
+    lastSubmittedCode = "";
+  }
+
+  function resetDocumentToFresh(skipConfirm) {
+    if (!skipConfirm && hasMeaningfulDraftContent() && !isDraftSubmitted) {
+      if (!window.confirm("Bạn đang có bài chưa nộp. Dọn sạch để tạo trang mới hoàn toàn (xóa bài, trang bìa, checklist và tên/lớp)?")) {
+        return;
+      }
+    }
+    clearTimeout(saveTimer);
+    saveTimer = null;
+    clearFindMarks();
+    clearSelectedImg();
+    clearSelectedCells();
+    closePopover();
+
+    state.title = "Bai_Thuc_Hanh_Tin_Hoc";
+    state.coverHtml = "";
+    state.paperSize = "A4";
+    state.orientation = "portrait";
+    state.margins = { top: 2.54, right: 2.54, bottom: 2.54, left: 2.54 };
+    state.border = "none";
+    state.zoom = 100;
+    state.tasks = {
+      format: false,
+      align: false,
+      pageSetup: false,
+      picture: false,
+      table: false,
+      findReplace: false,
+      cover: false
+    };
+    isDraftSubmitted = false;
+    submittedCodeInSession = "";
+    hasDirtyChanges = false;
+    pendingLegacyDraft = null;
+    undoStack = [];
+    redoStack = [];
+
+    if ($("weDocTitle")) $("weDocTitle").value = state.title;
+    if ($("weTemplateSelect")) $("weTemplateSelect").value = "";
+    if (coverHost) {
+      coverHost.innerHTML = "";
+      coverHost.hidden = true;
+    }
+    editor.innerHTML = WELCOME_HTML;
+    lastSnapshot = editor.innerHTML;
+    clearSessionStudentFields();
+    try {
+      localStorage.removeItem(STORAGE_KEY);
+    } catch (_) {}
+
+    const banner = $("weDraftRecoveryBanner");
+    if (banner) banner.hidden = true;
+    const status = $("weSaveStatus");
+    if (status) status.textContent = "Trang mới sẵn sàng";
+
+    renderTaskChips();
+    applyPaperLayout();
+    if (window.innerWidth < 768) autoFitZoomForMobile();
+    updateStats();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    showToast("Đã dọn sạch trang mới!");
+  }
+
+  function saveToLocalStorage() {
+    clearTimeout(saveTimer);
+    saveTimer = null;
+    try {
+      const sid = ensureCurrentSessionId();
       const payload = {
         title: ($("weDocTitle")?.value || state.title).trim() || "Tai_Lieu",
         coverHtml: coverHost && !coverHost.hidden ? coverHost.innerHTML : "",
@@ -1735,9 +1889,13 @@
         border: state.border,
         zoom: state.zoom,
         tasks: state.tasks,
+        sessionId: sid,
+        submitted: isDraftSubmitted,
+        submittedCode: submittedCodeInSession,
         updatedAt: Date.now()
       };
       localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+      hasDirtyChanges = false;
       const status = $("weSaveStatus");
       if (status) {
         const now = new Date();
@@ -1750,43 +1908,79 @@
   }
 
   function scheduleSave() {
+    hasDirtyChanges = true;
+    isDraftSubmitted = false;
     clearTimeout(saveTimer);
-    saveTimer = setTimeout(saveToLocalStorage, 500);
+    saveTimer = setTimeout(saveToLocalStorage, 1500);
+  }
+
+  function formatDraftTimeHHMM(ts) {
+    if (!Number.isFinite(ts) || ts <= 0) return "";
+    const d = new Date(ts);
+    return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
   }
 
   function loadFromLocalStorage() {
+    ensureCurrentSessionId();
+    const params = new URLSearchParams(window.location.search || "");
+    const forceNew = params.get("new") === "1";
+    const urlLop = (params.get("lop") || "").trim().slice(0, 30);
+    if (urlLop) {
+      try { sessionStorage.setItem(SESSION_CLASS_KEY, urlLop); } catch (_) {}
+    }
+
+    if (forceNew) {
+      editor.innerHTML = WELCOME_HTML;
+      const status = $("weSaveStatus");
+      if (status) status.textContent = "Trang mới sẵn sàng";
+      return;
+    }
+
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) {
-        editor.innerHTML = `<p>Xin chào! Hãy bắt đầu soạn thảo văn bản hoặc chọn một <strong>Bài mẫu thực hành</strong> ở góc trên bên phải để luyện tập nhé.</p>`;
+        editor.innerHTML = WELCOME_HTML;
         return;
       }
       const data = JSON.parse(raw);
-      if (data.title) {
-        state.title = data.title;
-        $("weDocTitle").value = data.title;
+      // Nếu bài trước đã nộp xong -> luôn mở trang trắng sạch, reset checklist 0/7
+      if (data && data.submitted === true) {
+        editor.innerHTML = WELCOME_HTML;
+        const status = $("weSaveStatus");
+        if (status) status.textContent = "Trang mới sẵn sàng";
+        return;
       }
-      if (data.coverHtml) {
-        state.coverHtml = data.coverHtml;
-        coverHost.innerHTML = data.coverHtml;
-        coverHost.hidden = false;
+
+      const ageMs = Date.now() - (Number(data && data.updatedAt) || 0);
+      const isSameSession = Boolean(data && data.sessionId && data.sessionId === currentSessionId);
+      const isStale = !(Number(data && data.updatedAt) > 0) || ageMs > DRAFT_STALE_MS;
+      const hasBody = Boolean(data && data.bodyHtml && String(data.bodyHtml).replace(/<[^>]+>/g, "").replace(/\s+/g, "").trim() && !String(data.bodyHtml).includes("Xin chào! Hãy bắt đầu soạn thảo văn bản"));
+      const hasRealContent = hasBody || Boolean(data && data.coverHtml);
+
+      if (isSameSession && !isStale) {
+        // Đang trong cùng phiên trình duyệt (VD: lỡ bấm F5) -> tự khôi phục ngay
+        applyDraftDataToEditor(data);
+        return;
       }
-      editor.innerHTML = data.bodyHtml || "<p><br></p>";
-      editor.querySelectorAll("img").forEach((imgEl) => {
-        const key = imgEl.getAttribute("data-sample-img") || SAMPLE_IMG_KEY_BY_SRC[imgEl.getAttribute("src") || ""];
-        if (key && SAMPLE_IMG_BY_KEY[key]) {
-          imgEl.setAttribute("data-sample-img", key);
-          if (!imgEl.getAttribute("src")) imgEl.src = SAMPLE_IMG_BY_KEY[key].src;
+
+      // Khác phiên (tắt trình duyệt mở lại) hoặc quá 35 phút -> mặc định mở trang trắng mới sạch
+      editor.innerHTML = WELCOME_HTML;
+      const status = $("weSaveStatus");
+      if (status) status.textContent = "Trang mới sẵn sàng";
+      if (hasRealContent) {
+        pendingLegacyDraft = data;
+        const banner = $("weDraftRecoveryBanner");
+        const txt = $("weDraftBannerText");
+        const timeStr = formatDraftTimeHHMM(Number(data.updatedAt));
+        if (txt) {
+          txt.textContent = timeStr
+            ? `🕒 Phát hiện bản nháp chưa nộp lúc ${timeStr} trên máy này.`
+            : "🕒 Phát hiện bản nháp chưa nộp từ tiết trước trên máy này.";
         }
-      });
-      if (data.paperSize && PAPER_MM[data.paperSize]) state.paperSize = data.paperSize;
-      if (data.orientation === "landscape" || data.orientation === "portrait") state.orientation = data.orientation;
-      if (data.margins && typeof data.margins === "object") state.margins = { ...state.margins, ...data.margins };
-      if (data.border) state.border = data.border;
-      if (Number.isFinite(Number(data.zoom))) state.zoom = Number(data.zoom);
-      if (data.tasks && typeof data.tasks === "object") state.tasks = { ...state.tasks, ...data.tasks };
+        if (banner) banner.hidden = false;
+      }
     } catch (_) {
-      editor.innerHTML = "<p><br></p>";
+      editor.innerHTML = WELCOME_HTML;
     }
   }
 
@@ -2095,8 +2289,38 @@ ${coverBlock}
       scheduleSave();
     });
     $("weExportDocBtn").addEventListener("click", exportWordDoc);
+    $("weNewDocBtn")?.addEventListener("click", () => resetDocumentToFresh(false));
     $("weOpenSubmitBtn")?.addEventListener("click", openSubmitModal);
     $("weOpenLookupBtn")?.addEventListener("click", () => openLookupModal(""));
+    $("weDraftRestoreBtn")?.addEventListener("click", () => {
+      if (!pendingLegacyDraft) return;
+      applyDraftDataToEditor(pendingLegacyDraft);
+      pendingLegacyDraft = null;
+      const banner = $("weDraftRecoveryBanner");
+      if (banner) banner.hidden = true;
+      renderTaskChips();
+      applyPaperLayout();
+      updateStats();
+      lastSnapshot = editor.innerHTML;
+      saveToLocalStorage();
+      showToast("Đã khôi phục bản nháp cũ!");
+    });
+    $("weDraftDiscardBtn")?.addEventListener("click", () => {
+      pendingLegacyDraft = null;
+      try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
+      const banner = $("weDraftRecoveryBanner");
+      if (banner) banner.hidden = true;
+      showToast("Đã xóa bản nháp cũ.");
+    });
+    $("weDraftDismissBtn")?.addEventListener("click", () => {
+      const banner = $("weDraftRecoveryBanner");
+      if (banner) banner.hidden = true;
+    });
+    window.addEventListener("pagehide", () => {
+      if (hasDirtyChanges && !isDraftSubmitted && hasMeaningfulDraftContent()) {
+        saveToLocalStorage();
+      }
+    });
     $("wePrintBtn").addEventListener("click", () => {
       clearFindMarks();
       clearSelectedImg();
@@ -2239,6 +2463,95 @@ ${coverBlock}
   let subMembers = [{ hoTen: "", vaiTro: "" }];
   let isSubmittingWord = false;
   let lastSubmittedCode = "";
+  let lastSubmissionSig = "";
+  let lastSubmissionClientId = "";
+
+  function quickHashStr(str) {
+    let h = 2166136261;
+    const s = String(str || "");
+    for (let i = 0; i < s.length; i += 1) {
+      h ^= s.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return (h >>> 0).toString(36);
+  }
+
+  function getStableClientSubmissionId(sig) {
+    if (lastSubmissionSig === sig && lastSubmissionClientId) {
+      return lastSubmissionClientId;
+    }
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(SESSION_DEDUP_KEY) || "null");
+      if (saved && saved.sig === sig && saved.id) {
+        lastSubmissionSig = sig;
+        lastSubmissionClientId = saved.id;
+        return saved.id;
+      }
+    } catch (_) {}
+    const freshId = `wd_${quickHashStr(sig)}_${Date.now().toString(36)}`;
+    lastSubmissionSig = sig;
+    lastSubmissionClientId = freshId;
+    try {
+      sessionStorage.setItem(SESSION_DEDUP_KEY, JSON.stringify({ sig, id: freshId }));
+    } catch (_) {}
+    return freshId;
+  }
+
+  function isRetryableSubmitError(err, httpStatus) {
+    if (httpStatus === 429 || httpStatus === 500 || httpStatus === 502 || httpStatus === 503 || httpStatus === 504) {
+      return true;
+    }
+    const msg = String((err && err.message) || err || "");
+    if (err && err.name === "AbortError") return true;
+    if (/failed to fetch|networkerror|load failed|lock|timeout|quá nhiều lệnh|bận|concurrent|try again|hết thời gian/i.test(msg)) {
+      return true;
+    }
+    return false;
+  }
+
+  async function postWordSubmissionWithRetry(apiUrl, bodyObj) {
+    const maxAttempts = 3;
+    let lastErr = null;
+    for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+      if (attempt > 1) {
+        const jitterMs = 1500 + Math.floor(Math.random() * 2300);
+        setSubStatus(`⏳ Phòng máy đang nộp đông, tự động thử gửi lại (lần ${attempt}/${maxAttempts})...`, "");
+        await new Promise((r) => setTimeout(r, jitterMs));
+      } else {
+        setSubStatus("⏳ Đang gửi bài lên hệ thống thầy cô...", "");
+      }
+
+      const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+      const timer = controller ? setTimeout(() => controller.abort(), 25000) : null;
+      try {
+        const res = await fetch(apiUrl, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(bodyObj),
+          signal: controller ? controller.signal : undefined
+        });
+        let data = null;
+        try {
+          data = await res.json();
+        } catch (_) {
+          throw Object.assign(new Error("Máy chủ phản hồi tạm gián đoạn."), { status: res.status });
+        }
+        if (!res.ok || (!data.ok && !data.success) || !data.submissionCode) {
+          const err = new Error((data && data.error) || "Máy chủ chưa xác nhận được bài nộp.");
+          err.status = res.status;
+          throw err;
+        }
+        return data;
+      } catch (err) {
+        lastErr = err;
+        const canRetry = attempt < maxAttempts && isRetryableSubmitError(err, err && err.status);
+        if (!canRetry) throw err;
+      } finally {
+        if (timer) clearTimeout(timer);
+      }
+    }
+    throw lastErr || new Error("Không thể gửi bài sau nhiều lần thử.");
+  }
 
   function getScriptApiUrl() {
     if (typeof SCRIPT_URL !== "undefined" && SCRIPT_URL) return SCRIPT_URL;
@@ -2503,18 +2816,35 @@ ${coverBlock}
     clearSelectedCells();
     closePopover();
 
-    const pass = readPassportDefaults();
-    const hist = readSubmittedHistory();
+    // Chỉ khôi phục Lớp / Họ tên trong đúng phiên hiện tại (sessionStorage) — không lấy dữ liệu học sinh tiết trước từ localStorage
+    let sessClass = "";
+    let sessGroup = "";
+    let sessMembers = null;
+    try {
+      sessClass = sessionStorage.getItem(SESSION_CLASS_KEY) || "";
+      sessGroup = sessionStorage.getItem(SESSION_GROUP_KEY) || "";
+      const rawMem = sessionStorage.getItem(SESSION_MEMBERS_KEY);
+      if (rawMem) {
+        const parsed = JSON.parse(rawMem);
+        if (Array.isArray(parsed) && parsed.length) sessMembers = parsed;
+      }
+    } catch (_) {}
+
     const clsEl = $("weSubClass");
     if (clsEl && !clsEl.value.trim()) {
-      clsEl.value = pass.cls || (hist[0] && hist[0].lop) || "";
+      clsEl.value = sessClass;
+    }
+    const grpEl = $("weSubGroupName");
+    if (grpEl && !grpEl.value.trim()) {
+      grpEl.value = sessGroup;
     }
     const titleEl = $("weSubTitle");
     if (titleEl) titleEl.value = suggestTitleForSubmit();
 
-    if (!subMembers.length || !subMembers[0].hoTen) {
-      const prevName = (hist[0] && hist[0].members && hist[0].members[0] && hist[0].members[0].hoTen) || pass.name || "";
-      subMembers = [{ hoTen: prevName, vaiTro: "" }];
+    if ((!subMembers.length || !subMembers[0].hoTen) && sessMembers) {
+      subMembers = sessMembers;
+    } else if (!subMembers.length) {
+      subMembers = [{ hoTen: "", vaiTro: "" }];
     }
     setSubMode(subMode);
     renderSubSkillSummary();
@@ -2584,30 +2914,34 @@ ${coverBlock}
         margins: state.margins,
         border: state.border
       };
-      const clientSubmissionId = `wd_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+      const normLop = lop.replace(/\s+/g, "").toUpperCase();
+      const memSig = validMembers.map((m) => `${m.hoTen.toLowerCase()}:${(m.vaiTro || "").toLowerCase()}`).join("|");
+      const submissionSig = `${normLop}|${tenNhom.toLowerCase()}|${tieuDeBai.toLowerCase()}|${memSig}|${packagedHtml.length}|${quickHashStr(packagedHtml)}`;
+      const clientSubmissionId = getStableClientSubmissionId(submissionSig);
 
-      setSubStatus("⏳ Đang gửi bài lên hệ thống thầy cô...", "");
-      const res = await fetch(apiUrl, {
-        method: "POST",
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify({
-          action: "submitWordSubmission",
-          lop,
-          tenNhom,
-          tieuDeBai,
-          members: validMembers,
-          cauHinhTrangJSON: JSON.stringify(pageConfig),
-          thongKeKyNangJSON: JSON.stringify(skills),
-          noiDungHTML: packagedHtml,
-          clientSubmissionId
-        })
+      // Lưu tạm thông tin lớp/tên trong phiên hiện tại (sessionStorage) để lỡ retry không phải gõ lại
+      try {
+        sessionStorage.setItem(SESSION_CLASS_KEY, lop);
+        sessionStorage.setItem(SESSION_GROUP_KEY, tenNhom);
+        sessionStorage.setItem(SESSION_MEMBERS_KEY, JSON.stringify(validMembers));
+      } catch (_) {}
+
+      const data = await postWordSubmissionWithRetry(apiUrl, {
+        action: "submitWordSubmission",
+        lop,
+        tenNhom,
+        tieuDeBai,
+        members: validMembers,
+        cauHinhTrangJSON: JSON.stringify(pageConfig),
+        thongKeKyNangJSON: JSON.stringify(skills),
+        noiDungHTML: packagedHtml,
+        clientSubmissionId
       });
-      const data = await res.json();
-      if (!res.ok || (!data.ok && !data.success) || !data.submissionCode) {
-        throw new Error((data && data.error) || "Máy chủ chưa xác nhận được bài nộp.");
-      }
 
       lastSubmittedCode = data.submissionCode;
+      isDraftSubmitted = true;
+      submittedCodeInSession = data.submissionCode;
+      saveToLocalStorage();
       upsertSubmittedHistory({
         submissionCode: data.submissionCode,
         lop,
@@ -2777,6 +3111,11 @@ ${coverBlock}
       }
     });
     $("weSubOpenLookupFromReceiptBtn")?.addEventListener("click", () => openLookupModal(lastSubmittedCode));
+    $("weSubFinishCleanBtn")?.addEventListener("click", () => {
+      closeSubmitModal();
+      resetDocumentToFresh(true);
+      showToast("Đã dọn sạch trang mới cho bạn tiết sau!");
+    });
 
     $("weLookupCloseBtn")?.addEventListener("click", closeLookupModal);
     $("weLookupDoneBtn")?.addEventListener("click", closeLookupModal);

@@ -371,6 +371,11 @@ function doPost(e) {
       return jsonOutput(getWordSubmissions(request));
     }
 
+    if (request.action === "getWordSubmissionDetail") {
+      requireTeacher(request.sessionToken);
+      return jsonOutput(getWordSubmissionDetail(request));
+    }
+
     if (request.action === "gradeWordSubmission") {
       requireTeacher(request.sessionToken);
       const result = withScriptLock(() => gradeWordSubmission(request), 15000);
@@ -410,6 +415,7 @@ function doPost(e) {
       "submitWordSubmission",
       "lookupWordSubmission",
       "getWordSubmissions",
+      "getWordSubmissionDetail",
       "gradeWordSubmission",
       "deleteWordSubmission"
     ].includes(request.action)) {
@@ -2452,15 +2458,27 @@ function deleteMindmapSubmission(request) {
 /* ==========================================================================
    WORD MINI SUBMISSIONS (Cá nhân & Nhóm — Sheet WordSubmissions)
    ========================================================================== */
+let __wordSubmissionsSheetCache = null;
+
 function getWordSubmissionsSheet() {
+  if (__wordSubmissionsSheetCache) return __wordSubmissionsSheetCache;
   const sheet = getOrCreateSheet(WORD_SUBMISSIONS_SHEET, WORD_SUBMISSION_HEADERS);
   if (sheet.getLastRow() >= 1) {
-    WORD_SUBMISSION_HEADERS.forEach((h, i) => {
-      if (!sheet.getRange(1, i + 1).getValue()) {
-        sheet.getRange(1, i + 1).setValue(h);
+    const curHeaders = sheet.getRange(1, 1, 1, WORD_SUBMISSION_HEADERS.length).getValues()[0];
+    let needsUpdate = false;
+    const nextHeaders = WORD_SUBMISSION_HEADERS.map((h, i) => {
+      const existing = curHeaders[i];
+      if (!existing || String(existing).trim() === "") {
+        needsUpdate = true;
+        return h;
       }
+      return existing;
     });
+    if (needsUpdate) {
+      sheet.getRange(1, 1, 1, WORD_SUBMISSION_HEADERS.length).setValues([nextHeaders]);
+    }
   }
+  __wordSubmissionsSheetCache = sheet;
   return sheet;
 }
 
@@ -2634,6 +2652,19 @@ function submitWordSubmission(request) {
   const membersJson = JSON.stringify(payload.members);
 
   const responsePayload = withScriptLock(() => {
+    // Kiểm tra lại dedup CacheService ngay đầu khóa để chống ghi trùng khi 2 request cùng chờ khóa
+    if (dedupKey) {
+      try {
+        const cachedInLock = CacheService.getScriptCache().get(dedupKey);
+        if (cachedInLock) {
+          const parsedInLock = JSON.parse(cachedInLock);
+          if (parsedInLock && (parsedInLock.ok || parsedInLock.success) && parsedInLock.submissionCode) {
+            return { ...parsedInLock, deduplicated: true };
+          }
+        }
+      } catch (_) {}
+    }
+
     const sheet = getWordSubmissionsSheet();
     const submissionCode = generateWordSubmissionCode();
     sheet.appendRow([
@@ -2650,20 +2681,20 @@ function submitWordSubmission(request) {
       "",
       ""
     ]);
-    return {
+    const savedResp = {
       ok: true,
       success: true,
       submissionCode,
       submittedAt: thoiGian,
       memberCount: payload.memberCount
     };
-  }, 15000);
-
-  if (dedupKey) {
-    try {
-      CacheService.getScriptCache().put(dedupKey, JSON.stringify(responsePayload), SUBMISSION_DEDUP_TTL_SECONDS);
-    } catch (_) {}
-  }
+    if (dedupKey) {
+      try {
+        CacheService.getScriptCache().put(dedupKey, JSON.stringify(savedResp), SUBMISSION_DEDUP_TTL_SECONDS);
+      } catch (_) {}
+    }
+    return savedResp;
+  }, 28000);
 
   return responsePayload;
 }
@@ -2723,11 +2754,16 @@ function getWordSubmissions(request) {
   if (lastRow < 2) {
     return { ok: true, success: true, data: [] };
   }
+  const includeHtml = Boolean(request && (request.includeHtml === true || request.includeHtml === "true"));
   const lopFilter = request && request.lop ? normalizeStudentClass(request.lop).toLowerCase() : "";
-  const values = sheet.getRange(2, 1, lastRow - 1, WORD_SUBMISSION_HEADERS.length).getDisplayValues();
+  const rowCount = lastRow - 1;
+  const metaValues = sheet.getRange(2, 1, rowCount, 9).getDisplayValues();
+  const gradeValues = sheet.getRange(2, 11, rowCount, 2).getDisplayValues();
+  const htmlValues = includeHtml ? sheet.getRange(2, 10, rowCount, 1).getDisplayValues() : null;
   const data = [];
-  for (let i = values.length - 1; i >= 0; i -= 1) {
-    const row = values[i];
+  for (let i = rowCount - 1; i >= 0; i -= 1) {
+    const row = metaValues[i];
+    const gRow = gradeValues[i];
     const lop = String(row[2] || "").trim();
     if (lopFilter && normalizeStudentClass(lop).toLowerCase() !== lopFilter) continue;
 
@@ -2738,8 +2774,9 @@ function getWordSubmissions(request) {
       if (Array.isArray(parsed)) members = parsed;
     } catch (_) {}
 
-    const rawDiem = String(row[10] || "").trim();
-    data.push({
+    const rawDiem = String(gRow[0] || "").trim();
+    const htmlStr = htmlValues ? String(htmlValues[i][0] || "") : "";
+    const entry = {
       rowNumber: i + 2,
       thoiGian: String(row[0] || "").trim(),
       maBaiNop: String(row[1] || "").trim(),
@@ -2752,13 +2789,38 @@ function getWordSubmissions(request) {
       tieuDeBai: String(row[6] || "").trim(),
       cauHinhTrangJSON: String(row[7] || "{}"),
       thongKeKyNangJSON: String(row[8] || "{}"),
-      noiDungHTML: String(row[9] || ""),
+      hasHtmlLoaded: Boolean(includeHtml),
       diem: rawDiem === "" ? "" : String(parseScoreNumber(rawDiem)),
-      nhanXetGV: String(row[11] || "").trim(),
-      nhanXetGv: String(row[11] || "").trim()
-    });
+      nhanXetGV: String(gRow[1] || "").trim(),
+      nhanXetGv: String(gRow[1] || "").trim()
+    };
+    if (includeHtml) {
+      entry.noiDungHTML = htmlStr;
+      entry.htmlLength = htmlStr.length;
+    }
+    data.push(entry);
   }
   return { ok: true, success: true, data };
+}
+
+function getWordSubmissionDetail(request) {
+  const code = normalizeWordCode(request && (request.submissionCode || request.maBaiNop));
+  const rowHint = Number(request && request.rowNumber);
+  const sheet = getWordSubmissionsSheet();
+  const targetRow = findWordSubmissionRowByCode(sheet, code, rowHint);
+  const detailCols = sheet.getRange(targetRow, 8, 1, 3).getDisplayValues()[0];
+  const noiDungHTML = String(detailCols[2] || "");
+  return {
+    ok: true,
+    success: true,
+    rowNumber: targetRow,
+    submissionCode: code,
+    maBaiNop: code,
+    cauHinhTrangJSON: String(detailCols[0] || "{}"),
+    thongKeKyNangJSON: String(detailCols[1] || "{}"),
+    noiDungHTML,
+    htmlLength: noiDungHTML.length
+  };
 }
 
 function findWordSubmissionRowByCode(sheet, submissionCode, expectedRowNumber) {

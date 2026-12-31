@@ -4483,7 +4483,29 @@ function renderWordPreviewInModal(item) {
   requestAnimationFrame(apDungZoomWordAdmin);
 }
 
-function moModalChamWord(maBaiNop) {
+async function ensureWordSubmissionDetailLoaded(item) {
+  if (!item) return false;
+  if (item.hasHtmlLoaded || (typeof item.noiDungHTML === "string" && item.noiDungHTML.trim() !== "")) {
+    item.hasHtmlLoaded = true;
+    return true;
+  }
+  const code = String(item.maBaiNop || item.submissionCode || "").trim().toUpperCase();
+  const res = await postAuthenticatedApi("getWordSubmissionDetail", {
+    submissionCode: code,
+    rowNumber: Number(item.rowNumber) || 0
+  });
+  item.noiDungHTML = String(res.noiDungHTML || "");
+  if (res.cauHinhTrangJSON) item.cauHinhTrangJSON = String(res.cauHinhTrangJSON);
+  if (res.thongKeKyNangJSON) item.thongKeKyNangJSON = String(res.thongKeKyNangJSON);
+  if (Number.isInteger(Number(res.rowNumber)) && Number(res.rowNumber) >= 2) {
+    item.rowNumber = Number(res.rowNumber);
+  }
+  item.htmlLength = Number(res.htmlLength) || item.noiDungHTML.length;
+  item.hasHtmlLoaded = true;
+  return true;
+}
+
+async function moModalChamWord(maBaiNop) {
   const code = String(maBaiNop || "").trim().toUpperCase();
   const item = danhSachWordAdmin.find((r) => String(r.maBaiNop || r.submissionCode || "").toUpperCase() === code);
   if (!item) return;
@@ -4521,7 +4543,35 @@ function moModalChamWord(maBaiNop) {
 
   const modal = document.getElementById("modalXemChamWord");
   if (modal) modal.hidden = false;
-  renderWordPreviewInModal(item);
+
+  if (item.hasHtmlLoaded || (typeof item.noiDungHTML === "string" && item.noiDungHTML.trim() !== "")) {
+    renderWordPreviewInModal(item);
+    return;
+  }
+
+  // Chế độ tải lười: hiện trạng thái tải trong khung xem trước và gọi getWordSubmissionDetail
+  const coverEl = document.getElementById("wdAdminPreviewCover");
+  const bodyEl = document.getElementById("wdAdminPreviewBody");
+  if (coverEl) {
+    coverEl.innerHTML = "";
+    coverEl.hidden = true;
+  }
+  if (bodyEl) {
+    bodyEl.innerHTML = `<p style="text-align:center;color:#475569;padding:48px 16px;font-weight:700;">⏳ Đang tải nội dung bài làm...</p>`;
+  }
+  datTrangThaiChamWord("⏳ Đang tải nội dung bài làm...");
+  try {
+    await ensureWordSubmissionDetailLoaded(item);
+    if (!wdAdminDangXem || String(wdAdminDangXem.maBaiNop || "").toUpperCase() !== code) return;
+    datTrangThaiChamWord("");
+    renderWordPreviewInModal(item);
+  } catch (err) {
+    if (!wdAdminDangXem || String(wdAdminDangXem.maBaiNop || "").toUpperCase() !== code) return;
+    if (bodyEl) {
+      bodyEl.innerHTML = `<p style="text-align:center;color:#dc2626;padding:48px 16px;font-weight:700;">❌ Không tải được nội dung bài làm: ${escMmAdmin(err.message || "Lỗi kết nối")}</p>`;
+    }
+    datTrangThaiChamWord(`Không thể tải nội dung bài làm: ${err.message}`, true);
+  }
 }
 
 function dongModalChamWord() {
@@ -4676,32 +4726,52 @@ img { max-width: 100%; height: auto; }
 </style></head><body>${coverHtml}<div class="we-doc-wrap">${bodyWrap.innerHTML}</div>${printScript}</body></html>`;
 }
 
-function taiFileDocWordAdmin() {
+async function taiFileDocWordAdmin() {
   if (!wdAdminDangXem) return;
-  const html = buildStandaloneWordDocHtml(wdAdminDangXem, false);
-  const name = `${wdAdminDangXem.maBaiNop || "Word"}_${(wdAdminDangXem.lop || "").replace(/\s+/g, "")}`.replace(/[^a-zA-Z0-9_-]/g, "_");
-  const blob = new Blob(["\ufeff", html], { type: "application/msword;charset=utf-8" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = `${name}.doc`;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  const item = wdAdminDangXem;
+  try {
+    if (!item.hasHtmlLoaded && !(typeof item.noiDungHTML === "string" && item.noiDungHTML.trim())) {
+      datTrangThaiChamWord("⏳ Đang tải nội dung bài làm để xuất file .doc...");
+      await ensureWordSubmissionDetailLoaded(item);
+      datTrangThaiChamWord("");
+    }
+    const html = buildStandaloneWordDocHtml(item, false);
+    const name = `${item.maBaiNop || "Word"}_${(item.lop || "").replace(/\s+/g, "")}`.replace(/[^a-zA-Z0-9_-]/g, "_");
+    const blob = new Blob(["\ufeff", html], { type: "application/msword;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${name}.doc`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  } catch (err) {
+    datTrangThaiChamWord(`Không thể xuất file .doc: ${err.message}`, true);
+  }
 }
 
-function inBaiLamWordAdmin() {
+async function inBaiLamWordAdmin() {
   if (!wdAdminDangXem) return;
-  const html = buildStandaloneWordDocHtml(wdAdminDangXem, true);
-  const w = window.open("", "_blank", "width=960,height=720");
-  if (!w) {
-    datTrangThaiChamWord("Trình duyệt đang chặn cửa sổ bật lên (Popup). Hãy cho phép mở cửa sổ để in!", true);
-    return;
+  const item = wdAdminDangXem;
+  try {
+    if (!item.hasHtmlLoaded && !(typeof item.noiDungHTML === "string" && item.noiDungHTML.trim())) {
+      datTrangThaiChamWord("⏳ Đang tải nội dung bài làm để in...");
+      await ensureWordSubmissionDetailLoaded(item);
+      datTrangThaiChamWord("");
+    }
+    const html = buildStandaloneWordDocHtml(item, true);
+    const w = window.open("", "_blank", "width=960,height=720");
+    if (!w) {
+      datTrangThaiChamWord("Trình duyệt đang chặn cửa sổ bật lên (Popup). Hãy cho phép mở cửa sổ để in!", true);
+      return;
+    }
+    w.document.open();
+    w.document.write(html);
+    w.document.close();
+  } catch (err) {
+    datTrangThaiChamWord(`Không thể in bài làm: ${err.message}`, true);
   }
-  w.document.open();
-  w.document.write(html);
-  w.document.close();
 }
 
 function csvSafeCellWord(value) {
@@ -4795,6 +4865,7 @@ window.luuDiemWordAdmin = luuDiemWordAdmin;
 window.xoaBaiNopWordAdmin = xoaBaiNopWordAdmin;
 window.taiFileDocWordAdmin = taiFileDocWordAdmin;
 window.inBaiLamWordAdmin = inBaiLamWordAdmin;
+window.inBaiWordAdmin = inBaiLamWordAdmin;
 window.xuatCsvWordAdmin = xuatCsvWordAdmin;
 
 if (document.getElementById("danhSachCauHoiDaThem")) {
