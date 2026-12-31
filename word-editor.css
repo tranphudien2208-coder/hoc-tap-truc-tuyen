@@ -116,14 +116,15 @@ body.dark-mode .we-app-shell {
 .we-template-select {
   margin: 0;
   height: 32px;
-  padding: 4px 8px;
+  padding: 4px 10px;
   border-radius: 8px;
   border: 1px solid rgba(255, 255, 255, 0.35);
   background: #ffffff;
   color: #1e293b;
   font-size: 0.8rem;
   font-weight: 600;
-  max-width: 162px;
+  min-width: 192px;
+  max-width: 210px;
   text-overflow: ellipsis;
   white-space: nowrap;
   overflow: hidden;
@@ -604,11 +605,16 @@ body.dark-mode .we-cmd-btn.is-active {
 }
 
 .we-cmd-xs {
-  padding: 3px 7px;
+  padding: 3px 8px;
   font-size: 0.73rem;
   font-weight: 600;
   border-color: #e2e8f0;
   background: #ffffff;
+}
+
+.we-cmd-xs[data-cell-v] {
+  padding: 3px 10px;
+  gap: 3px;
 }
 
 body.dark-mode .we-cmd-xs {
@@ -678,7 +684,8 @@ body.dark-mode .we-danger-soft {
 }
 
 .we-select-spacing {
-  width: 68px;
+  width: 82px;
+  padding: 0 8px;
 }
 
 body.dark-mode .we-select {
@@ -1537,9 +1544,13 @@ body.dark-mode .we-modal-card {
 }
 
 .we-modal-sub code {
-  background: rgba(255, 255, 255, 0.22);
-  padding: 1px 6px;
-  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.2);
+  color: #ffffff !important;
+  font-family: "JetBrains Mono", monospace;
+  font-weight: 800;
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  padding: 1px 7px;
+  border-radius: 5px;
 }
 
 .we-modal-close {
@@ -1954,6 +1965,11 @@ body[data-page="word-editor"] .ai-chat-toggle-btn {
 @media (max-width: 768px) {
   body[data-page="word-editor"] .ai-chat-toggle-btn {
     bottom: max(68px, calc(env(safe-area-inset-bottom) + 64px));
+    right: max(8px, env(safe-area-inset-right));
+    min-height: 36px;
+    padding: 0 10px;
+    font-size: 12px;
+    opacity: 0.94;
   }
 
   .we-doc-bar {

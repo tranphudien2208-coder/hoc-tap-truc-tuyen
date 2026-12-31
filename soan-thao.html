@@ -28,7 +28,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css?v=20261231a">
-  <link rel="stylesheet" href="word-editor.css?v=20261231e">
+  <link rel="stylesheet" href="word-editor.css?v=20261231f">
   <style id="weDynamicPrintStyle"></style>
 </head>
 <body class="student-page we-body" data-page="word-editor">
@@ -151,8 +151,8 @@
                   <option value="28">28</option>
                   <option value="36">36</option>
                 </select>
-                <button type="button" class="we-cmd-btn we-cmd-icon" id="weSizeUpBtn" title="Tăng cỡ chữ">A▲</button>
-                <button type="button" class="we-cmd-btn we-cmd-icon" id="weSizeDownBtn" title="Giảm cỡ chữ">A▼</button>
+                <button type="button" class="we-cmd-btn we-cmd-icon" id="weSizeUpBtn" onmousedown="event.preventDefault()" title="Tăng cỡ chữ">A▲</button>
+                <button type="button" class="we-cmd-btn we-cmd-icon" id="weSizeDownBtn" onmousedown="event.preventDefault()" title="Giảm cỡ chữ">A▼</button>
                 <button type="button" class="we-cmd-btn we-cmd-icon" data-cmd="clearFormat" title="Xóa định dạng">🧹</button>
               </div>
               <div class="we-ctrl-row">
@@ -191,10 +191,10 @@
                 <span class="we-inline-sep"></span>
                 <label for="weLineSpacing" class="sr-only">Giãn dòng</label>
                 <select id="weLineSpacing" class="we-select we-select-spacing" title="Giãn dòng">
-                  <option value="1.0">↕ 1.0</option>
-                  <option value="1.15">↕ 1.15</option>
-                  <option value="1.5" selected>↕ 1.5</option>
-                  <option value="2.0">↕ 2.0</option>
+                  <option value="1.0">↕&nbsp; 1.0</option>
+                  <option value="1.15">↕&nbsp; 1.15</option>
+                  <option value="1.5" selected>↕&nbsp; 1.5</option>
+                  <option value="2.0">↕&nbsp; 2.0</option>
                 </select>
               </div>
             </div>
@@ -451,7 +451,7 @@
       </div>
       <div class="we-status-right">
         <button type="button" id="weZoomOutBtn" class="we-zoom-btn" aria-label="Thu nhỏ">−</button>
-        <input type="range" id="weZoomSlider" min="60" max="140" step="5" value="100" aria-label="Thu phóng trang giấy">
+        <input type="range" id="weZoomSlider" min="30" max="140" step="5" value="100" aria-label="Thu phóng trang giấy">
         <button type="button" id="weZoomInBtn" class="we-zoom-btn" aria-label="Phóng to">+</button>
         <span id="weZoomVal" class="we-zoom-val">100%</span>
       </div>
@@ -586,7 +586,7 @@
   </footer>
 
   <script defer src="common.js?v=20261231a"></script>
-  <script defer src="word-editor.js?v=20261231d"></script>
+  <script defer src="word-editor.js?v=20261231g"></script>
   <script defer src="ai-chatbot.js?v=20261224"></script>
 </body>
 </html>

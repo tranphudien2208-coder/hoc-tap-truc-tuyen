@@ -343,50 +343,270 @@
     if (activeTab === "picture" && !hasPic) switchTab("home");
   }
 
-  // --- Định dạng Font Size chính xác theo pt ---
-  function applyFontSizePt(pt) {
-    const size = Math.max(8, Math.min(72, Number(pt) || 13));
+  // --- Định dạng Font Family & Font Size chính xác (giữ nguyên style chéo, không sinh span rỗng) ---
+  function getFirstFontToken(familyStr) {
+    return String(familyStr || "")
+      .split(",")[0]
+      .replace(/["']/g, "")
+      .trim()
+      .toLowerCase();
+  }
+
+  function convertFontTagsToSpans(root) {
+    if (!root) return;
+    Array.from(root.querySelectorAll("font")).forEach((fontEl) => {
+      const span = document.createElement("span");
+      const face = fontEl.getAttribute("face");
+      const color = fontEl.getAttribute("color");
+      if (fontEl.getAttribute("style")) span.setAttribute("style", fontEl.getAttribute("style"));
+      if (face && !span.style.fontFamily) span.style.fontFamily = face;
+      if (color && !span.style.color) span.style.color = color;
+      while (fontEl.firstChild) span.appendChild(fontEl.firstChild);
+      fontEl.replaceWith(span);
+    });
+  }
+
+  function getSelectionFontElement(range) {
+    if (!range) return editor;
+    let node = range.startContainer;
+    if (range.startContainer.nodeType === 1 && range.startContainer.childNodes[range.startOffset]) {
+      node = range.startContainer.childNodes[range.startOffset];
+    }
+    while (node && node !== editor) {
+      if (node.nodeType === 1) return node;
+      node = node.parentNode;
+    }
+    return editor;
+  }
+
+  function parseInlineFontSizePt(el) {
+    let cur = el;
+    while (cur && cur !== editor) {
+      if (cur.nodeType === 1 && cur.style && cur.style.fontSize) {
+        const fs = String(cur.style.fontSize).trim().toLowerCase();
+        if (fs.endsWith("pt")) {
+          const v = parseFloat(fs);
+          if (Number.isFinite(v) && v > 0) return Math.round(v * 2) / 2;
+        }
+        if (fs.endsWith("px")) {
+          const v = parseFloat(fs);
+          if (Number.isFinite(v) && v > 0) return Math.round(((v * 72) / 96) * 2) / 2;
+        }
+      }
+      cur = cur.parentNode;
+    }
+    return null;
+  }
+
+  function getComputedFontSizePtAtRange(range) {
+    const el = getSelectionFontElement(range);
+    const inlinePt = parseInlineFontSizePt(el);
+    if (inlinePt !== null) return inlinePt;
+    const px = parseFloat(window.getComputedStyle(el).fontSize);
+    if (!Number.isFinite(px) || px <= 0) return 13;
+    return Math.round(((px * 72) / 96) * 2) / 2;
+  }
+
+  function setFontSizeDropdownValue(pt) {
+    const sizeSel = $("weFontSize");
+    if (!sizeSel) return;
+    const target = Math.round(Number(pt) || 13);
+    let bestIdx = -1;
+    let bestDiff = Infinity;
+    Array.from(sizeSel.options).forEach((o, idx) => {
+      const diff = Math.abs(Number(o.value) - target);
+      if (diff < bestDiff) {
+        bestDiff = diff;
+        bestIdx = idx;
+      }
+    });
+    if (bestIdx >= 0 && bestDiff <= 1) {
+      sizeSel.selectedIndex = bestIdx;
+      sizeSel.value = sizeSel.options[bestIdx].value;
+    }
+  }
+
+  function collectTextNodesInRange(range, root) {
+    const nodes = [];
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+      acceptNode(node) {
+        if (!node.nodeValue || !node.nodeValue.length) return NodeFilter.FILTER_REJECT;
+        try {
+          return range.intersectsNode(node) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
+        } catch (_) {
+          return NodeFilter.FILTER_REJECT;
+        }
+      }
+    });
+    let n = walker.nextNode();
+    while (n) {
+      nodes.push(n);
+      n = walker.nextNode();
+    }
+    return nodes;
+  }
+
+  function applyInlineStyleToSelection(styleProp, styleVal) {
     restoreSelection();
     const sel = window.getSelection();
-    if (!sel || sel.rangeCount === 0) return;
+    if (!sel || sel.rangeCount === 0) return null;
     const range = sel.getRangeAt(0);
+    const root = getActiveEditableRoot();
+    if (!root || !root.contains(range.commonAncestorContainer)) return null;
+
     if (range.collapsed) {
-      const span = document.createElement("span");
-      span.style.fontSize = `${size}pt`;
-      span.appendChild(document.createTextNode("\u200B"));
-      range.insertNode(span);
-      range.setStart(span.firstChild, 1);
-      range.collapse(true);
+      // Đang ở con trỏ nhấp nháy: tạo span giữ định dạng khi gõ tiếp (sẽ tự dọn nếu bỏ trống)
+      const parentEl = getSelectionFontElement(range);
+      const curSpan = (parentEl.tagName === "SPAN" && parentEl.textContent === "\u200B") ? parentEl : null;
+      if (curSpan) {
+        curSpan.style[styleProp] = styleVal;
+        range.setStart(curSpan.firstChild, 1);
+        range.collapse(true);
+      } else {
+        const span = document.createElement("span");
+        const cs = window.getComputedStyle(parentEl);
+        if (styleProp === "fontSize" && cs.fontFamily) span.style.fontFamily = cs.fontFamily;
+        if (styleProp === "fontFamily" && cs.fontSize) span.style.fontSize = `${getComputedFontSizePtAtRange(range)}pt`;
+        span.style[styleProp] = styleVal;
+        span.appendChild(document.createTextNode("\u200B"));
+        range.insertNode(span);
+        range.setStart(span.firstChild, 1);
+        range.collapse(true);
+      }
       sel.removeAllRanges();
       sel.addRange(range);
       savedRange = range.cloneRange();
-    } else {
-      document.execCommand("fontSize", false, "7");
-      const root = getActiveEditableRoot();
-      root.querySelectorAll('font[size="7"]').forEach((fontEl) => {
+      return range;
+    }
+
+    // Chuyển mọi thẻ <font> cũ trong root sang <span> giữ nguyên face/color/style
+    convertFontTagsToSpans(root);
+
+    // Tách biên textNode nếu vùng chọn cắt giữa từ
+    const startNode = range.startContainer;
+    const startOffset = range.startOffset;
+    const endNode = range.endContainer;
+    const endOffset = range.endOffset;
+    let targetEndNode = endNode;
+    let targetEndOffset = endOffset;
+    let targetStartNode = startNode;
+    let targetStartOffset = startOffset;
+
+    if (endNode.nodeType === 3 && endOffset > 0 && endOffset < endNode.nodeValue.length) {
+      endNode.splitText(endOffset);
+    }
+    if (startNode.nodeType === 3 && startOffset > 0 && startOffset < startNode.nodeValue.length) {
+      const rightPart = startNode.splitText(startOffset);
+      if (targetEndNode === startNode) {
+        targetEndNode = rightPart;
+        targetEndOffset = endOffset - startOffset;
+      }
+      targetStartNode = rightPart;
+      targetStartOffset = 0;
+    }
+
+    const workRange = document.createRange();
+    try {
+      workRange.setStart(targetStartNode, targetStartOffset);
+      workRange.setEnd(targetEndNode, targetEndOffset);
+    } catch (_) {
+      return null;
+    }
+
+    const textNodes = collectTextNodesInRange(workRange, root).filter((tn) => tn.nodeValue.replace(/\u200B/g, "").length > 0);
+    if (!textNodes.length) return null;
+
+    textNodes.forEach((tn) => {
+      const p = tn.parentElement;
+      if (p && p.tagName === "SPAN" && p !== root && p.childNodes.length === 1) {
+        p.style[styleProp] = styleVal;
+      } else {
         const span = document.createElement("span");
-        span.style.fontSize = `${size}pt`;
-        while (fontEl.firstChild) span.appendChild(fontEl.firstChild);
-        fontEl.replaceWith(span);
-      });
-    }
-    const sizeSel = $("weFontSize");
-    if (sizeSel && Array.from(sizeSel.options).some((o) => Number(o.value) === size)) {
-      sizeSel.value = String(size);
-    }
+        span.style[styleProp] = styleVal;
+        tn.parentNode.insertBefore(span, tn);
+        span.appendChild(tn);
+      }
+    });
+
+    // Giữ chính xác vùng bôi đen để người dùng có thể bấm A▲/A▼ liên tiếp hoặc đổi Font/Size kế tiếp
+    const newRange = document.createRange();
+    const firstTn = textNodes[0];
+    const lastTn = textNodes[textNodes.length - 1];
+    newRange.setStart(firstTn, 0);
+    newRange.setEnd(lastTn, lastTn.nodeValue.length);
+    sel.removeAllRanges();
+    sel.addRange(newRange);
+    savedRange = newRange.cloneRange();
+    return newRange;
+  }
+
+  function applyFontFamily(family) {
+    if (!family) return;
+    const range = applyInlineStyleToSelection("fontFamily", family);
+    if (!range) return;
+    void editor.offsetHeight;
     markTask("format");
     pushSnapshot();
-    saveSelection();
+    syncToolbarState({ fontFamily: family });
+    scheduleSave();
+  }
+
+  function applyFontSizePt(pt) {
+    const size = Math.max(8, Math.min(72, Math.round(Number(pt) || 13)));
+    const range = applyInlineStyleToSelection("fontSize", `${size}pt`);
+    if (!range) return;
+    void editor.offsetHeight;
+    setFontSizeDropdownValue(size);
+    markTask("format");
+    pushSnapshot();
+    syncToolbarState({ fontSizePt: size });
     scheduleSave();
   }
 
   function stepFontSize(dir) {
-    const sel = $("weFontSize");
-    const cur = Number(sel ? sel.value : 13);
-    let idx = FONT_SIZES.findIndex((s) => s >= cur);
-    if (idx < 0) idx = FONT_SIZES.length - 1;
-    const nextIdx = Math.max(0, Math.min(FONT_SIZES.length - 1, idx + dir));
-    applyFontSizePt(FONT_SIZES[nextIdx]);
+    restoreSelection();
+    const sel = window.getSelection();
+    const range = (sel && sel.rangeCount > 0) ? sel.getRangeAt(0) : savedRange;
+    const computedPt = range ? getComputedFontSizePtAtRange(range) : Number($("weFontSize")?.value || 13);
+    const cur = Math.round(computedPt);
+    let nextSize = cur;
+    if (dir > 0) {
+      const higher = FONT_SIZES.find((s) => s > cur);
+      nextSize = higher !== undefined ? higher : FONT_SIZES[FONT_SIZES.length - 1];
+    } else {
+      const lowers = FONT_SIZES.filter((s) => s < cur);
+      nextSize = lowers.length ? lowers[lowers.length - 1] : FONT_SIZES[0];
+    }
+    applyFontSizePt(nextSize);
+  }
+
+  function cleanEmptySpansAndZwsp(rootEl) {
+    if (!rootEl) return;
+    const walker = document.createTreeWalker(rootEl, NodeFilter.SHOW_TEXT);
+    const texts = [];
+    let t = walker.nextNode();
+    while (t) {
+      texts.push(t);
+      t = walker.nextNode();
+    }
+    texts.forEach((tn) => {
+      if (tn.nodeValue.includes("\u200B")) {
+        tn.nodeValue = tn.nodeValue.replace(/\u200B/g, "");
+      }
+      if (!tn.nodeValue.length && tn.parentNode) {
+        tn.parentNode.removeChild(tn);
+      }
+    });
+    let removed = true;
+    while (removed) {
+      removed = false;
+      rootEl.querySelectorAll("span, font").forEach((el) => {
+        if (!el.hasChildNodes() && !el.querySelector("img, br, table")) {
+          el.remove();
+          removed = true;
+        }
+      });
+    }
   }
 
   function getSelectedBlockElements() {
@@ -486,7 +706,8 @@
     scheduleSave();
   }
 
-  function syncToolbarState() {
+  function syncToolbarState(override) {
+    const opts = override && typeof override === "object" ? override : null;
     const map = [
       ["weBtnBold", "bold"],
       ["weBtnItalic", "italic"],
@@ -506,6 +727,33 @@
       try { active = document.queryCommandState(cmd); } catch (_) {}
       btn.classList.toggle("is-active", Boolean(active));
     });
+
+    // Đồng bộ dropdown Phông chữ & Cỡ chữ theo style nội tuyến / getComputedStyle tại con trỏ
+    const famSel = $("weFontFamily");
+    if (opts && opts.fontFamily && famSel) {
+      famSel.value = opts.fontFamily;
+    }
+    if (opts && opts.fontSizePt !== undefined) {
+      setFontSizeDropdownValue(opts.fontSizePt);
+    }
+
+    const sel = window.getSelection();
+    const range = (sel && sel.rangeCount > 0 && getActiveEditableRoot().contains(sel.getRangeAt(0).commonAncestorContainer))
+      ? sel.getRangeAt(0)
+      : savedRange;
+    if (range) {
+      const el = getSelectionFontElement(range);
+      const cs = window.getComputedStyle(el);
+      if (famSel && !(opts && opts.fontFamily)) {
+        const inlineFam = (el.style && el.style.fontFamily) ? el.style.fontFamily : cs.fontFamily;
+        const activeToken = getFirstFontToken(inlineFam);
+        const matched = Array.from(famSel.options).find((o) => getFirstFontToken(o.value) === activeToken);
+        if (matched) famSel.value = matched.value;
+      }
+      if (!(opts && opts.fontSizePt !== undefined)) {
+        setFontSizeDropdownValue(getComputedFontSizePtAtRange(range));
+      }
+    }
   }
 
   // --- Layout, Lề trang, Hướng giấy, Ruler & Dynamic @page CSS ---
@@ -534,9 +782,14 @@
 
     renderRuler(widthCm, m.left, m.right);
     updateDynamicPrintStyle(size, orient, m);
-    applyZoom();
+    if (window.innerWidth < 768) {
+      autoFitZoomForMobile();
+    } else {
+      applyZoom();
+    }
     updateStats();
     updatePicOverlay();
+    requestAnimationFrame(updatePicOverlay);
   }
 
   function renderRuler(widthCm, marginLeftCm, marginRightCm) {
@@ -569,7 +822,7 @@
   }
 
   function applyZoom() {
-    const z = Math.max(60, Math.min(140, Number(state.zoom) || 100));
+    const z = Math.max(30, Math.min(140, Number(state.zoom) || 100));
     state.zoom = z;
     const scale = z / 100;
     zoomStage.style.transform = scale === 1 ? "" : `scale(${scale})`;
@@ -585,14 +838,17 @@
     const valEl = $("weZoomVal");
     if (slider) slider.value = String(z);
     if (valEl) valEl.textContent = `${z}%`;
+    updatePicOverlay();
   }
 
   function autoFitZoomForMobile() {
-    if (window.innerWidth <= 840) {
+    if (window.innerWidth < 768) {
       const dims = PAPER_MM[state.paperSize] || PAPER_MM.A4;
       const widthPx = (state.orientation === "landscape" ? dims.h : dims.w) * CM_TO_PX;
-      const fit = Math.floor(((window.innerWidth - 20) / widthPx) * 100);
-      state.zoom = Math.max(60, Math.min(100, fit));
+      const desk = $("weDeskScroll");
+      const availW = (desk && desk.clientWidth > 120) ? (desk.clientWidth - 14) : (window.innerWidth - 18);
+      const fit = Math.floor((availW / widthPx) * 100);
+      state.zoom = Math.max(30, Math.min(100, fit));
       applyZoom();
     }
   }
@@ -735,7 +991,12 @@
               coverHost.hidden = false;
               markTask("cover");
               showToast(`Đã chèn trang bìa: ${tpl.name}`);
-              coverHost.scrollIntoView({ behavior: "smooth", block: "start" });
+              const desk = $("weDeskScroll");
+              if (desk) {
+                desk.scrollTop = 0;
+                desk.scrollLeft = 0;
+              }
+              window.scrollTo({ top: 0, behavior: "smooth" });
             }
           }
           updateStats();
@@ -991,13 +1252,17 @@
     const clamped = Math.max(15, Math.min(100, Math.round(pct)));
     selectedImg.style.width = `${clamped}%`;
     selectedImg.style.height = "auto";
+    void selectedImg.offsetWidth;
     const slider = $("wePicSizeSlider");
     const val = $("wePicSizeVal");
     if (slider) slider.value = String(clamped);
     if (val) val.textContent = `${clamped}%`;
+    if (picOverlayInfo) picOverlayInfo.textContent = `${clamped}%`;
     markTask("picture");
     updatePicOverlay();
     applyZoom();
+    requestAnimationFrame(updatePicOverlay);
+    setTimeout(updatePicOverlay, 60);
     scheduleSave();
   }
 
@@ -1006,13 +1271,34 @@
       if (picOverlay) picOverlay.hidden = true;
       return;
     }
-    const scale = state.zoom / 100;
-    const paperRect = paper.getBoundingClientRect();
-    const imgRect = selectedImg.getBoundingClientRect();
-    picOverlay.style.left = `${(imgRect.left - paperRect.left) / scale}px`;
-    picOverlay.style.top = `${(imgRect.top - paperRect.top) / scale}px`;
-    picOverlay.style.width = `${imgRect.width / scale}px`;
-    picOverlay.style.height = `${imgRect.height / scale}px`;
+    void selectedImg.offsetWidth;
+    let x = 0;
+    let y = 0;
+    let cur = selectedImg;
+    let reachedPaper = false;
+    while (cur && cur !== paper) {
+      x += cur.offsetLeft || 0;
+      y += cur.offsetTop || 0;
+      cur = cur.offsetParent;
+      if (cur === paper) {
+        reachedPaper = true;
+        break;
+      }
+    }
+    if (reachedPaper) {
+      picOverlay.style.left = `${x}px`;
+      picOverlay.style.top = `${y}px`;
+      picOverlay.style.width = `${selectedImg.offsetWidth}px`;
+      picOverlay.style.height = `${selectedImg.offsetHeight}px`;
+    } else {
+      const scale = (state.zoom || 100) / 100;
+      const paperRect = paper.getBoundingClientRect();
+      const imgRect = selectedImg.getBoundingClientRect();
+      picOverlay.style.left = `${(imgRect.left - paperRect.left) / scale}px`;
+      picOverlay.style.top = `${(imgRect.top - paperRect.top) / scale}px`;
+      picOverlay.style.width = `${imgRect.width / scale}px`;
+      picOverlay.style.height = `${imgRect.height / scale}px`;
+    }
     picOverlay.hidden = false;
     if (picOverlayInfo) picOverlayInfo.textContent = `${parseImgWidthPct(selectedImg)}%`;
   }
@@ -1432,6 +1718,8 @@
     clone.querySelectorAll(".we-cell-selected, .we-pic-selected").forEach((el) => {
       el.classList.remove("we-cell-selected", "we-pic-selected");
     });
+    convertFontTagsToSpans(clone);
+    cleanEmptySpansAndZwsp(clone);
     return clone.innerHTML;
   }
 
@@ -1599,13 +1887,9 @@ ${coverBlock}
     });
 
     // Font family / size / line spacing
-    $("weFontFamily").addEventListener("change", (e) => {
-      restoreSelection();
-      document.execCommand("fontName", false, e.target.value);
-      markTask("format");
-      pushSnapshot();
-      scheduleSave();
-    });
+    $("weFontFamily").addEventListener("mousedown", () => saveSelection());
+    $("weFontFamily").addEventListener("change", (e) => applyFontFamily(e.target.value));
+    $("weFontSize").addEventListener("mousedown", () => saveSelection());
     $("weFontSize").addEventListener("change", (e) => applyFontSizePt(Number(e.target.value)));
     $("weSizeUpBtn").addEventListener("click", () => stepFontSize(1));
     $("weSizeDownBtn").addEventListener("click", () => stepFontSize(-1));
@@ -1825,7 +2109,7 @@ ${coverBlock}
       applyZoom();
     });
     $("weZoomOutBtn").addEventListener("click", () => {
-      state.zoom = Math.max(60, state.zoom - 10);
+      state.zoom = Math.max(30, state.zoom - 10);
       applyZoom();
     });
     $("weZoomInBtn").addEventListener("click", () => {
@@ -1932,8 +2216,9 @@ ${coverBlock}
     window.addEventListener("resize", () => {
       syncNavbarHeightVar();
       closePopover();
-      updatePicOverlay();
-      applyZoom();
+      if (window.innerWidth < 768) autoFitZoomForMobile();
+      else applyZoom();
+      requestAnimationFrame(updatePicOverlay);
     });
   }
 
