@@ -1230,6 +1230,10 @@ function damBaoMegaMenuVaDrawerTrongNavbar(navbar) {
               <div class="mega-link-head"><span class="mega-link-title">Thuật toán, SQL, Pixel &amp; Bảng tính</span><span class="saas-pill is-sky">THCS–THPT</span></div>
               <div class="mega-link-desc">Sắp xếp trực quan, SQLite, RGB 24-bit &amp; hàm Excel.</div>
             </a>
+            <a class="mega-link-card" href="soan-thao.html">
+              <div class="mega-link-head"><span class="mega-link-title">📝 Soạn thảo Word Mini</span><span class="saas-pill is-amber">Mới</span></div>
+              <div class="mega-link-desc">Mô phỏng Microsoft Word: định dạng, bảng, ảnh, lề A4 &amp; xuất .doc.</div>
+            </a>
           </div>
         </div>
         <div class="mega-menu-col" data-mega-col="resources">
@@ -1271,6 +1275,7 @@ function damBaoMegaMenuVaDrawerTrongNavbar(navbar) {
         <h4>Phòng thực hành &amp; Tiện ích</h4>
         <div class="mobile-drawer-links">
           <a class="mobile-drawer-link" href="cong-cu.html"><span>🔧 Công cụ Tin học</span><span>→</span></a>
+          <a class="mobile-drawer-link" href="soan-thao.html"><span>📝 Soạn thảo Word Mini</span><span>→</span></a>
           <button type="button" class="mobile-drawer-link" onclick="moTacVuNhanhTrangChu('outline')"><span>📄 Đề cương ôn tập PDF</span><span>→</span></button>
           <button type="button" class="mobile-drawer-link" onclick="moTacVuNhanhTrangChu('report')"><span>📊 Phiếu tổng kết điểm</span><span>→</span></button>
           <button type="button" class="mobile-drawer-link" onclick="moTacVuNhanhTrangChu('progress')"><span>💾 Mã tiến độ phòng máy</span><span>→</span></button>

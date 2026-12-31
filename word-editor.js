@@ -1,0 +1,1956 @@
+/* === WORD MINI — CÔNG CỤ SOẠN THẢO VĂN BẢN (THẦY ĐIỀN TIN HỌC) === */
+(function () {
+  "use strict";
+
+  const STORAGE_KEY = "tdth_word_mini_doc_v1";
+  const FONT_SIZES = [10, 11, 12, 13, 14, 16, 18, 20, 24, 28, 36];
+  const CM_TO_PX = 37.79527559;
+
+  const PAPER_MM = {
+    A4: { w: 21, h: 29.7 },
+    A5: { w: 14.8, h: 21 }
+  };
+
+  const FONT_COLORS = [
+    "#111827", "#334155", "#64748b", "#dc2626", "#ea580c", "#ca8a04",
+    "#16a34a", "#0d9488", "#0284c7", "#2563eb", "#7c3aed", "#db2777"
+  ];
+  const HIGHLIGHT_COLORS = [
+    "transparent", "#fef08a", "#bbf7d0", "#bae6fd", "#fbcfe8", "#fed7aa"
+  ];
+
+  // 6 ảnh SVG mẫu nhúng offline (chạy 100% không cần Internet)
+  function svgUri(svg) {
+    return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg.trim());
+  }
+
+  const SAMPLE_IMAGES = [
+    {
+      label: "Máy tính",
+      src: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 180"><rect width="240" height="180" rx="18" fill="#eff6ff"/><rect x="34" y="28" width="172" height="106" rx="10" fill="#1e3a8a"/><rect x="44" y="38" width="152" height="86" rx="6" fill="#38bdf8"/><path d="M58 62h54M58 76h88M58 90h68" stroke="#fff" stroke-width="6" stroke-linecap="round"/><rect x="102" y="134" width="36" height="16" fill="#64748b"/><rect x="76" y="148" width="88" height="10" rx="5" fill="#334155"/></svg>`)
+    },
+    {
+      label: "Internet",
+      src: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 180"><rect width="240" height="180" rx="18" fill="#f5f3ff"/><circle cx="120" cy="90" r="56" fill="#ddd6fe" stroke="#6d28d9" stroke-width="6"/><ellipse cx="120" cy="90" rx="28" ry="56" fill="none" stroke="#6d28d9" stroke-width="4"/><line x1="64" y1="90" x2="176" y2="90" stroke="#6d28d9" stroke-width="4"/><path d="M74 62h92M74 118h92" stroke="#6d28d9" stroke-width="3.5"/><circle cx="164" cy="48" r="12" fill="#22c55e"/><circle cx="72" cy="130" r="10" fill="#f59e0b"/></svg>`)
+    },
+    {
+      label: "Sách vở",
+      src: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 180"><rect width="240" height="180" rx="18" fill="#fefce8"/><path d="M44 44c26 0 56 4 76 18 20-14 50-18 76-18v92c-26 0-56 4-76 18-20-14-50-18-76-18V44z" fill="#fff" stroke="#ca8a04" stroke-width="6" stroke-linejoin="round"/><line x1="120" y1="62" x2="120" y2="154" stroke="#ca8a04" stroke-width="5"/><path d="M62 74h38M62 92h38M62 110h30M140 74h38M140 92h38M140 110h30" stroke="#94a3b8" stroke-width="4.5" stroke-linecap="round"/></svg>`)
+    },
+    {
+      label: "Môi trường",
+      src: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 180"><rect width="240" height="180" rx="18" fill="#f0fdf4"/><circle cx="182" cy="42" r="18" fill="#fde047"/><path d="M20 144Q72 108 120 132T220 128V168H20z" fill="#4ade80"/><rect x="86" y="96" width="14" height="44" rx="4" fill="#92400e"/><circle cx="93" cy="76" r="28" fill="#16a34a"/><rect x="150" y="106" width="12" height="34" rx="3" fill="#78350f"/><circle cx="156" cy="88" r="22" fill="#22c55e"/></svg>`)
+    },
+    {
+      label: "Khoa học",
+      src: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 180"><rect width="240" height="180" rx="18" fill="#ecfeff"/><path d="M98 30h44v14h-8v34l38 62a10 10 0 01-8 15H76a10 10 0 01-8-15l38-62V44h-8V30z" fill="#fff" stroke="#0e7490" stroke-width="5" stroke-linejoin="round"/><path d="M88 118h64l18 28H70l18-28z" fill="#38bdf8"/><circle cx="108" cy="132" r="5" fill="#fff"/><circle cx="134" cy="126" r="4" fill="#fff"/><circle cx="118" cy="98" r="5" fill="#22d3ee"/></svg>`)
+    },
+    {
+      label: "Lịch học",
+      src: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 180"><rect width="240" height="180" rx="18" fill="#fff7ed"/><rect x="48" y="36" width="144" height="118" rx="12" fill="#fff" stroke="#ea580c" stroke-width="5"/><rect x="48" y="36" width="144" height="32" rx="10" fill="#ea580c"/><circle cx="84" cy="36" r="6" fill="#fff"/><circle cx="156" cy="36" r="6" fill="#fff"/><g fill="#fdba74"><rect x="68" y="84" width="22" height="18" rx="4"/><rect x="98" y="84" width="22" height="18" rx="4"/><rect x="128" y="84" width="22" height="18" rx="4"/><rect x="158" y="84" width="18" height="18" rx="4"/><rect x="68" y="112" width="22" height="18" rx="4"/><rect x="98" y="112" width="22" height="18" rx="4" fill="#fb923c"/><rect x="128" y="112" width="22" height="18" rx="4"/></g></svg>`)
+    }
+  ];
+
+  const COVER_TEMPLATES = [
+    {
+      id: "lab",
+      name: "1. Báo cáo thực hành",
+      html: `<div class="we-cover we-cover-lab">
+        <div>
+          <p class="we-cv-kicker" contenteditable="true">TRƯỜNG THCS BÌNH THẠNH ĐÔNG</p>
+          <p class="we-cv-sub" contenteditable="true">BỘ MÔN TIN HỌC — CHUẨN GDPT 2018</p>
+        </div>
+        <div>
+          <h1 class="we-cv-title" contenteditable="true">BÁO CÁO THỰC HÀNH</h1>
+          <p class="we-cv-sub" contenteditable="true">Chủ đề: Kỹ năng soạn thảo văn bản cơ bản</p>
+        </div>
+        <div class="we-cv-meta" contenteditable="true">
+          Họ và tên: Nguyễn Văn An<br>
+          Lớp: 6A1 · Nhóm: 01<br>
+          Giáo viên hướng dẫn: Thầy Điền Tin Học
+        </div>
+        <p class="we-cv-foot" contenteditable="true">Năm học: 2026 – 2027</p>
+      </div>`
+    },
+    {
+      id: "magazine",
+      name: "2. Tập san / Bài thu hoạch",
+      html: `<div class="we-cover we-cover-magazine">
+        <div>
+          <p class="we-cv-kicker" style="color:#ea580c;" contenteditable="true">TẬP SAN HỌC ĐƯỜNG · SỐ 01</p>
+        </div>
+        <div>
+          <h1 class="we-cv-title" contenteditable="true">HÀNH TRÌNH<br>SÁNG TẠO SỐ</h1>
+          <p class="we-cv-sub" contenteditable="true">Bài thu hoạch môn Tin học &amp; Ứng dụng thực tế</p>
+        </div>
+        <div class="we-cv-meta" contenteditable="true">
+          Thực hiện: Trần Thị Bình<br>
+          Lớp: 6A2 · Trường THCS Bình Thạnh Đông<br>
+          Năm học: 2026 – 2027
+        </div>
+      </div>`
+    },
+    {
+      id: "yearbook",
+      name: "3. Kỷ yếu / Sổ tay sáng tạo",
+      html: `<div class="we-cover we-cover-yearbook">
+        <div>
+          <p class="we-cv-kicker" style="color:#7c3aed;" contenteditable="true">✦ SỔ TAY GHI CHÉP &amp; KỶ YẾU LỚP ✦</p>
+        </div>
+        <div>
+          <h1 class="we-cv-title" contenteditable="true">KỶ YẾU HỌC TẬP</h1>
+          <p class="we-cv-sub" contenteditable="true">Những khoảnh khắc đẹp và kiến thức đáng nhớ</p>
+        </div>
+        <div class="we-cv-meta" contenteditable="true">
+          Tác giả: Lê Minh Châu<br>
+          Lớp: 7A1<br>
+          Trường: THCS Bình Thạnh Đông
+        </div>
+        <p class="we-cv-foot" style="color:#6d28d9;" contenteditable="true">Năm học 2026 – 2027</p>
+      </div>`
+    },
+    {
+      id: "minimal",
+      name: "4. Bìa tối giản hiện đại",
+      html: `<div class="we-cover we-cover-minimal">
+        <div>
+          <p class="we-cv-kicker" contenteditable="true">TÀI LIỆU HỌC TẬP</p>
+        </div>
+        <div>
+          <h1 class="we-cv-title" contenteditable="true">Tiêu đề báo cáo</h1>
+          <p class="we-cv-sub" style="color:#475569;" contenteditable="true">Phụ đề ngắn gọn mô tả nội dung chính của văn bản</p>
+        </div>
+        <div class="we-cv-meta" contenteditable="true">
+          <strong>Họ và tên:</strong> Phạm Hoàng Nam<br>
+          <strong>Lớp:</strong> 8A1<br>
+          <strong>Trường:</strong> THCS Bình Thạnh Đông<br>
+          <strong>Năm học:</strong> 2026 – 2027
+        </div>
+      </div>`
+    }
+  ];
+
+  const DOC_TEMPLATES = {
+    blank: {
+      title: "Tai_Lieu_Moi",
+      body: `<p><br></p>`
+    },
+    "raw-text": {
+      title: "Luyen_Dinh_Dang_Va_Tim_Thay",
+      body: `<p>bai thuc hanh soan thao van ban</p>
+<p>Ngay nay, may tinh va mang internet tro thanh cong cu quen thuoc trong hoc tap. Em su dung may tinh de tra cuu tai lieu, viet bao cao va trao doi bai hoc cung thay co. Khi go tieng viet tren may tinh, em can chon phong chu phu hop va trinh bay ro rang.</p>
+<p>Nhiem vu goi y: Dung nut Tim kiem & Thay the de doi chu "may tinh" thanh "máy tính", sau do boi den tieu de de in dam, phong to 18pt, can giua va doi mau chu xanh duong.</p>
+<p>Em cung co the thu chen mot hinh anh mau ve may tinh va tao bang tom tat thong tin hoc sinh ben duoi.</p>`
+    },
+    schedule: {
+      title: "Thoi_Khoa_Bieu_Lop",
+      body: `<h1 style="text-align:center;">THỜI KHÓA BIỂU HỌC KỲ I</h1>
+<p style="text-align:center;"><strong>Họ và tên:</strong> Nguyễn Văn An &nbsp;|&nbsp; <strong>Lớp:</strong> 6A1 &nbsp;|&nbsp; <strong>Năm học:</strong> 2026 – 2027</p>
+<table class="we-tbl-word-blue">
+  <tbody>
+    <tr><th style="text-align:center;">Tiết</th><th style="text-align:center;">Thứ 2</th><th style="text-align:center;">Thứ 3</th><th style="text-align:center;">Thứ 4</th><th style="text-align:center;">Thứ 5</th><th style="text-align:center;">Thứ 6</th></tr>
+    <tr><td style="text-align:center;">1</td><td>Chào cờ</td><td>Toán</td><td>Ngữ văn</td><td>Tiếng Anh</td><td>Tin học</td></tr>
+    <tr><td style="text-align:center;">2</td><td>Ngữ văn</td><td>Toán</td><td>Ngữ văn</td><td>Tiếng Anh</td><td>Tin học</td></tr>
+    <tr><td style="text-align:center;">3</td><td>KHTN</td><td>Lịch sử</td><td>GDCD</td><td>KHTN</td><td>Công nghệ</td></tr>
+    <tr><td style="text-align:center;">4</td><td>Tiếng Anh</td><td>Địa lí</td><td>Âm nhạc</td><td>Toán</td><td>Mĩ thuật</td></tr>
+  </tbody>
+</table>
+<p><em>Gợi ý: Bấm vào bất kỳ ô nào trong bảng để mở thẻ ngữ cảnh <strong>Table Tools</strong> và thử đổi màu, thêm dòng hoặc gộp ô!</em></p>`
+    }
+  };
+
+  // Trạng thái ứng dụng
+  const state = {
+    title: "Bai_Thuc_Hanh_Tin_Hoc",
+    coverHtml: "",
+    paperSize: "A4",
+    orientation: "portrait",
+    margins: { top: 2.54, right: 2.54, bottom: 2.54, left: 2.54 },
+    border: "none",
+    zoom: 100,
+    fontColor: "#dc2626",
+    highlightColor: "#fef08a",
+    tasks: {
+      format: false,
+      align: false,
+      pageSetup: false,
+      picture: false,
+      table: false,
+      findReplace: false,
+      cover: false
+    }
+  };
+
+  let savedRange = null;
+  let activeTableCell = null;
+  let selectedCells = [];
+  let isDraggingCells = false;
+  let dragStartCell = null;
+  let selectedImg = null;
+  let activeTab = "home";
+  let activePopoverKey = "";
+  let saveTimer = null;
+  let toastTimer = null;
+  let undoStack = [];
+  let redoStack = [];
+  let lastSnapshot = "";
+  let findMatches = [];
+  let findIndex = -1;
+
+  // Tham chiếu DOM
+  const $ = (id) => document.getElementById(id);
+  let editor, coverHost, paper, ruler, zoomStage, zoomOuter, picOverlay, picOverlayInfo, popoverEl, toastEl;
+
+  function showToast(msg) {
+    if (!toastEl) return;
+    toastEl.textContent = msg;
+    toastEl.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      toastEl.hidden = true;
+    }, 2400);
+  }
+
+  function markTask(taskKey) {
+    if (!taskKey || !Object.prototype.hasOwnProperty.call(state.tasks, taskKey)) return;
+    if (state.tasks[taskKey]) return;
+    state.tasks[taskKey] = true;
+    renderTaskChips();
+    scheduleSave();
+  }
+
+  function renderTaskChips() {
+    const keys = Object.keys(state.tasks);
+    let done = 0;
+    keys.forEach((k) => {
+      const chip = document.querySelector(`.we-task-chip[data-task="${k}"]`);
+      if (chip) chip.classList.toggle("is-done", Boolean(state.tasks[k]));
+      if (state.tasks[k]) done += 1;
+    });
+    const countEl = $("weTaskCount");
+    if (countEl) countEl.textContent = `${done}/${keys.length}`;
+  }
+
+  // --- Undo/Redo snapshot cho các thao tác DOM phức tạp ---
+  function pushSnapshot() {
+    const cur = editor.innerHTML;
+    if (cur === lastSnapshot) return;
+    undoStack.push(lastSnapshot);
+    if (undoStack.length > 40) undoStack.shift();
+    lastSnapshot = cur;
+    redoStack = [];
+  }
+
+  function doUndo() {
+    if (undoStack.length > 0) {
+      redoStack.push(editor.innerHTML);
+      const prev = undoStack.pop();
+      editor.innerHTML = prev;
+      lastSnapshot = prev;
+      clearSelectedImg();
+      updateStats();
+      scheduleSave();
+    } else {
+      document.execCommand("undo");
+    }
+  }
+
+  function doRedo() {
+    if (redoStack.length > 0) {
+      undoStack.push(editor.innerHTML);
+      const next = redoStack.pop();
+      editor.innerHTML = next;
+      lastSnapshot = next;
+      clearSelectedImg();
+      updateStats();
+      scheduleSave();
+    } else {
+      document.execCommand("redo");
+    }
+  }
+
+  // --- Bảo toàn Selection/Range ---
+  function saveSelection() {
+    const sel = window.getSelection();
+    if (!sel || sel.rangeCount === 0) return;
+    const range = sel.getRangeAt(0);
+    if (editor.contains(range.commonAncestorContainer) || (coverHost && coverHost.contains(range.commonAncestorContainer))) {
+      savedRange = range.cloneRange();
+    }
+  }
+
+  function restoreSelection() {
+    if (!savedRange) {
+      editor.focus();
+      return;
+    }
+    try {
+      const sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(savedRange);
+    } catch (_) {
+      editor.focus();
+    }
+  }
+
+  function getActiveEditableRoot() {
+    if (savedRange && coverHost && !coverHost.hidden && coverHost.contains(savedRange.commonAncestorContainer)) {
+      return coverHost;
+    }
+    return editor;
+  }
+
+  // --- Chuyển Tab Ribbon ---
+  function switchTab(tabName) {
+    activeTab = tabName;
+    document.querySelectorAll(".we-tab-btn").forEach((btn) => {
+      const active = btn.dataset.tab === tabName;
+      btn.classList.toggle("is-active", active);
+      btn.setAttribute("aria-selected", String(active));
+    });
+    document.querySelectorAll(".we-ribbon-panel").forEach((panel) => {
+      const idMap = {
+        home: "wePanelHome",
+        insert: "wePanelInsert",
+        layout: "wePanelLayout",
+        table: "wePanelTable",
+        picture: "wePanelPicture"
+      };
+      panel.hidden = panel.id !== idMap[tabName];
+    });
+    closePopover();
+  }
+
+  function updateContextualTabs() {
+    const tableTab = $("weTabTable");
+    const picTab = $("weTabPicture");
+    const inTable = Boolean(activeTableCell && editor.contains(activeTableCell));
+    const hasPic = Boolean(selectedImg && editor.contains(selectedImg));
+    if (tableTab) tableTab.hidden = !inTable;
+    if (picTab) picTab.hidden = !hasPic;
+    if (activeTab === "table" && !inTable) switchTab("home");
+    if (activeTab === "picture" && !hasPic) switchTab("home");
+  }
+
+  // --- Định dạng Font Size chính xác theo pt ---
+  function applyFontSizePt(pt) {
+    const size = Math.max(8, Math.min(72, Number(pt) || 13));
+    restoreSelection();
+    const sel = window.getSelection();
+    if (!sel || sel.rangeCount === 0) return;
+    const range = sel.getRangeAt(0);
+    if (range.collapsed) {
+      const span = document.createElement("span");
+      span.style.fontSize = `${size}pt`;
+      span.appendChild(document.createTextNode("\u200B"));
+      range.insertNode(span);
+      range.setStart(span.firstChild, 1);
+      range.collapse(true);
+      sel.removeAllRanges();
+      sel.addRange(range);
+      savedRange = range.cloneRange();
+    } else {
+      document.execCommand("fontSize", false, "7");
+      const root = getActiveEditableRoot();
+      root.querySelectorAll('font[size="7"]').forEach((fontEl) => {
+        const span = document.createElement("span");
+        span.style.fontSize = `${size}pt`;
+        while (fontEl.firstChild) span.appendChild(fontEl.firstChild);
+        fontEl.replaceWith(span);
+      });
+    }
+    const sizeSel = $("weFontSize");
+    if (sizeSel && Array.from(sizeSel.options).some((o) => Number(o.value) === size)) {
+      sizeSel.value = String(size);
+    }
+    markTask("format");
+    pushSnapshot();
+    saveSelection();
+    scheduleSave();
+  }
+
+  function stepFontSize(dir) {
+    const sel = $("weFontSize");
+    const cur = Number(sel ? sel.value : 13);
+    let idx = FONT_SIZES.findIndex((s) => s >= cur);
+    if (idx < 0) idx = FONT_SIZES.length - 1;
+    const nextIdx = Math.max(0, Math.min(FONT_SIZES.length - 1, idx + dir));
+    applyFontSizePt(FONT_SIZES[nextIdx]);
+  }
+
+  function getSelectedBlockElements() {
+    const blocks = new Set();
+    const sel = window.getSelection();
+    if (!sel || sel.rangeCount === 0) return [];
+    const range = sel.getRangeAt(0);
+    const closestBlock = (node) => {
+      let el = node && node.nodeType === 1 ? node : node && node.parentElement;
+      while (el && el !== editor) {
+        if (/^(P|DIV|H1|H2|H3|H4|H5|H6|LI|TD|TH)$/.test(el.tagName)) return el;
+        el = el.parentElement;
+      }
+      return null;
+    };
+    const startBlock = closestBlock(range.startContainer);
+    const endBlock = closestBlock(range.endContainer);
+    if (startBlock) blocks.add(startBlock);
+    if (endBlock) blocks.add(endBlock);
+    editor.querySelectorAll("p, h1, h2, h3, h4, h5, h6, li, td, th").forEach((el) => {
+      try {
+        if (range.intersectsNode(el)) blocks.add(el);
+      } catch (_) {}
+    });
+    return Array.from(blocks);
+  }
+
+  function applyLineSpacing(val) {
+    restoreSelection();
+    const blocks = getSelectedBlockElements();
+    if (blocks.length > 0) {
+      blocks.forEach((b) => { b.style.lineHeight = val; });
+    } else {
+      editor.style.lineHeight = val;
+    }
+    markTask("align");
+    pushSnapshot();
+    scheduleSave();
+  }
+
+  function clearFormatting() {
+    restoreSelection();
+    document.execCommand("removeFormat", false, null);
+    const sel = window.getSelection();
+    if (sel && sel.rangeCount > 0 && !sel.getRangeAt(0).collapsed) {
+      const range = sel.getRangeAt(0);
+      editor.querySelectorAll("span").forEach((sp) => {
+        try {
+          if (range.intersectsNode(sp)) {
+            sp.removeAttribute("style");
+          }
+        } catch (_) {}
+      });
+    }
+    pushSnapshot();
+    scheduleSave();
+    showToast("Đã xóa định dạng chữ");
+  }
+
+  function execRibbonCmd(cmd) {
+    if (cmd === "undo") return doUndo();
+    if (cmd === "redo") return doRedo();
+    if (cmd === "clearFormat") return clearFormatting();
+
+    if (cmd === "paste") {
+      restoreSelection();
+      if (navigator.clipboard && typeof navigator.clipboard.readText === "function") {
+        navigator.clipboard.readText().then((txt) => {
+          if (txt) {
+            document.execCommand("insertText", false, txt);
+            pushSnapshot();
+            updateStats();
+            scheduleSave();
+          }
+        }).catch(() => {
+          showToast("Hãy nhấn Ctrl+V để dán văn bản!");
+        });
+      } else {
+        showToast("Hãy nhấn Ctrl+V để dán văn bản!");
+      }
+      return;
+    }
+
+    restoreSelection();
+    try {
+      document.execCommand(cmd, false, null);
+    } catch (_) {
+      showToast("Trình duyệt hạn chế thao tác này, hãy dùng phím tắt Ctrl+C / X / V");
+    }
+    if (["bold", "italic", "underline", "strikeThrough"].includes(cmd)) markTask("format");
+    if (["justifyLeft", "justifyCenter", "justifyRight", "justifyFull", "indent", "outdent", "insertUnorderedList", "insertOrderedList"].includes(cmd)) {
+      markTask("align");
+    }
+    pushSnapshot();
+    syncToolbarState();
+    updateStats();
+    scheduleSave();
+  }
+
+  function syncToolbarState() {
+    const map = [
+      ["weBtnBold", "bold"],
+      ["weBtnItalic", "italic"],
+      ["weBtnUnderline", "underline"],
+      ["weBtnStrike", "strikeThrough"],
+      ["weBtnAlignLeft", "justifyLeft"],
+      ["weBtnAlignCenter", "justifyCenter"],
+      ["weBtnAlignRight", "justifyRight"],
+      ["weBtnAlignJustify", "justifyFull"],
+      ["weBtnBullets", "insertUnorderedList"],
+      ["weBtnNumbering", "insertOrderedList"]
+    ];
+    map.forEach(([id, cmd]) => {
+      const btn = $(id);
+      if (!btn) return;
+      let active = false;
+      try { active = document.queryCommandState(cmd); } catch (_) {}
+      btn.classList.toggle("is-active", Boolean(active));
+    });
+  }
+
+  // --- Layout, Lề trang, Hướng giấy, Ruler & Dynamic @page CSS ---
+  function applyPaperLayout() {
+    const size = PAPER_MM[state.paperSize] ? state.paperSize : "A4";
+    const orient = state.orientation === "landscape" ? "landscape" : "portrait";
+    const dims = PAPER_MM[size];
+    const widthCm = orient === "landscape" ? dims.h : dims.w;
+    const heightCm = orient === "landscape" ? dims.w : dims.h;
+
+    paper.classList.remove("is-A4", "is-A5", "is-portrait", "is-landscape", "is-border-none", "is-border-single", "is-border-double", "is-border-art-blue");
+    paper.classList.add(`is-${size}`, `is-${orient}`, `is-border-${state.border || "none"}`);
+
+    const m = state.margins;
+    paper.style.setProperty("--we-pad-t", `${m.top}cm`);
+    paper.style.setProperty("--we-pad-r", `${m.right}cm`);
+    paper.style.setProperty("--we-pad-b", `${m.bottom}cm`);
+    paper.style.setProperty("--we-pad-l", `${m.left}cm`);
+
+    const pBtn = $("weOrientPortrait");
+    const lBtn = $("weOrientLandscape");
+    if (pBtn) pBtn.classList.toggle("is-active", orient === "portrait");
+    if (lBtn) lBtn.classList.toggle("is-active", orient === "landscape");
+    const sizeSel = $("wePaperSize");
+    if (sizeSel) sizeSel.value = size;
+
+    renderRuler(widthCm, m.left, m.right);
+    updateDynamicPrintStyle(size, orient, m);
+    applyZoom();
+    updateStats();
+    updatePicOverlay();
+  }
+
+  function renderRuler(widthCm, marginLeftCm, marginRightCm) {
+    if (!ruler) return;
+    ruler.style.width = `${widthCm}cm`;
+    const parts = [];
+    parts.push(`<div class="we-ruler-margin" style="left:0;width:${marginLeftCm}cm;"></div>`);
+    parts.push(`<div class="we-ruler-margin" style="right:0;width:${marginRightCm}cm;"></div>`);
+    const maxCm = Math.floor(widthCm * 2) / 2;
+    for (let cm = 0.5; cm <= maxCm; cm += 0.5) {
+      const isMajor = Math.abs(cm - Math.round(cm)) < 0.01;
+      parts.push(`<span class="we-ruler-tick ${isMajor ? "is-major" : "is-half"}" style="left:${cm}cm;"></span>`);
+      if (isMajor && cm < widthCm - 0.3) {
+        parts.push(`<span class="we-ruler-num" style="left:${cm}cm;">${Math.round(cm)}</span>`);
+      }
+    }
+    ruler.innerHTML = parts.join("");
+  }
+
+  function updateDynamicPrintStyle(size, orient, m) {
+    const styleEl = $("weDynamicPrintStyle");
+    if (!styleEl) return;
+    styleEl.textContent = `@page { size: ${size} ${orient}; margin: ${m.top}cm ${m.right}cm ${m.bottom}cm ${m.left}cm; }`;
+  }
+
+  function syncNavbarHeightVar() {
+    const nav = document.getElementById("saasNavbar");
+    const h = nav ? Math.ceil(nav.getBoundingClientRect().height) : 68;
+    document.documentElement.style.setProperty("--we-navbar-h", `${h}px`);
+  }
+
+  function applyZoom() {
+    const z = Math.max(60, Math.min(140, Number(state.zoom) || 100));
+    state.zoom = z;
+    const scale = z / 100;
+    zoomStage.style.transform = scale === 1 ? "" : `scale(${scale})`;
+
+    const dims = PAPER_MM[state.paperSize] || PAPER_MM.A4;
+    const widthCm = state.orientation === "landscape" ? dims.h : dims.w;
+    const rawW = widthCm * CM_TO_PX;
+    const rawH = Math.max(paper.offsetHeight + (ruler ? ruler.offsetHeight : 24) + 12, 600);
+    zoomOuter.style.width = `${Math.ceil(rawW * scale)}px`;
+    zoomOuter.style.height = scale === 1 ? "auto" : `${Math.ceil(rawH * scale)}px`;
+
+    const slider = $("weZoomSlider");
+    const valEl = $("weZoomVal");
+    if (slider) slider.value = String(z);
+    if (valEl) valEl.textContent = `${z}%`;
+  }
+
+  function autoFitZoomForMobile() {
+    if (window.innerWidth <= 840) {
+      const dims = PAPER_MM[state.paperSize] || PAPER_MM.A4;
+      const widthPx = (state.orientation === "landscape" ? dims.h : dims.w) * CM_TO_PX;
+      const fit = Math.floor(((window.innerWidth - 20) / widthPx) * 100);
+      state.zoom = Math.max(60, Math.min(100, fit));
+      applyZoom();
+    }
+  }
+
+  // --- Popover nổi ---
+  function closePopover() {
+    if (popoverEl) {
+      popoverEl.hidden = true;
+      popoverEl.innerHTML = "";
+    }
+    activePopoverKey = "";
+  }
+
+  function positionPopover(anchorBtn) {
+    if (!anchorBtn || !popoverEl) return;
+    popoverEl.hidden = false;
+    const rect = anchorBtn.getBoundingClientRect();
+    const popW = Math.min(340, popoverEl.offsetWidth || 240);
+    let left = rect.left;
+    if (left + popW > window.innerWidth - 8) {
+      left = Math.max(8, window.innerWidth - popW - 8);
+    }
+    const top = Math.min(window.innerHeight - 160, rect.bottom + 6);
+    popoverEl.style.left = `${left}px`;
+    popoverEl.style.top = `${Math.max(8, top)}px`;
+  }
+
+  function openPopover(key, anchorBtn) {
+    if (activePopoverKey === key && !popoverEl.hidden) {
+      closePopover();
+      return;
+    }
+    activePopoverKey = key;
+    if (key === "fontColor") {
+      popoverEl.innerHTML = `
+        <p class="we-pop-title">Màu chữ (Font Color)</p>
+        <div class="we-swatch-grid">${FONT_COLORS.map((c) => `<button type="button" class="we-swatch" data-pick-fc="${c}" style="background:${c};" title="${c}"></button>`).join("")}</div>
+        <label class="we-mini-inline">Màu tự do <input type="color" id="weCustomFontColor" value="${state.fontColor}"></label>
+      `;
+      popoverEl.querySelectorAll("[data-pick-fc]").forEach((sw) => {
+        sw.addEventListener("mousedown", (e) => e.preventDefault());
+        sw.addEventListener("click", () => {
+          state.fontColor = sw.dataset.pickFc;
+          $("weFontColorBar").style.background = state.fontColor;
+          restoreSelection();
+          document.execCommand("foreColor", false, state.fontColor);
+          markTask("format");
+          pushSnapshot();
+          scheduleSave();
+          closePopover();
+        });
+      });
+      const customInp = $("weCustomFontColor");
+      customInp.addEventListener("input", () => {
+        state.fontColor = customInp.value;
+        $("weFontColorBar").style.background = state.fontColor;
+        restoreSelection();
+        document.execCommand("foreColor", false, state.fontColor);
+        markTask("format");
+        pushSnapshot();
+        scheduleSave();
+      });
+    } else if (key === "highlight") {
+      popoverEl.innerHTML = `
+        <p class="we-pop-title">Màu tô sáng chữ</p>
+        <div class="we-swatch-grid">${HIGHLIGHT_COLORS.map((c) => `<button type="button" class="we-swatch" data-pick-hl="${c}" style="background:${c === "transparent" ? "#ffffff" : c};" title="${c === "transparent" ? "Không màu" : c}">${c === "transparent" ? "✕" : ""}</button>`).join("")}</div>
+      `;
+      popoverEl.querySelectorAll("[data-pick-hl]").forEach((sw) => {
+        sw.addEventListener("mousedown", (e) => e.preventDefault());
+        sw.addEventListener("click", () => {
+          const c = sw.dataset.pickHl;
+          state.highlightColor = c;
+          $("weHighlightBar").style.background = c === "transparent" ? "#e2e8f0" : c;
+          restoreSelection();
+          document.execCommand("hiliteColor", false, c);
+          markTask("format");
+          pushSnapshot();
+          scheduleSave();
+          closePopover();
+        });
+      });
+    } else if (key === "tablePicker") {
+      let cells = "";
+      for (let r = 1; r <= 8; r += 1) {
+        for (let c = 1; c <= 8; c += 1) {
+          cells += `<button type="button" class="we-tbl-grid-cell" data-r="${r}" data-c="${c}" aria-label="Bảng ${r} nhân ${c}"></button>`;
+        }
+      }
+      popoverEl.innerHTML = `
+        <p class="we-pop-title" id="weTblPickerTitle">Chèn bảng (Chọn ô)</p>
+        <div class="we-tbl-grid" id="weTblGrid">${cells}</div>
+        <div class="we-tbl-manual">
+          <span>Dòng</span><input type="number" id="weTblRows" min="1" max="20" value="3">
+          <span>Cột</span><input type="number" id="weTblCols" min="1" max="12" value="4">
+          <button type="button" class="btn-primary btn-sm" id="weTblInsertManualBtn">Chèn</button>
+        </div>
+      `;
+      const grid = $("weTblGrid");
+      const title = $("weTblPickerTitle");
+      grid.querySelectorAll(".we-tbl-grid-cell").forEach((cell) => {
+        cell.addEventListener("mouseenter", () => {
+          const tr = Number(cell.dataset.r);
+          const tc = Number(cell.dataset.c);
+          title.textContent = `Bảng ${tr} × ${tc}`;
+          grid.querySelectorAll(".we-tbl-grid-cell").forEach((c2) => {
+            c2.classList.toggle("is-hi", Number(c2.dataset.r) <= tr && Number(c2.dataset.c) <= tc);
+          });
+        });
+        cell.addEventListener("mousedown", (e) => e.preventDefault());
+        cell.addEventListener("click", () => {
+          insertTable(Number(cell.dataset.r), Number(cell.dataset.c));
+          closePopover();
+        });
+      });
+      $("weTblInsertManualBtn").addEventListener("click", () => {
+        const r = Math.max(1, Math.min(20, Number($("weTblRows").value) || 3));
+        const c = Math.max(1, Math.min(12, Number($("weTblCols").value) || 4));
+        insertTable(r, c);
+        closePopover();
+      });
+    } else if (key === "coverPage") {
+      popoverEl.innerHTML = `
+        <p class="we-pop-title">Chọn mẫu trang bìa</p>
+        ${COVER_TEMPLATES.map((t) => `<button type="button" class="we-pop-item" data-cover="${t.id}"><span>📕 ${t.name}</span><span>→</span></button>`).join("")}
+        <button type="button" class="we-pop-item we-danger-soft" data-cover="remove"><span>🗑️ Xóa trang bìa</span></button>
+      `;
+      popoverEl.querySelectorAll("[data-cover]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const id = btn.dataset.cover;
+          if (id === "remove") {
+            state.coverHtml = "";
+            coverHost.innerHTML = "";
+            coverHost.hidden = true;
+            showToast("Đã xóa trang bìa");
+          } else {
+            const tpl = COVER_TEMPLATES.find((t) => t.id === id);
+            if (tpl) {
+              state.coverHtml = tpl.html;
+              coverHost.innerHTML = tpl.html;
+              coverHost.hidden = false;
+              markTask("cover");
+              showToast(`Đã chèn trang bìa: ${tpl.name}`);
+              coverHost.scrollIntoView({ behavior: "smooth", block: "start" });
+            }
+          }
+          updateStats();
+          applyZoom();
+          scheduleSave();
+          closePopover();
+        });
+      });
+    } else if (key === "pictures") {
+      popoverEl.innerHTML = `
+        <p class="we-pop-title">Chèn hình ảnh</p>
+        <button type="button" class="we-pop-item" id="weUploadLocalPicBtn"><span>💻 Chọn ảnh từ máy tính (.png/.jpg/.webp)</span><span>↑</span></button>
+        <p class="we-pop-title" style="margin-top:8px;">Ảnh minh họa mẫu (Offline)</p>
+        <div class="we-sample-pic-grid">
+          ${SAMPLE_IMAGES.map((img, i) => `<button type="button" class="we-sample-pic-btn" data-sample-pic="${i}"><img src="${img.src}" alt="${img.label}"><span>${img.label}</span></button>`).join("")}
+        </div>
+      `;
+      $("weUploadLocalPicBtn").addEventListener("click", () => {
+        closePopover();
+        $("weImageFileInput").click();
+      });
+      popoverEl.querySelectorAll("[data-sample-pic]").forEach((btn) => {
+        btn.addEventListener("mousedown", (e) => e.preventDefault());
+        btn.addEventListener("click", () => {
+          const img = SAMPLE_IMAGES[Number(btn.dataset.samplePic)];
+          if (img) insertImage(img.src, img.label);
+          closePopover();
+        });
+      });
+    } else if (key === "margins") {
+      const m = state.margins;
+      popoverEl.innerHTML = `
+        <p class="we-pop-title">Thiết lập lề trang (cm)</p>
+        <button type="button" class="we-pop-item" data-margin-preset="normal"><span>Bình thường</span><span>2.54 cm</span></button>
+        <button type="button" class="we-pop-item" data-margin-preset="narrow"><span>Hẹp</span><span>1.27 cm</span></button>
+        <button type="button" class="we-pop-item" data-margin-preset="wide"><span>Rộng</span><span>3.5 cm</span></button>
+        <div class="we-margin-custom-grid">
+          <label>Trên <input type="number" step="0.1" min="0.5" max="6" id="weMgTop" value="${m.top}"></label>
+          <label>Dưới <input type="number" step="0.1" min="0.5" max="6" id="weMgBottom" value="${m.bottom}"></label>
+          <label>Trái <input type="number" step="0.1" min="0.5" max="6" id="weMgLeft" value="${m.left}"></label>
+          <label>Phải <input type="number" step="0.1" min="0.5" max="6" id="weMgRight" value="${m.right}"></label>
+        </div>
+        <button type="button" class="btn-primary btn-sm" style="width:100%;" id="weApplyMarginBtn">Áp dụng lề tùy chỉnh</button>
+      `;
+      popoverEl.querySelectorAll("[data-margin-preset]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const p = btn.dataset.marginPreset;
+          const v = p === "narrow" ? 1.27 : (p === "wide" ? 3.5 : 2.54);
+          state.margins = { top: v, right: v, bottom: v, left: v };
+          applyPaperLayout();
+          markTask("pageSetup");
+          scheduleSave();
+          closePopover();
+          showToast(`Đã áp dụng lề trang ${v} cm`);
+        });
+      });
+      $("weApplyMarginBtn").addEventListener("click", () => {
+        const clamp = (val) => Math.max(0.5, Math.min(6, Math.round((Number(val) || 2.54) * 100) / 100));
+        state.margins = {
+          top: clamp($("weMgTop").value),
+          bottom: clamp($("weMgBottom").value),
+          left: clamp($("weMgLeft").value),
+          right: clamp($("weMgRight").value)
+        };
+        applyPaperLayout();
+        markTask("pageSetup");
+        scheduleSave();
+        closePopover();
+        showToast("Đã cập nhật lề trang tùy chỉnh");
+      });
+    } else if (key === "pageBorders") {
+      popoverEl.innerHTML = `
+        <p class="we-pop-title">Viền trang giấy</p>
+        <button type="button" class="we-pop-item" data-pb="none"><span>Không viền</span><span>${state.border === "none" ? "✓" : ""}</span></button>
+        <button type="button" class="we-pop-item" data-pb="single"><span>Viền đơn</span><span>${state.border === "single" ? "✓" : ""}</span></button>
+        <button type="button" class="we-pop-item" data-pb="double"><span>Viền đôi cổ điển</span><span>${state.border === "double" ? "✓" : ""}</span></button>
+        <button type="button" class="we-pop-item" data-pb="art-blue"><span>Viền nghệ thuật xanh dương</span><span>${state.border === "art-blue" ? "✓" : ""}</span></button>
+      `;
+      popoverEl.querySelectorAll("[data-pb]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.border = btn.dataset.pb;
+          applyPaperLayout();
+          markTask("pageSetup");
+          scheduleSave();
+          closePopover();
+        });
+      });
+    }
+    positionPopover(anchorBtn);
+  }
+
+  // --- Chèn Ngắt trang, Bảng & Hình ảnh ---
+  function insertPageBreak() {
+    restoreSelection();
+    const sel = window.getSelection();
+    if (!sel || sel.rangeCount === 0) return;
+    const brDiv = document.createElement("div");
+    brDiv.className = "we-page-break";
+    brDiv.contentEditable = "false";
+    brDiv.textContent = "Ngắt trang";
+    const afterP = document.createElement("p");
+    afterP.innerHTML = "<br>";
+
+    const range = sel.getRangeAt(0);
+    if (!editor.contains(range.commonAncestorContainer)) {
+      editor.appendChild(brDiv);
+      editor.appendChild(afterP);
+    } else {
+      range.deleteContents();
+      range.insertNode(afterP);
+      range.insertNode(brDiv);
+    }
+    const newRange = document.createRange();
+    newRange.setStart(afterP, 0);
+    newRange.collapse(true);
+    sel.removeAllRanges();
+    sel.addRange(newRange);
+    savedRange = newRange.cloneRange();
+    pushSnapshot();
+    updateStats();
+    applyZoom();
+    scheduleSave();
+    showToast("Đã chèn ngắt trang");
+  }
+
+  function insertTable(rows, cols) {
+    restoreSelection();
+    const tbl = document.createElement("table");
+    tbl.className = "we-tbl-word-blue";
+    const tbody = document.createElement("tbody");
+    for (let r = 0; r < rows; r += 1) {
+      const tr = document.createElement("tr");
+      for (let c = 0; c < cols; c += 1) {
+        const cell = document.createElement(r === 0 ? "th" : "td");
+        cell.innerHTML = r === 0 ? `Cột ${c + 1}` : "<br>";
+        tr.appendChild(cell);
+      }
+      tbody.appendChild(tr);
+    }
+    tbl.appendChild(tbody);
+    const afterP = document.createElement("p");
+    afterP.innerHTML = "<br>";
+
+    const sel = window.getSelection();
+    if (sel && sel.rangeCount > 0 && editor.contains(sel.getRangeAt(0).commonAncestorContainer)) {
+      const range = sel.getRangeAt(0);
+      range.deleteContents();
+      range.insertNode(afterP);
+      range.insertNode(tbl);
+    } else {
+      editor.appendChild(tbl);
+      editor.appendChild(afterP);
+    }
+
+    const firstCell = tbl.querySelector("th, td");
+    if (firstCell) {
+      activeTableCell = firstCell;
+      updateContextualTabs();
+      switchTab("table");
+    }
+    markTask("table");
+    pushSnapshot();
+    updateStats();
+    applyZoom();
+    scheduleSave();
+    showToast(`Đã chèn bảng ${rows} × ${cols}`);
+  }
+
+  function insertImage(src, altText = "Hình ảnh") {
+    restoreSelection();
+    const img = document.createElement("img");
+    img.src = src;
+    img.alt = altText;
+    img.style.width = "55%";
+    img.className = "we-pic-rounded";
+
+    const sel = window.getSelection();
+    if (sel && sel.rangeCount > 0 && editor.contains(sel.getRangeAt(0).commonAncestorContainer)) {
+      const range = sel.getRangeAt(0);
+      range.deleteContents();
+      range.insertNode(img);
+    } else {
+      const p = document.createElement("p");
+      p.appendChild(img);
+      editor.appendChild(p);
+    }
+    selectImage(img);
+    markTask("picture");
+    pushSnapshot();
+    updateStats();
+    applyZoom();
+    scheduleSave();
+  }
+
+  function compressImageFile(file) {
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const img = new Image();
+      img.onload = () => {
+        const maxW = 1200;
+        let w = img.naturalWidth;
+        let h = img.naturalHeight;
+        if (w > maxW) {
+          h = Math.round((h * maxW) / w);
+          w = maxW;
+        }
+        const canvas = document.createElement("canvas");
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, w, h);
+        const mime = file.type === "image/png" ? "image/png" : "image/jpeg";
+        const dataUrl = canvas.toDataURL(mime, 0.85);
+        insertImage(dataUrl, file.name || "Ảnh tải lên");
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  // --- Picture Format & Kéo góc ---
+  function selectImage(img) {
+    clearSelectedImg();
+    selectedImg = img;
+    selectedImg.classList.add("we-pic-selected");
+    const pct = parseImgWidthPct(img);
+    const slider = $("wePicSizeSlider");
+    const val = $("wePicSizeVal");
+    if (slider) slider.value = String(pct);
+    if (val) val.textContent = `${pct}%`;
+    updateContextualTabs();
+    switchTab("picture");
+    updatePicOverlay();
+  }
+
+  function clearSelectedImg() {
+    if (selectedImg) selectedImg.classList.remove("we-pic-selected");
+    selectedImg = null;
+    if (picOverlay) picOverlay.hidden = true;
+    updateContextualTabs();
+  }
+
+  function parseImgWidthPct(img) {
+    const w = String(img.style.width || "");
+    if (w.endsWith("%")) return Math.max(15, Math.min(100, Math.round(parseFloat(w))));
+    const parentW = editor.clientWidth || 600;
+    return Math.max(15, Math.min(100, Math.round((img.offsetWidth / parentW) * 100) || 55));
+  }
+
+  function setPicWidthPct(pct) {
+    if (!selectedImg) return;
+    const clamped = Math.max(15, Math.min(100, Math.round(pct)));
+    selectedImg.style.width = `${clamped}%`;
+    selectedImg.style.height = "auto";
+    const slider = $("wePicSizeSlider");
+    const val = $("wePicSizeVal");
+    if (slider) slider.value = String(clamped);
+    if (val) val.textContent = `${clamped}%`;
+    markTask("picture");
+    updatePicOverlay();
+    applyZoom();
+    scheduleSave();
+  }
+
+  function updatePicOverlay() {
+    if (!picOverlay || !selectedImg || !editor.contains(selectedImg)) {
+      if (picOverlay) picOverlay.hidden = true;
+      return;
+    }
+    const scale = state.zoom / 100;
+    const paperRect = paper.getBoundingClientRect();
+    const imgRect = selectedImg.getBoundingClientRect();
+    picOverlay.style.left = `${(imgRect.left - paperRect.left) / scale}px`;
+    picOverlay.style.top = `${(imgRect.top - paperRect.top) / scale}px`;
+    picOverlay.style.width = `${imgRect.width / scale}px`;
+    picOverlay.style.height = `${imgRect.height / scale}px`;
+    picOverlay.hidden = false;
+    if (picOverlayInfo) picOverlayInfo.textContent = `${parseImgWidthPct(selectedImg)}%`;
+  }
+
+  function initPicResizeDrag() {
+    if (!picOverlay) return;
+    picOverlay.querySelectorAll(".we-pic-handle").forEach((handle) => {
+      handle.addEventListener("pointerdown", (e) => {
+        if (!selectedImg) return;
+        e.preventDefault();
+        e.stopPropagation();
+        const isLeft = handle.dataset.handle.includes("w");
+        const startX = e.clientX;
+        const startW = selectedImg.getBoundingClientRect().width;
+        const parentW = editor.getBoundingClientRect().width || 600;
+        const onMove = (ev) => {
+          const dx = (ev.clientX - startX) * (isLeft ? -1 : 1);
+          const nextPct = ((startW + dx) / parentW) * 100;
+          setPicWidthPct(nextPct);
+        };
+        const onUp = () => {
+          window.removeEventListener("pointermove", onMove);
+          window.removeEventListener("pointerup", onUp);
+          pushSnapshot();
+        };
+        window.addEventListener("pointermove", onMove);
+        window.addEventListener("pointerup", onUp);
+      });
+    });
+  }
+
+  // --- Table Tools (Ma trận ô chuẩn để Gộp / Tách / Thêm / Xóa) ---
+  function buildTableMatrix(table) {
+    const matrix = [];
+    const rows = Array.from(table.rows);
+    for (let r = 0; r < rows.length; r += 1) {
+      if (!matrix[r]) matrix[r] = [];
+      let c = 0;
+      const cells = Array.from(rows[r].cells);
+      for (let i = 0; i < cells.length; i += 1) {
+        while (matrix[r][c]) c += 1;
+        const cell = cells[i];
+        const rs = cell.rowSpan || 1;
+        const cs = cell.colSpan || 1;
+        for (let rr = r; rr < r + rs; rr += 1) {
+          if (!matrix[rr]) matrix[rr] = [];
+          for (let cc = c; cc < c + cs; cc += 1) {
+            matrix[rr][cc] = { cell, originR: r, originC: c, rowSpan: rs, colSpan: cs };
+          }
+        }
+        c += cs;
+      }
+    }
+    return matrix;
+  }
+
+  function findCellCoords(matrix, targetCell) {
+    for (let r = 0; r < matrix.length; r += 1) {
+      for (let c = 0; c < (matrix[r] || []).length; c += 1) {
+        if (matrix[r][c] && matrix[r][c].cell === targetCell) {
+          return matrix[r][c];
+        }
+      }
+    }
+    return null;
+  }
+
+  function clearSelectedCells() {
+    editor.querySelectorAll(".we-cell-selected").forEach((c) => c.classList.remove("we-cell-selected"));
+    selectedCells = [];
+  }
+
+  function selectCellRect(cellA, cellB) {
+    const tbl = cellA.closest("table");
+    if (!tbl || cellB.closest("table") !== tbl) return;
+    clearSelectedCells();
+    const matrix = buildTableMatrix(tbl);
+    const a = findCellCoords(matrix, cellA);
+    const b = findCellCoords(matrix, cellB);
+    if (!a || !b) return;
+    const minR = Math.min(a.originR, b.originR);
+    const maxR = Math.max(a.originR + a.rowSpan - 1, b.originR + b.rowSpan - 1);
+    const minC = Math.min(a.originC, b.originC);
+    const maxC = Math.max(a.originC + a.colSpan - 1, b.originC + b.colSpan - 1);
+    const set = new Set();
+    for (let r = minR; r <= maxR; r += 1) {
+      for (let c = minC; c <= maxC; c += 1) {
+        if (matrix[r] && matrix[r][c]) set.add(matrix[r][c].cell);
+      }
+    }
+    selectedCells = Array.from(set);
+    if (selectedCells.length > 1) {
+      selectedCells.forEach((cell) => cell.classList.add("we-cell-selected"));
+    }
+  }
+
+  function mergeTableCells() {
+    if (!activeTableCell) return;
+    const tbl = activeTableCell.closest("table");
+    if (!tbl) return;
+    const matrix = buildTableMatrix(tbl);
+    let targets = selectedCells.filter((c) => tbl.contains(c));
+    if (targets.length < 2) {
+      const info = findCellCoords(matrix, activeTableCell);
+      if (!info) return;
+      const rightEntry = matrix[info.originR][info.originC + info.colSpan];
+      const downEntry = matrix[info.originR + info.rowSpan] && matrix[info.originR + info.rowSpan][info.originC];
+      if (rightEntry && rightEntry.cell !== activeTableCell) {
+        targets = [activeTableCell, rightEntry.cell];
+      } else if (downEntry && downEntry.cell !== activeTableCell) {
+        targets = [activeTableCell, downEntry.cell];
+      } else {
+        showToast("Hãy kéo bôi đen nhiều ô hoặc chọn ô có ô kế bên để gộp!");
+        return;
+      }
+    }
+
+    let minR = Infinity, maxR = -1, minC = Infinity, maxC = -1;
+    targets.forEach((cell) => {
+      const info = findCellCoords(matrix, cell);
+      if (!info) return;
+      minR = Math.min(minR, info.originR);
+      maxR = Math.max(maxR, info.originR + info.rowSpan - 1);
+      minC = Math.min(minC, info.originC);
+      maxC = Math.max(maxC, info.originC + info.colSpan - 1);
+    });
+    const uniqueInRect = new Set();
+    for (let r = minR; r <= maxR; r += 1) {
+      for (let c = minC; c <= maxC; c += 1) {
+        if (matrix[r] && matrix[r][c]) uniqueInRect.add(matrix[r][c].cell);
+      }
+    }
+    const anchor = matrix[minR][minC].cell;
+    const contents = [anchor.innerHTML.trim()];
+    uniqueInRect.forEach((cell) => {
+      if (cell === anchor) return;
+      const html = cell.innerHTML.trim();
+      if (html && html !== "<br>") contents.push(html);
+      cell.remove();
+    });
+    anchor.rowSpan = maxR - minR + 1;
+    anchor.colSpan = maxC - minC + 1;
+    anchor.innerHTML = contents.filter((x) => x && x !== "<br>").join(" ") || "<br>";
+    clearSelectedCells();
+    activeTableCell = anchor;
+    markTask("table");
+    pushSnapshot();
+    scheduleSave();
+    showToast("Đã gộp ô thành công!");
+  }
+
+  function splitTableCell() {
+    if (!activeTableCell) return;
+    const rs = activeTableCell.rowSpan || 1;
+    const cs = activeTableCell.colSpan || 1;
+    if (rs === 1 && cs === 1) {
+      showToast("Ô này chưa được gộp!");
+      return;
+    }
+    const tbl = activeTableCell.closest("table");
+    if (!tbl) return;
+    const matrix = buildTableMatrix(tbl);
+    const info = findCellCoords(matrix, activeTableCell);
+    if (!info) return;
+    activeTableCell.rowSpan = 1;
+    activeTableCell.colSpan = 1;
+    for (let r = info.originR; r < info.originR + rs; r += 1) {
+      const row = tbl.rows[r];
+      if (!row) continue;
+      for (let c = info.originC; c < info.originC + cs; c += 1) {
+        if (r === info.originR && c === info.originC) continue;
+        const newCell = document.createElement(activeTableCell.tagName);
+        newCell.innerHTML = "<br>";
+        let insertBeforeCell = null;
+        for (let cc = c + 1; cc < (matrix[r] || []).length; cc += 1) {
+          const entry = matrix[r][cc];
+          if (entry && entry.originR === r && entry.cell.parentElement === row) {
+            insertBeforeCell = entry.cell;
+            break;
+          }
+        }
+        row.insertBefore(newCell, insertBeforeCell);
+      }
+    }
+    markTask("table");
+    pushSnapshot();
+    scheduleSave();
+    showToast("Đã tách ô!");
+  }
+
+  function handleTableAction(act) {
+    if (!activeTableCell) return;
+    const tbl = activeTableCell.closest("table");
+    if (!tbl) return;
+    const row = activeTableCell.parentElement;
+    const rIdx = row.rowIndex;
+    const matrix = buildTableMatrix(tbl);
+    const info = findCellCoords(matrix, activeTableCell);
+    const cIdx = info ? info.originC : 0;
+    const colCount = matrix[0] ? matrix[0].length : row.cells.length;
+
+    if (act === "addRowAbove" || act === "addRowBelow") {
+      const insertAt = act === "addRowAbove" ? rIdx : rIdx + (activeTableCell.rowSpan || 1);
+      const newRow = tbl.insertRow(insertAt);
+      for (let i = 0; i < colCount; i += 1) {
+        const td = newRow.insertCell(i);
+        td.innerHTML = "<br>";
+      }
+    } else if (act === "delRow") {
+      if (tbl.rows.length <= 1) {
+        tbl.remove();
+        activeTableCell = null;
+      } else {
+        tbl.deleteRow(rIdx);
+        activeTableCell = tbl.rows[Math.min(rIdx, tbl.rows.length - 1)].cells[0] || null;
+      }
+    } else if (act === "addColLeft" || act === "addColRight") {
+      const insertAt = act === "addColLeft" ? cIdx : cIdx + (activeTableCell.colSpan || 1);
+      Array.from(tbl.rows).forEach((tr, ri) => {
+        const cell = document.createElement(ri === 0 && tr.cells[0] && tr.cells[0].tagName === "TH" ? "th" : "td");
+        cell.innerHTML = "<br>";
+        const ref = tr.cells[insertAt] || null;
+        tr.insertBefore(cell, ref);
+      });
+    } else if (act === "delCol") {
+      if (colCount <= 1) {
+        tbl.remove();
+        activeTableCell = null;
+      } else {
+        Array.from(tbl.rows).forEach((tr) => {
+          if (tr.cells[cIdx]) tr.deleteCell(cIdx);
+        });
+        activeTableCell = tbl.rows[rIdx] ? (tbl.rows[rIdx].cells[Math.max(0, cIdx - 1)] || null) : null;
+      }
+    } else if (act === "delTable") {
+      tbl.remove();
+      activeTableCell = null;
+    } else if (act === "mergeCells") {
+      return mergeTableCells();
+    } else if (act === "splitCell") {
+      return splitTableCell();
+    }
+
+    clearSelectedCells();
+    updateContextualTabs();
+    markTask("table");
+    pushSnapshot();
+    updateStats();
+    applyZoom();
+    scheduleSave();
+  }
+
+  // --- Tìm kiếm & Thay thế an toàn trên TextNode ---
+  function clearFindMarks() {
+    editor.querySelectorAll("mark.word-find-hit").forEach((m) => {
+      const parent = m.parentNode;
+      while (m.firstChild) parent.insertBefore(m.firstChild, m);
+      parent.removeChild(m);
+    });
+    editor.normalize();
+    findMatches = [];
+    findIndex = -1;
+  }
+
+  function runFind(keepIdx = false) {
+    const query = ($("weFindInput")?.value || "");
+    const matchCase = Boolean($("weFindCase")?.checked);
+    const prevIdx = findIndex;
+    clearFindMarks();
+    const countEl = $("weFindCount");
+    const statusEl = $("weFindStatus");
+    if (!query) {
+      if (countEl) countEl.textContent = "0 / 0";
+      if (statusEl) statusEl.textContent = "";
+      return;
+    }
+
+    const needle = matchCase ? query : query.toLocaleLowerCase("vi");
+    const walker = document.createTreeWalker(editor, NodeFilter.SHOW_TEXT, {
+      acceptNode(node) {
+        if (!node.nodeValue) return NodeFilter.FILTER_REJECT;
+        const p = node.parentElement;
+        if (!p || p.closest(".we-page-break, script, style")) return NodeFilter.FILTER_REJECT;
+        return NodeFilter.FILTER_ACCEPT;
+      }
+    });
+    const textNodes = [];
+    let n;
+    while ((n = walker.nextNode())) textNodes.push(n);
+
+    textNodes.forEach((tNode) => {
+      const text = tNode.nodeValue;
+      const hay = matchCase ? text : text.toLocaleLowerCase("vi");
+      let pos = 0;
+      let hit = hay.indexOf(needle, pos);
+      if (hit < 0) return;
+
+      const frag = document.createDocumentFragment();
+      while (hit >= 0) {
+        if (hit > pos) frag.appendChild(document.createTextNode(text.slice(pos, hit)));
+        const mark = document.createElement("mark");
+        mark.className = "word-find-hit";
+        mark.textContent = text.slice(hit, hit + query.length);
+        frag.appendChild(mark);
+        findMatches.push(mark);
+        pos = hit + query.length;
+        hit = hay.indexOf(needle, pos);
+      }
+      if (pos < text.length) frag.appendChild(document.createTextNode(text.slice(pos)));
+      tNode.parentNode.replaceChild(frag, tNode);
+    });
+
+    if (findMatches.length === 0) {
+      if (countEl) countEl.textContent = "0 / 0";
+      if (statusEl) statusEl.textContent = "Không tìm thấy kết quả nào.";
+      return;
+    }
+    findIndex = keepIdx && prevIdx >= 0 ? Math.min(prevIdx, findMatches.length - 1) : 0;
+    highlightCurrentMatch();
+    if (statusEl) statusEl.textContent = "";
+    markTask("findReplace");
+  }
+
+  function highlightCurrentMatch() {
+    findMatches.forEach((m, i) => m.classList.toggle("is-current", i === findIndex));
+    const countEl = $("weFindCount");
+    if (countEl) countEl.textContent = findMatches.length ? `${findIndex + 1} / ${findMatches.length}` : "0 / 0";
+    const cur = findMatches[findIndex];
+    if (cur) cur.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+
+  function openFindDialog(focusReplace = false) {
+    const dlg = $("weFindDialog");
+    if (!dlg) return;
+    dlg.hidden = false;
+    const fInp = $("weFindInput");
+    const rInp = $("weReplaceInput");
+    if (focusReplace && rInp && fInp.value) rInp.focus();
+    else if (fInp) fInp.focus();
+    if (fInp && fInp.value) runFind(true);
+  }
+
+  function closeFindDialog() {
+    const dlg = $("weFindDialog");
+    if (dlg) dlg.hidden = true;
+    clearFindMarks();
+  }
+
+  function replaceCurrentMatch() {
+    if (findMatches.length === 0) {
+      runFind();
+      if (findMatches.length === 0) return;
+    }
+    const replacement = $("weReplaceInput")?.value || "";
+    const cur = findMatches[findIndex];
+    if (!cur || !cur.parentNode) return;
+    cur.parentNode.replaceChild(document.createTextNode(replacement), cur);
+    editor.normalize();
+    markTask("findReplace");
+    pushSnapshot();
+    scheduleSave();
+    runFind(true);
+    $("weFindStatus").textContent = "Đã thay thế 1 vị trí.";
+  }
+
+  function replaceAllMatches() {
+    runFind();
+    const count = findMatches.length;
+    if (count === 0) {
+      $("weFindStatus").textContent = "Không có vị trí nào để thay thế.";
+      return;
+    }
+    const replacement = $("weReplaceInput")?.value || "";
+    findMatches.forEach((m) => {
+      if (m.parentNode) m.parentNode.replaceChild(document.createTextNode(replacement), m);
+    });
+    clearFindMarks();
+    $("weFindCount").textContent = "0 / 0";
+    $("weFindStatus").textContent = `Đã thay thế tất cả ${count} vị trí!`;
+    markTask("findReplace");
+    pushSnapshot();
+    updateStats();
+    scheduleSave();
+  }
+
+  // --- Thống kê & Tự lưu ---
+  function updateStats() {
+    const tmp = document.createElement("div");
+    tmp.innerHTML = editor.innerHTML;
+    tmp.querySelectorAll(".we-page-break").forEach((n) => n.remove());
+    const text = (tmp.textContent || "").replace(/\u200B/g, "");
+    const words = text.trim() ? text.trim().split(/\s+/).length : 0;
+    const chars = text.replace(/\s/g, "").length;
+    const manualBreaks = editor.querySelectorAll(".we-page-break").length;
+    const hasCover = Boolean(coverHost && !coverHost.hidden && state.coverHtml);
+    const dims = PAPER_MM[state.paperSize] || PAPER_MM.A4;
+    const pageHpx = (state.orientation === "landscape" ? dims.w : dims.h) * CM_TO_PX;
+    const bodyPages = Math.max(1, Math.ceil((editor.scrollHeight + (state.margins.top + state.margins.bottom) * CM_TO_PX) / pageHpx));
+    const totalPages = Math.max(bodyPages, manualBreaks + 1) + (hasCover ? 1 : 0);
+
+    if ($("weStatPages")) $("weStatPages").textContent = `Trang: ${totalPages}`;
+    if ($("weStatWords")) $("weStatWords").textContent = `Từ: ${words}`;
+    if ($("weStatChars")) $("weStatChars").textContent = `Ký tự: ${chars}`;
+    if ($("weStatLayout")) {
+      $("weStatLayout").textContent = `${state.orientation === "landscape" ? "Ngang" : "Dọc"} · ${state.paperSize}`;
+    }
+    applyZoom();
+  }
+
+  function getCleanBodyHtml() {
+    const clone = editor.cloneNode(true);
+    clone.querySelectorAll("mark.word-find-hit").forEach((m) => {
+      const parent = m.parentNode;
+      while (m.firstChild) parent.insertBefore(m.firstChild, m);
+      parent.removeChild(m);
+    });
+    clone.querySelectorAll(".we-cell-selected, .we-pic-selected").forEach((el) => {
+      el.classList.remove("we-cell-selected", "we-pic-selected");
+    });
+    return clone.innerHTML;
+  }
+
+  function saveToLocalStorage() {
+    try {
+      const payload = {
+        title: ($("weDocTitle")?.value || state.title).trim() || "Tai_Lieu",
+        coverHtml: coverHost && !coverHost.hidden ? coverHost.innerHTML : "",
+        bodyHtml: getCleanBodyHtml(),
+        paperSize: state.paperSize,
+        orientation: state.orientation,
+        margins: state.margins,
+        border: state.border,
+        zoom: state.zoom,
+        tasks: state.tasks,
+        updatedAt: Date.now()
+      };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+      const status = $("weSaveStatus");
+      if (status) {
+        const now = new Date();
+        status.textContent = `Đã lưu ${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+      }
+    } catch (_) {
+      const status = $("weSaveStatus");
+      if (status) status.textContent = "Chưa lưu (bộ nhớ đầy)";
+    }
+  }
+
+  function scheduleSave() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(saveToLocalStorage, 500);
+  }
+
+  function loadFromLocalStorage() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) {
+        editor.innerHTML = `<p>Xin chào! Hãy bắt đầu soạn thảo văn bản hoặc chọn một <strong>Bài mẫu thực hành</strong> ở góc trên bên phải để luyện tập nhé.</p>`;
+        return;
+      }
+      const data = JSON.parse(raw);
+      if (data.title) {
+        state.title = data.title;
+        $("weDocTitle").value = data.title;
+      }
+      if (data.coverHtml) {
+        state.coverHtml = data.coverHtml;
+        coverHost.innerHTML = data.coverHtml;
+        coverHost.hidden = false;
+      }
+      editor.innerHTML = data.bodyHtml || "<p><br></p>";
+      if (data.paperSize && PAPER_MM[data.paperSize]) state.paperSize = data.paperSize;
+      if (data.orientation === "landscape" || data.orientation === "portrait") state.orientation = data.orientation;
+      if (data.margins && typeof data.margins === "object") state.margins = { ...state.margins, ...data.margins };
+      if (data.border) state.border = data.border;
+      if (Number.isFinite(Number(data.zoom))) state.zoom = Number(data.zoom);
+      if (data.tasks && typeof data.tasks === "object") state.tasks = { ...state.tasks, ...data.tasks };
+    } catch (_) {
+      editor.innerHTML = "<p><br></p>";
+    }
+  }
+
+  // --- Xuất file Microsoft Word (.doc) ---
+  function exportWordDoc() {
+    const cleanTitle = (($("weDocTitle")?.value || "Tai_Lieu").trim() || "Tai_Lieu").replace(/[\\/:*?"<>|]/g, "_");
+    const m = state.margins;
+    const size = PAPER_MM[state.paperSize] || PAPER_MM.A4;
+    const pageW = state.orientation === "landscape" ? size.h : size.w;
+    const pageH = state.orientation === "landscape" ? size.w : size.h;
+
+    const bodyClone = document.createElement("div");
+    bodyClone.innerHTML = getCleanBodyHtml();
+    bodyClone.querySelectorAll(".we-page-break").forEach((el) => {
+      const br = document.createElement("br");
+      br.setAttribute("clear", "all");
+      br.setAttribute("style", "page-break-before:always");
+      el.replaceWith(br);
+    });
+
+    const coverBlock = (coverHost && !coverHost.hidden && coverHost.innerHTML.trim())
+      ? `<div>${coverHost.innerHTML.replace(/contenteditable="true"/g, "")}</div><br clear="all" style="page-break-before:always">`
+      : "";
+
+    const borderCss = state.border === "double"
+      ? "border: 4pt double #1e293b; padding: 14pt;"
+      : state.border === "single"
+        ? "border: 1.5pt solid #1e293b; padding: 14pt;"
+        : state.border === "art-blue"
+          ? "border: 3pt solid #2563eb; padding: 14pt;"
+          : "";
+
+    const docHtml = `<html xmlns:o="urn:schemas-microsoft-com:office:office"
+xmlns:w="urn:schemas-microsoft-com:office:word"
+xmlns="http://www.w3.org/TR/REC-html40">
+<head>
+<meta charset="utf-8">
+<title>${cleanTitle}</title>
+<style>
+@page { size: ${pageW}cm ${pageH}cm; mso-page-orientation: ${state.orientation}; margin: ${m.top}cm ${m.right}cm ${m.bottom}cm ${m.left}cm; }
+body { font-family: "Be Vietnam Pro", Arial, sans-serif; font-size: 13pt; line-height: 1.5; color: #111827; }
+table { border-collapse: collapse; width: 100%; }
+th, td { border: 1px solid #334155; padding: 5px 8px; vertical-align: top; }
+.we-tbl-word-blue tr:first-child td, .we-tbl-word-blue th { background: #2563eb; color: #ffffff; }
+.we-tbl-modern-purple tr:first-child td, .we-tbl-modern-purple th { background: #7c3aed; color: #ffffff; }
+.we-tbl-fresh-green tr:first-child td, .we-tbl-fresh-green th { background: #16a34a; color: #ffffff; }
+.we-tbl-stripe-orange tr:first-child td, .we-tbl-stripe-orange th { background: #ea580c; color: #ffffff; }
+.we-doc-wrap { ${borderCss} }
+img { max-width: 100%; height: auto; }
+.we-wrap-left { float: left; margin: 4px 12px 6px 0; }
+.we-wrap-right { float: right; margin: 4px 0 6px 12px; }
+</style>
+</head>
+<body>
+${coverBlock}
+<div class="we-doc-wrap">${bodyClone.innerHTML}</div>
+</body>
+</html>`;
+
+    const blob = new Blob(["\ufeff", docHtml], { type: "application/msword;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${cleanTitle}.doc`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast(`Đã tải xuống ${cleanTitle}.doc`);
+  }
+
+  // --- Gắn toàn bộ sự kiện ---
+  function bindEvents() {
+    // Tabs
+    document.querySelectorAll(".we-tab-btn").forEach((btn) => {
+      btn.addEventListener("mousedown", (e) => e.preventDefault());
+      btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+    });
+
+    // Giữ vùng chọn khi bấm các nút Ribbon
+    document.querySelectorAll(".we-cmd-btn[data-cmd], #weSizeUpBtn, #weSizeDownBtn, #weBtnPageBreak").forEach((btn) => {
+      btn.addEventListener("mousedown", (e) => e.preventDefault());
+    });
+    document.querySelectorAll(".we-cmd-btn[data-cmd]").forEach((btn) => {
+      btn.addEventListener("click", () => execRibbonCmd(btn.dataset.cmd));
+    });
+
+    // Popovers
+    document.querySelectorAll("[data-popover]").forEach((btn) => {
+      btn.addEventListener("mousedown", (e) => {
+        saveSelection();
+        e.preventDefault();
+      });
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        openPopover(btn.dataset.popover, btn);
+      });
+    });
+
+    // Font family / size / line spacing
+    $("weFontFamily").addEventListener("change", (e) => {
+      restoreSelection();
+      document.execCommand("fontName", false, e.target.value);
+      markTask("format");
+      pushSnapshot();
+      scheduleSave();
+    });
+    $("weFontSize").addEventListener("change", (e) => applyFontSizePt(Number(e.target.value)));
+    $("weSizeUpBtn").addEventListener("click", () => stepFontSize(1));
+    $("weSizeDownBtn").addEventListener("click", () => stepFontSize(-1));
+    $("weLineSpacing").addEventListener("change", (e) => applyLineSpacing(e.target.value));
+
+    // Insert Page Break & Upload Image
+    $("weBtnPageBreak").addEventListener("click", insertPageBreak);
+    $("weImageFileInput").addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (file) compressImageFile(file);
+      e.target.value = "";
+    });
+
+    // Layout Orientation & Paper Size
+    $("weOrientPortrait").addEventListener("click", () => {
+      state.orientation = "portrait";
+      applyPaperLayout();
+      markTask("pageSetup");
+      scheduleSave();
+    });
+    $("weOrientLandscape").addEventListener("click", () => {
+      state.orientation = "landscape";
+      applyPaperLayout();
+      markTask("pageSetup");
+      scheduleSave();
+    });
+    $("wePaperSize").addEventListener("change", (e) => {
+      state.paperSize = e.target.value === "A5" ? "A5" : "A4";
+      applyPaperLayout();
+      markTask("pageSetup");
+      scheduleSave();
+    });
+
+    // Table Styles / Shading / Borders / Actions / Alignment
+    document.querySelectorAll("[data-tbl-style]").forEach((btn) => {
+      btn.addEventListener("mousedown", (e) => e.preventDefault());
+      btn.addEventListener("click", () => {
+        if (!activeTableCell) return;
+        const tbl = activeTableCell.closest("table");
+        if (!tbl) return;
+        tbl.className = `we-tbl-${btn.dataset.tblStyle}`;
+        markTask("table");
+        pushSnapshot();
+        scheduleSave();
+      });
+    });
+    $("weCellBgColor").addEventListener("input", (e) => {
+      if (!activeTableCell) return;
+      const targets = selectedCells.length > 0 ? selectedCells : [activeTableCell];
+      targets.forEach((c) => { c.style.backgroundColor = e.target.value; });
+      markTask("table");
+      pushSnapshot();
+      scheduleSave();
+    });
+    $("weApplyRowBgBtn").addEventListener("click", () => {
+      if (!activeTableCell) return;
+      const color = $("weCellBgColor").value;
+      Array.from(activeTableCell.parentElement.cells).forEach((c) => { c.style.backgroundColor = color; });
+      markTask("table");
+      pushSnapshot();
+      scheduleSave();
+    });
+    const updateTableBorder = () => {
+      if (!activeTableCell) return;
+      const tbl = activeTableCell.closest("table");
+      if (!tbl) return;
+      const color = $("weTableBorderColor").value;
+      const width = $("weTableBorderWidth").value;
+      tbl.querySelectorAll("td, th").forEach((c) => {
+        c.style.borderWidth = width;
+        c.style.borderStyle = width === "0px" ? "none" : "solid";
+        c.style.borderColor = color;
+      });
+      markTask("table");
+      pushSnapshot();
+      scheduleSave();
+    };
+    $("weTableBorderColor").addEventListener("input", updateTableBorder);
+    $("weTableBorderWidth").addEventListener("change", updateTableBorder);
+
+    document.querySelectorAll("[data-tbl-act]").forEach((btn) => {
+      btn.addEventListener("mousedown", (e) => e.preventDefault());
+      btn.addEventListener("click", () => handleTableAction(btn.dataset.tblAct));
+    });
+    document.querySelectorAll("[data-cell-h]").forEach((btn) => {
+      btn.addEventListener("mousedown", (e) => e.preventDefault());
+      btn.addEventListener("click", () => {
+        if (!activeTableCell) return;
+        const targets = selectedCells.length > 0 ? selectedCells : [activeTableCell];
+        targets.forEach((c) => { c.style.textAlign = btn.dataset.cellH; });
+        markTask("table");
+        pushSnapshot();
+        scheduleSave();
+      });
+    });
+    document.querySelectorAll("[data-cell-v]").forEach((btn) => {
+      btn.addEventListener("mousedown", (e) => e.preventDefault());
+      btn.addEventListener("click", () => {
+        if (!activeTableCell) return;
+        const targets = selectedCells.length > 0 ? selectedCells : [activeTableCell];
+        targets.forEach((c) => { c.style.verticalAlign = btn.dataset.cellV; });
+        markTask("table");
+        pushSnapshot();
+        scheduleSave();
+      });
+    });
+
+    // Picture Format Controls
+    document.querySelectorAll("[data-pic-size]").forEach((btn) => {
+      btn.addEventListener("click", () => setPicWidthPct(Number(btn.dataset.picSize)));
+    });
+    $("wePicSizeSlider").addEventListener("input", (e) => setPicWidthPct(Number(e.target.value)));
+    document.querySelectorAll("[data-pic-align]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (!selectedImg) return;
+        const a = btn.dataset.picAlign;
+        selectedImg.classList.remove("we-wrap-left", "we-wrap-right");
+        selectedImg.style.display = "block";
+        selectedImg.style.marginLeft = a === "left" ? "0" : "auto";
+        selectedImg.style.marginRight = a === "right" ? "0" : "auto";
+        updatePicOverlay();
+        pushSnapshot();
+        scheduleSave();
+      });
+    });
+    document.querySelectorAll("[data-pic-wrap]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (!selectedImg) return;
+        const mode = btn.dataset.picWrap;
+        selectedImg.classList.remove("we-wrap-left", "we-wrap-right");
+        selectedImg.style.display = "";
+        selectedImg.style.marginLeft = "";
+        selectedImg.style.marginRight = "";
+        if (mode === "left") selectedImg.classList.add("we-wrap-left");
+        else if (mode === "right") selectedImg.classList.add("we-wrap-right");
+        updatePicOverlay();
+        applyZoom();
+        pushSnapshot();
+        scheduleSave();
+      });
+    });
+    $("wePicRoundBtn").addEventListener("click", () => {
+      if (!selectedImg) return;
+      selectedImg.classList.toggle("we-pic-rounded");
+      scheduleSave();
+    });
+    $("wePicShadowBtn").addEventListener("click", () => {
+      if (!selectedImg) return;
+      selectedImg.classList.toggle("we-pic-shadow");
+      scheduleSave();
+    });
+    $("wePicDeleteBtn").addEventListener("click", () => {
+      if (!selectedImg) return;
+      selectedImg.remove();
+      clearSelectedImg();
+      pushSnapshot();
+      updateStats();
+      applyZoom();
+      scheduleSave();
+    });
+
+    // Find & Replace
+    $("weBtnFind").addEventListener("click", () => openFindDialog(false));
+    $("weBtnReplace").addEventListener("click", () => openFindDialog(true));
+    $("weFindCloseBtn").addEventListener("click", closeFindDialog);
+    $("weFindInput").addEventListener("input", () => runFind(false));
+    $("weFindCase").addEventListener("change", () => runFind(false));
+    $("weFindNextBtn").addEventListener("click", () => {
+      if (!findMatches.length) return runFind();
+      findIndex = (findIndex + 1) % findMatches.length;
+      highlightCurrentMatch();
+    });
+    $("weFindPrevBtn").addEventListener("click", () => {
+      if (!findMatches.length) return runFind();
+      findIndex = (findIndex - 1 + findMatches.length) % findMatches.length;
+      highlightCurrentMatch();
+    });
+    $("weReplaceOneBtn").addEventListener("click", replaceCurrentMatch);
+    $("weReplaceAllBtn").addEventListener("click", replaceAllMatches);
+
+    // Templates, Export, Print, Title, Zoom
+    $("weTemplateSelect").addEventListener("change", (e) => {
+      const val = e.target.value;
+      e.target.value = "";
+      if (!val || !DOC_TEMPLATES[val]) return;
+      const tpl = DOC_TEMPLATES[val];
+      if (editor.textContent.trim().length > 0 && !confirm("Thay thế nội dung đang soạn bằng bài mẫu này?")) return;
+      state.title = tpl.title;
+      $("weDocTitle").value = tpl.title;
+      editor.innerHTML = tpl.body;
+      clearSelectedImg();
+      clearSelectedCells();
+      activeTableCell = null;
+      updateContextualTabs();
+      pushSnapshot();
+      updateStats();
+      applyZoom();
+      scheduleSave();
+      showToast(`Đã mở bài mẫu: ${tpl.title}`);
+    });
+    $("weDocTitle").addEventListener("input", () => {
+      state.title = $("weDocTitle").value.trim() || "Tai_Lieu";
+      scheduleSave();
+    });
+    $("weExportDocBtn").addEventListener("click", exportWordDoc);
+    $("wePrintBtn").addEventListener("click", () => {
+      clearFindMarks();
+      clearSelectedImg();
+      clearSelectedCells();
+      window.print();
+    });
+    $("weZoomSlider").addEventListener("input", (e) => {
+      state.zoom = Number(e.target.value);
+      applyZoom();
+    });
+    $("weZoomOutBtn").addEventListener("click", () => {
+      state.zoom = Math.max(60, state.zoom - 10);
+      applyZoom();
+    });
+    $("weZoomInBtn").addEventListener("click", () => {
+      state.zoom = Math.min(140, state.zoom + 10);
+      applyZoom();
+    });
+
+    // Tương tác trực tiếp trên trang giấy
+    editor.addEventListener("input", () => {
+      updateStats();
+      applyZoom();
+      updatePicOverlay();
+      scheduleSave();
+    });
+    editor.addEventListener("keyup", () => {
+      saveSelection();
+      syncToolbarState();
+      const sel = window.getSelection();
+      const node = sel && sel.rangeCount > 0 ? sel.getRangeAt(0).startContainer : null;
+      const el = node && node.nodeType === 1 ? node : node && node.parentElement;
+      const cell = el ? el.closest("td, th") : null;
+      if (cell && editor.contains(cell)) {
+        activeTableCell = cell;
+        updateContextualTabs();
+      } else {
+        activeTableCell = null;
+        clearSelectedCells();
+        updateContextualTabs();
+      }
+    });
+    editor.addEventListener("mousedown", (e) => {
+      const img = e.target.closest("img");
+      if (img && editor.contains(img)) {
+        selectImage(img);
+        return;
+      }
+      clearSelectedImg();
+      const cell = e.target.closest("td, th");
+      if (cell && editor.contains(cell)) {
+        activeTableCell = cell;
+        isDraggingCells = true;
+        dragStartCell = cell;
+        clearSelectedCells();
+        updateContextualTabs();
+        if (activeTab !== "table") switchTab("table");
+      } else {
+        activeTableCell = null;
+        clearSelectedCells();
+        updateContextualTabs();
+      }
+    });
+    editor.addEventListener("mouseover", (e) => {
+      if (!isDraggingCells || !dragStartCell) return;
+      const cell = e.target.closest("td, th");
+      if (cell && editor.contains(cell)) selectCellRect(dragStartCell, cell);
+    });
+    window.addEventListener("mouseup", () => {
+      isDraggingCells = false;
+      saveSelection();
+      syncToolbarState();
+    });
+    coverHost.addEventListener("input", scheduleSave);
+    document.addEventListener("selectionchange", () => {
+      saveSelection();
+      syncToolbarState();
+    });
+
+    // Đóng popover khi click ngoài
+    document.addEventListener("click", (e) => {
+      if (popoverEl && !popoverEl.hidden && !popoverEl.contains(e.target) && !e.target.closest("[data-popover]")) {
+        closePopover();
+      }
+    });
+
+    // Phím tắt Word chuẩn
+    document.addEventListener("keydown", (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "f") {
+        e.preventDefault();
+        openFindDialog(false);
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "h") {
+        e.preventDefault();
+        openFindDialog(true);
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        saveToLocalStorage();
+        showToast("Đã lưu bản nháp!");
+      } else if (e.key === "Escape") {
+        closePopover();
+        closeFindDialog();
+        clearSelectedImg();
+      }
+    });
+
+    window.addEventListener("resize", () => {
+      syncNavbarHeightVar();
+      closePopover();
+      updatePicOverlay();
+      applyZoom();
+    });
+  }
+
+  function init() {
+    editor = $("weEditor");
+    coverHost = $("weCoverPageHost");
+    paper = $("wePaper");
+    ruler = $("weRuler");
+    zoomStage = $("weZoomStage");
+    zoomOuter = $("weZoomOuter");
+    picOverlay = $("wePicOverlay");
+    picOverlayInfo = $("wePicOverlayInfo");
+    popoverEl = $("wePopover");
+    toastEl = $("weToast");
+    if (!editor || !paper) return;
+
+    syncNavbarHeightVar();
+    loadFromLocalStorage();
+    lastSnapshot = editor.innerHTML;
+    renderTaskChips();
+    applyPaperLayout();
+    autoFitZoomForMobile();
+    bindEvents();
+    initPicResizeDrag();
+    updateStats();
+
+    if (typeof ResizeObserver !== "undefined") {
+      let lastObservedH = paper.offsetHeight;
+      const ro = new ResizeObserver(() => {
+        const curH = paper.offsetHeight;
+        if (Math.abs(curH - lastObservedH) > 1) {
+          lastObservedH = curH;
+          applyZoom();
+          updateStats();
+          updatePicOverlay();
+        }
+      });
+      ro.observe(paper);
+      const nav = document.getElementById("saasNavbar");
+      if (nav) {
+        const navRo = new ResizeObserver(() => syncNavbarHeightVar());
+        navRo.observe(nav);
+      }
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init);
+  } else {
+    init();
+  }
+})();

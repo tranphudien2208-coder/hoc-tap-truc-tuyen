@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Soạn thảo Word Mini — Thầy Điền Tin Học</title>
+  <meta name="description" content="Công cụ thực hành soạn thảo văn bản mô phỏng Microsoft Word ngay trên trình duyệt: định dạng chữ, căn lề, lề trang, hướng giấy, trang bìa, bảng biểu, hình ảnh, tìm kiếm và thay thế, xuất file Word .doc và PDF.">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="vi_VN">
+  <meta property="og:site_name" content="Thầy Điền Tin Học">
+  <meta property="og:url" content="https://thaydientinhoc.id.vn/soan-thao.html">
+  <meta property="og:title" content="Soạn thảo Word Mini — Thầy Điền Tin Học">
+  <meta property="og:description" content="Thực hành kỹ năng soạn thảo văn bản chuẩn Tin học GDPT 2018 ngay trên trình duyệt, không cần cài Office.">
+  <meta property="og:image" content="https://thaydientinhoc.id.vn/og-preview.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Soạn thảo Word Mini — Thầy Điền Tin Học">
+  <meta name="twitter:image" content="https://thaydientinhoc.id.vn/og-preview.png">
+  <link rel="canonical" href="https://thaydientinhoc.id.vn/soan-thao.html">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#2563eb">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Thầy Điền TH">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=20261231a">
+  <link rel="stylesheet" href="word-editor.css?v=20261231c">
+  <style id="weDynamicPrintStyle"></style>
+</head>
+<body class="student-page we-body" data-page="word-editor">
+  <a class="skip-link" href="#weEditor">Bỏ qua đến trang soạn thảo</a>
+
+  <header class="saas-navbar we-no-print" id="saasNavbar">
+    <div class="container saas-navbar-inner">
+      <a href="index.html" class="nav-brand-link" aria-label="Trang chủ Thầy Điền Tin Học">
+        <img src="logo.png" alt="Logo Thầy Điền Tin Học" class="nav-logo" decoding="async">
+        <span class="nav-brand-text">Thầy Điền Tin Học</span>
+      </a>
+      <nav class="nav-center-menu" aria-label="Điều hướng chính">
+        <button type="button" class="nav-menu-trigger" data-mega-trigger="study" aria-expanded="false" aria-controls="saasMegaMenu">Học tập <span class="nav-chevron">⌄</span></button>
+        <button type="button" class="nav-menu-trigger" data-mega-trigger="tools" aria-expanded="false" aria-controls="saasMegaMenu">Công cụ Tin học <span class="nav-chevron">⌄</span></button>
+        <button type="button" class="nav-menu-trigger" data-mega-trigger="resources" aria-expanded="false" aria-controls="saasMegaMenu">Tài nguyên <span class="nav-chevron">⌄</span></button>
+      </nav>
+      <div class="nav-actions">
+        <button type="button" class="nav-icon-btn btn-theme-toggle" data-icon-only="true" onclick="chuyenDoiGiaoDien()" title="Chuyển chế độ sáng/tối" aria-label="Chuyển chế độ sáng/tối">🌙</button>
+        <a class="nav-btn-outline" href="cong-cu.html">🧊 Phòng Lab 3D</a>
+        <a class="nav-btn-cta" href="index.html#danhSachTheBaiHoc">Bắt đầu ôn tập</a>
+        <button type="button" id="navHamburgerBtn" class="nav-icon-btn nav-hamburger-btn" aria-label="Mở menu điều hướng" aria-expanded="false" aria-controls="mobileNavDrawer">☰</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="we-app-shell" id="main-content">
+    <!-- Thanh tiêu đề tài liệu gọn kiểu Office -->
+    <div class="we-doc-bar we-no-print">
+      <div class="we-doc-bar-left">
+        <span class="we-word-badge" aria-hidden="true">W</span>
+        <div class="we-doc-title-wrap">
+          <label for="weDocTitle" class="sr-only">Tên tài liệu</label>
+          <input type="text" id="weDocTitle" class="we-doc-title-input" value="Bai_Thuc_Hanh_Tin_Hoc" maxlength="80" title="Bấm để đổi tên tệp">
+          <span id="weSaveStatus" class="we-save-status" role="status" aria-live="polite">Đã lưu tự động</span>
+        </div>
+      </div>
+      <div class="we-doc-bar-right">
+        <a class="we-bar-link" href="index.html">← Trang chủ</a>
+        <a class="we-bar-link" href="cong-cu.html">Công cụ</a>
+        <label for="weTemplateSelect" class="sr-only">Chọn bài mẫu thực hành</label>
+        <select id="weTemplateSelect" class="we-template-select" title="Mở bài mẫu thực hành">
+          <option value="">📄 Bài mẫu thực hành...</option>
+          <option value="blank">1. Trang trắng mới</option>
+          <option value="raw-text">2. Đoạn văn thô (luyện định dạng &amp; Tìm/Thay)</option>
+          <option value="schedule">3. Mẫu Thời khóa biểu / Bảng thông tin</option>
+        </select>
+        <button type="button" id="weExportDocBtn" class="we-btn-export" title="Tải về file .doc mở bằng Microsoft Word">💾 Tải .doc</button>
+        <button type="button" id="wePrintBtn" class="we-btn-print" title="In hoặc lưu thành PDF">🖨️ In / PDF</button>
+      </div>
+    </div>
+
+    <!-- Thanh tiến độ 7 kỹ năng thực hành Tin học -->
+    <div class="we-tasks-bar we-no-print" id="weTasksBar" aria-label="Tiến độ kỹ năng soạn thảo">
+      <span class="we-tasks-label">🎯 Nhiệm vụ: <strong id="weTaskCount">0/7</strong></span>
+      <div class="we-task-chips" id="weTaskChips">
+        <span class="we-task-chip" data-task="format">Định dạng chữ</span>
+        <span class="we-task-chip" data-task="align">Căn lề</span>
+        <span class="we-task-chip" data-task="pageSetup">Lề/Hướng trang</span>
+        <span class="we-task-chip" data-task="picture">Chèn ảnh</span>
+        <span class="we-task-chip" data-task="table">Tạo &amp; định dạng bảng</span>
+        <span class="we-task-chip" data-task="findReplace">Tìm &amp; Thay thế</span>
+        <span class="we-task-chip" data-task="cover">Tạo trang bìa</span>
+      </div>
+    </div>
+
+    <!-- Thanh Ribbon mô phỏng Microsoft Word -->
+    <section class="we-ribbon we-no-print" id="weRibbon" aria-label="Thanh công cụ Ribbon">
+      <div class="we-ribbon-tabs" role="tablist" aria-label="Các thẻ công cụ">
+        <button type="button" class="we-tab-btn is-active" role="tab" id="weTabHome" data-tab="home" aria-selected="true" aria-controls="wePanelHome">Home</button>
+        <button type="button" class="we-tab-btn" role="tab" id="weTabInsert" data-tab="insert" aria-selected="false" aria-controls="wePanelInsert">Insert</button>
+        <button type="button" class="we-tab-btn" role="tab" id="weTabLayout" data-tab="layout" aria-selected="false" aria-controls="wePanelLayout">Layout</button>
+        <button type="button" class="we-tab-btn we-tab-contextual is-table" role="tab" id="weTabTable" data-tab="table" aria-selected="false" aria-controls="wePanelTable" hidden>Table Tools</button>
+        <button type="button" class="we-tab-btn we-tab-contextual is-picture" role="tab" id="weTabPicture" data-tab="picture" aria-selected="false" aria-controls="wePanelPicture" hidden>Picture Format</button>
+      </div>
+
+      <div class="we-ribbon-body">
+        <!-- HOME -->
+        <div class="we-ribbon-panel is-active" id="wePanelHome" role="tabpanel" aria-labelledby="weTabHome">
+          <div class="we-group">
+            <div class="we-group-content we-group-row">
+              <button type="button" class="we-cmd-btn we-cmd-stack" data-cmd="undo" title="Hoàn tác (Ctrl+Z)">
+                <span class="we-ico">↶</span><span>Hoàn tác</span>
+              </button>
+              <button type="button" class="we-cmd-btn we-cmd-stack" data-cmd="redo" title="Làm lại (Ctrl+Y)">
+                <span class="we-ico">↷</span><span>Làm lại</span>
+              </button>
+              <div class="we-mini-stack">
+                <button type="button" class="we-cmd-btn we-cmd-xs" data-cmd="cut" title="Cắt (Ctrl+X)">✂️ Cắt</button>
+                <button type="button" class="we-cmd-btn we-cmd-xs" data-cmd="copy" title="Sao chép (Ctrl+C)">📋 Chép</button>
+                <button type="button" class="we-cmd-btn we-cmd-xs" data-cmd="paste" title="Dán (Ctrl+V)">📌 Dán</button>
+              </div>
+            </div>
+            <div class="we-group-label">Clipboard</div>
+          </div>
+
+          <div class="we-group">
+            <div class="we-group-content we-group-col">
+              <div class="we-ctrl-row">
+                <select id="weFontFamily" class="we-select we-select-font" aria-label="Phông chữ" title="Chọn phông chữ">
+                  <option value="Times New Roman, serif">Times New Roman</option>
+                  <option value="Arial, sans-serif">Arial</option>
+                  <option value="Be Vietnam Pro, sans-serif" selected>Be Vietnam Pro</option>
+                  <option value="Calibri, Arial, sans-serif">Calibri</option>
+                  <option value="Tahoma, sans-serif">Tahoma</option>
+                </select>
+                <select id="weFontSize" class="we-select we-select-size" aria-label="Cỡ chữ" title="Chọn cỡ chữ (pt)">
+                  <option value="10">10</option>
+                  <option value="11">11</option>
+                  <option value="12">12</option>
+                  <option value="13" selected>13</option>
+                  <option value="14">14</option>
+                  <option value="16">16</option>
+                  <option value="18">18</option>
+                  <option value="20">20</option>
+                  <option value="24">24</option>
+                  <option value="28">28</option>
+                  <option value="36">36</option>
+                </select>
+                <button type="button" class="we-cmd-btn we-cmd-icon" id="weSizeUpBtn" title="Tăng cỡ chữ">A▲</button>
+                <button type="button" class="we-cmd-btn we-cmd-icon" id="weSizeDownBtn" title="Giảm cỡ chữ">A▼</button>
+                <button type="button" class="we-cmd-btn we-cmd-icon" data-cmd="clearFormat" title="Xóa định dạng">🧹</button>
+              </div>
+              <div class="we-ctrl-row">
+                <button type="button" class="we-cmd-btn we-cmd-icon" id="weBtnBold" data-cmd="bold" title="In đậm (Ctrl+B)"><strong>B</strong></button>
+                <button type="button" class="we-cmd-btn we-cmd-icon" id="weBtnItalic" data-cmd="italic" title="In nghiêng (Ctrl+I)"><em>I</em></button>
+                <button type="button" class="we-cmd-btn we-cmd-icon" id="weBtnUnderline" data-cmd="underline" title="Gạch chân (Ctrl+U)"><u>U</u></button>
+                <button type="button" class="we-cmd-btn we-cmd-icon" id="weBtnStrike" data-cmd="strikeThrough" title="Gạch ngang"><s>S</s></button>
+                <span class="we-inline-sep"></span>
+                <button type="button" class="we-cmd-btn we-cmd-color" id="weFontColorBtn" data-popover="fontColor" title="Màu chữ">
+                  <span class="we-color-glyph">A<i id="weFontColorBar" style="background:#dc2626"></i></span>
+                  <span class="we-caret">▾</span>
+                </button>
+                <button type="button" class="we-cmd-btn we-cmd-color" id="weHighlightBtn" data-popover="highlight" title="Màu tô sáng chữ">
+                  <span class="we-color-glyph">🖍️<i id="weHighlightBar" style="background:#fef08a"></i></span>
+                  <span class="we-caret">▾</span>
+                </button>
+              </div>
+            </div>
+            <div class="we-group-label">Font</div>
+          </div>
+
+          <div class="we-group">
+            <div class="we-group-content we-group-col">
+              <div class="we-ctrl-row">
+                <button type="button" class="we-cmd-btn we-cmd-icon" id="weBtnAlignLeft" data-cmd="justifyLeft" title="Căn trái">⫶≡</button>
+                <button type="button" class="we-cmd-btn we-cmd-icon" id="weBtnAlignCenter" data-cmd="justifyCenter" title="Căn giữa">≡</button>
+                <button type="button" class="we-cmd-btn we-cmd-icon" id="weBtnAlignRight" data-cmd="justifyRight" title="Căn phải">≡⫶</button>
+                <button type="button" class="we-cmd-btn we-cmd-icon" id="weBtnAlignJustify" data-cmd="justifyFull" title="Căn đều 2 bên">≣</button>
+                <span class="we-inline-sep"></span>
+                <button type="button" class="we-cmd-btn we-cmd-icon" data-cmd="outdent" title="Giảm thụt lề">⇤</button>
+                <button type="button" class="we-cmd-btn we-cmd-icon" data-cmd="indent" title="Tăng thụt lề">⇥</button>
+              </div>
+              <div class="we-ctrl-row">
+                <button type="button" class="we-cmd-btn we-cmd-icon" id="weBtnBullets" data-cmd="insertUnorderedList" title="Danh sách dấu đầu dòng">•≡</button>
+                <button type="button" class="we-cmd-btn we-cmd-icon" id="weBtnNumbering" data-cmd="insertOrderedList" title="Danh sách đánh số">1≡</button>
+                <span class="we-inline-sep"></span>
+                <label for="weLineSpacing" class="sr-only">Giãn dòng</label>
+                <select id="weLineSpacing" class="we-select we-select-spacing" title="Giãn dòng">
+                  <option value="1.0">↕ 1.0</option>
+                  <option value="1.15">↕ 1.15</option>
+                  <option value="1.5" selected>↕ 1.5</option>
+                  <option value="2.0">↕ 2.0</option>
+                </select>
+              </div>
+            </div>
+            <div class="we-group-label">Paragraph</div>
+          </div>
+
+          <div class="we-group">
+            <div class="we-group-content we-group-row">
+              <button type="button" class="we-cmd-btn we-cmd-stack" id="weBtnFind" title="Tìm kiếm (Ctrl+F)">
+                <span class="we-ico">🔍</span><span>Tìm kiếm</span>
+              </button>
+              <button type="button" class="we-cmd-btn we-cmd-stack" id="weBtnReplace" title="Thay thế (Ctrl+H)">
+                <span class="we-ico">🔁</span><span>Thay thế</span>
+              </button>
+            </div>
+            <div class="we-group-label">Editing</div>
+          </div>
+        </div>
+
+        <!-- INSERT -->
+        <div class="we-ribbon-panel" id="wePanelInsert" role="tabpanel" aria-labelledby="weTabInsert" hidden>
+          <div class="we-group">
+            <div class="we-group-content we-group-row">
+              <button type="button" class="we-cmd-btn we-cmd-stack" data-popover="coverPage" title="Chèn trang bìa">
+                <span class="we-ico">📕</span><span>Trang bìa ▾</span>
+              </button>
+              <button type="button" class="we-cmd-btn we-cmd-stack" id="weBtnPageBreak" title="Chèn ngắt trang">
+                <span class="we-ico">📃</span><span>Ngắt trang</span>
+              </button>
+            </div>
+            <div class="we-group-label">Pages</div>
+          </div>
+
+          <div class="we-group">
+            <div class="we-group-content we-group-row">
+              <button type="button" class="we-cmd-btn we-cmd-stack" data-popover="tablePicker" title="Chèn bảng">
+                <span class="we-ico">▦</span><span>Chèn bảng ▾</span>
+              </button>
+            </div>
+            <div class="we-group-label">Tables</div>
+          </div>
+
+          <div class="we-group">
+            <div class="we-group-content we-group-row">
+              <button type="button" class="we-cmd-btn we-cmd-stack" data-popover="pictures" title="Chèn hình ảnh">
+                <span class="we-ico">🖼️</span><span>Hình ảnh ▾</span>
+              </button>
+            </div>
+            <div class="we-group-label">Illustrations</div>
+          </div>
+          <input type="file" id="weImageFileInput" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
+        </div>
+
+        <!-- LAYOUT -->
+        <div class="we-ribbon-panel" id="wePanelLayout" role="tabpanel" aria-labelledby="weTabLayout" hidden>
+          <div class="we-group">
+            <div class="we-group-content we-group-row">
+              <button type="button" class="we-cmd-btn we-cmd-stack" data-popover="margins" title="Chọn hoặc tùy chỉnh lề trang">
+                <span class="we-ico">📐</span><span>Lề trang ▾</span>
+              </button>
+              <div class="we-mini-stack">
+                <span class="we-mini-heading">Hướng trang</span>
+                <div class="we-ctrl-row">
+                  <button type="button" class="we-cmd-btn we-cmd-xs is-active" id="weOrientPortrait" title="Khổ dọc">▮ Dọc</button>
+                  <button type="button" class="we-cmd-btn we-cmd-xs" id="weOrientLandscape" title="Khổ ngang">▬ Ngang</button>
+                </div>
+              </div>
+              <div class="we-mini-stack">
+                <span class="we-mini-heading">Khổ giấy</span>
+                <select id="wePaperSize" class="we-select" aria-label="Khổ giấy">
+                  <option value="A4" selected>A4 (21×29.7cm)</option>
+                  <option value="A5">A5 (14.8×21cm)</option>
+                </select>
+              </div>
+              <button type="button" class="we-cmd-btn we-cmd-stack" data-popover="pageBorders" title="Viền trang giấy">
+                <span class="we-ico">🖼️</span><span>Viền trang ▾</span>
+              </button>
+            </div>
+            <div class="we-group-label">Page Setup</div>
+          </div>
+        </div>
+
+        <!-- TABLE TOOLS (CONTEXTUAL) -->
+        <div class="we-ribbon-panel" id="wePanelTable" role="tabpanel" aria-labelledby="weTabTable" hidden>
+          <div class="we-group">
+            <div class="we-group-content we-group-row">
+              <button type="button" class="we-style-swatch" data-tbl-style="classic" title="Cổ điển"><span class="sw-classic"></span>Cổ điển</button>
+              <button type="button" class="we-style-swatch" data-tbl-style="word-blue" title="Xanh Word"><span class="sw-blue"></span>Xanh</button>
+              <button type="button" class="we-style-swatch" data-tbl-style="modern-purple" title="Tím hiện đại"><span class="sw-purple"></span>Tím</button>
+              <button type="button" class="we-style-swatch" data-tbl-style="fresh-green" title="Xanh lá"><span class="sw-green"></span>Lá</button>
+              <button type="button" class="we-style-swatch" data-tbl-style="stripe-orange" title="Kẻ sọc cam"><span class="sw-orange"></span>Cam</button>
+            </div>
+            <div class="we-group-label">Table Styles</div>
+          </div>
+
+          <div class="we-group">
+            <div class="we-group-content we-group-col">
+              <div class="we-ctrl-row">
+                <label class="we-mini-inline">Nền ô <input type="color" id="weCellBgColor" value="#dbeafe" title="Màu nền ô đang chọn"></label>
+                <button type="button" class="we-cmd-btn we-cmd-xs" id="weApplyRowBgBtn" title="Tô màu nền cả hàng">Tô hàng</button>
+              </div>
+              <div class="we-ctrl-row">
+                <label class="we-mini-inline">Viền <input type="color" id="weTableBorderColor" value="#334155" title="Màu viền bảng"></label>
+                <select id="weTableBorderWidth" class="we-select" aria-label="Độ dày viền bảng">
+                  <option value="0px">0px (Ẩn)</option>
+                  <option value="1px" selected>1px</option>
+                  <option value="2px">2px</option>
+                </select>
+              </div>
+            </div>
+            <div class="we-group-label">Shading &amp; Borders</div>
+          </div>
+
+          <div class="we-group">
+            <div class="we-group-content we-group-col">
+              <div class="we-ctrl-row">
+                <button type="button" class="we-cmd-btn we-cmd-xs" data-tbl-act="addRowAbove">⬆️ Dòng trên</button>
+                <button type="button" class="we-cmd-btn we-cmd-xs" data-tbl-act="addRowBelow">⬇️ Dòng dưới</button>
+                <button type="button" class="we-cmd-btn we-cmd-xs we-danger-soft" data-tbl-act="delRow">Xóa dòng</button>
+              </div>
+              <div class="we-ctrl-row">
+                <button type="button" class="we-cmd-btn we-cmd-xs" data-tbl-act="addColLeft">⬅️ Cột trái</button>
+                <button type="button" class="we-cmd-btn we-cmd-xs" data-tbl-act="addColRight">➡️ Cột phải</button>
+                <button type="button" class="we-cmd-btn we-cmd-xs we-danger-soft" data-tbl-act="delCol">Xóa cột</button>
+                <button type="button" class="we-cmd-btn we-cmd-xs we-danger-soft" data-tbl-act="delTable">🗑️ Xóa bảng</button>
+              </div>
+            </div>
+            <div class="we-group-label">Rows &amp; Columns</div>
+          </div>
+
+          <div class="we-group">
+            <div class="we-group-content we-group-col">
+              <div class="we-ctrl-row">
+                <button type="button" class="we-cmd-btn we-cmd-xs" data-tbl-act="mergeCells" title="Gộp các ô đã bôi đen hoặc ô kế bên">⊞ Gộp ô</button>
+                <button type="button" class="we-cmd-btn we-cmd-xs" data-tbl-act="splitCell" title="Tách ô đã gộp">⊟ Tách ô</button>
+              </div>
+              <div class="we-ctrl-row">
+                <button type="button" class="we-cmd-btn we-cmd-xs" data-cell-h="left" title="Căn trái">Trái</button>
+                <button type="button" class="we-cmd-btn we-cmd-xs" data-cell-h="center" title="Căn giữa ngang">Giữa</button>
+                <button type="button" class="we-cmd-btn we-cmd-xs" data-cell-h="right" title="Căn phải">Phải</button>
+                <span class="we-inline-sep"></span>
+                <button type="button" class="we-cmd-btn we-cmd-xs" data-cell-v="top" title="Căn trên">Trên</button>
+                <button type="button" class="we-cmd-btn we-cmd-xs" data-cell-v="middle" title="Căn giữa dọc">Giữa↕</button>
+                <button type="button" class="we-cmd-btn we-cmd-xs" data-cell-v="bottom" title="Căn dưới">Dưới</button>
+              </div>
+            </div>
+            <div class="we-group-label">Merge &amp; Alignment</div>
+          </div>
+        </div>
+
+        <!-- PICTURE FORMAT (CONTEXTUAL) -->
+        <div class="we-ribbon-panel" id="wePanelPicture" role="tabpanel" aria-labelledby="weTabPicture" hidden>
+          <div class="we-group">
+            <div class="we-group-content we-group-col">
+              <div class="we-ctrl-row">
+                <button type="button" class="we-cmd-btn we-cmd-xs" data-pic-size="30">Nhỏ (30%)</button>
+                <button type="button" class="we-cmd-btn we-cmd-xs" data-pic-size="55">Vừa (55%)</button>
+                <button type="button" class="we-cmd-btn we-cmd-xs" data-pic-size="85">Lớn (85%)</button>
+              </div>
+              <div class="we-ctrl-row">
+                <label class="we-mini-inline">Rộng <input type="range" id="wePicSizeSlider" min="15" max="100" value="55"> <span id="wePicSizeVal">55%</span></label>
+              </div>
+            </div>
+            <div class="we-group-label">Size</div>
+          </div>
+
+          <div class="we-group">
+            <div class="we-group-content we-group-col">
+              <div class="we-ctrl-row">
+                <button type="button" class="we-cmd-btn we-cmd-xs" data-pic-align="left">Căn trái</button>
+                <button type="button" class="we-cmd-btn we-cmd-xs" data-pic-align="center">Căn giữa</button>
+                <button type="button" class="we-cmd-btn we-cmd-xs" data-pic-align="right">Căn phải</button>
+                <span class="we-inline-sep"></span>
+                <button type="button" class="we-cmd-btn we-cmd-xs" id="wePicRoundBtn">Bo góc</button>
+                <button type="button" class="we-cmd-btn we-cmd-xs" id="wePicShadowBtn">Đổ bóng</button>
+              </div>
+              <div class="we-ctrl-row">
+                <button type="button" class="we-cmd-btn we-cmd-xs" data-pic-wrap="inline">Trong dòng</button>
+                <button type="button" class="we-cmd-btn we-cmd-xs" data-pic-wrap="left">Trái - chữ bọc phải</button>
+                <button type="button" class="we-cmd-btn we-cmd-xs" data-pic-wrap="right">Phải - chữ bọc trái</button>
+                <button type="button" class="we-cmd-btn we-cmd-xs we-danger-soft" id="wePicDeleteBtn">🗑️ Xóa ảnh</button>
+              </div>
+            </div>
+            <div class="we-group-label">Arrange &amp; Style</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Khu vực bàn làm việc giấy A4 -->
+    <section class="we-workspace" id="weWorkspace" aria-label="Bàn làm việc soạn thảo văn bản">
+      <!-- Hộp thoại nổi Tìm kiếm & Thay thế -->
+      <div id="weFindDialog" class="we-find-dialog we-no-print" hidden role="dialog" aria-label="Tìm kiếm và thay thế">
+        <div class="we-find-head">
+          <strong>🔍 Tìm kiếm &amp; Thay thế</strong>
+          <button type="button" id="weFindCloseBtn" class="we-find-close" aria-label="Đóng hộp tìm kiếm">✕</button>
+        </div>
+        <div class="we-find-body">
+          <div class="we-find-row">
+            <input type="text" id="weFindInput" placeholder="Nhập từ cần tìm..." aria-label="Từ cần tìm">
+            <span id="weFindCount" class="we-find-count">0 / 0</span>
+          </div>
+          <div class="we-find-row" id="weReplaceRow">
+            <input type="text" id="weReplaceInput" placeholder="Thay thế bằng..." aria-label="Từ thay thế">
+          </div>
+          <label class="we-find-check">
+            <input type="checkbox" id="weFindCase">
+            Phân biệt chữ HOA / thường
+          </label>
+          <div class="we-find-actions">
+            <button type="button" class="btn-outline btn-sm" id="weFindPrevBtn">↑ Tìm trước</button>
+            <button type="button" class="btn-outline btn-sm" id="weFindNextBtn">↓ Tìm tiếp</button>
+            <button type="button" class="btn-secondary btn-sm" id="weReplaceOneBtn">Thay thế</button>
+            <button type="button" class="btn-primary btn-sm" id="weReplaceAllBtn">Thay thế tất cả</button>
+          </div>
+          <p id="weFindStatus" class="we-find-status" aria-live="polite"></p>
+        </div>
+      </div>
+
+      <div class="we-desk-scroll" id="weDeskScroll">
+        <div class="we-zoom-outer" id="weZoomOuter">
+          <div class="we-zoom-stage" id="weZoomStage">
+            <!-- Thanh thước kẻ Ruler theo cm -->
+            <div class="we-ruler we-no-print" id="weRuler" aria-hidden="true"></div>
+
+            <!-- Trang giấy trắng mô phỏng khổ A4 / A5 -->
+            <div class="we-paper is-A4 is-portrait is-border-none" id="wePaper">
+              <div id="weCoverPageHost" class="we-cover-host" hidden></div>
+              <div class="we-editor-surface">
+                <div class="we-margin-guide we-no-print" aria-hidden="true"></div>
+                <div id="weEditor" class="we-editor" contenteditable="true" spellcheck="false" role="textbox" aria-multiline="true" aria-label="Vùng soạn thảo văn bản"></div>
+              </div>
+              <!-- Lớp khung chọn & kéo đổi kích thước ảnh -->
+              <div id="wePicOverlay" class="we-pic-overlay we-no-print" hidden aria-hidden="true">
+                <span class="we-pic-handle is-nw" data-handle="nw"></span>
+                <span class="we-pic-handle is-ne" data-handle="ne"></span>
+                <span class="we-pic-handle is-sw" data-handle="sw"></span>
+                <span class="we-pic-handle is-se" data-handle="se"></span>
+                <span id="wePicOverlayInfo" class="we-pic-overlay-info"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Thanh trạng thái đáy -->
+    <footer class="we-status-bar we-no-print" id="weStatusBar">
+      <div class="we-status-left">
+        <span id="weStatPages">Trang: 1</span>
+        <span id="weStatWords">Từ: 0</span>
+        <span id="weStatChars">Ký tự: 0</span>
+        <span id="weStatLayout">Dọc · A4</span>
+      </div>
+      <div class="we-status-right">
+        <button type="button" id="weZoomOutBtn" class="we-zoom-btn" aria-label="Thu nhỏ">−</button>
+        <input type="range" id="weZoomSlider" min="60" max="140" step="5" value="100" aria-label="Thu phóng trang giấy">
+        <button type="button" id="weZoomInBtn" class="we-zoom-btn" aria-label="Phóng to">+</button>
+        <span id="weZoomVal" class="we-zoom-val">100%</span>
+      </div>
+    </footer>
+  </main>
+
+  <!-- Popover nổi dùng chung (không bị cắt bởi thanh cuộn ngang Ribbon) -->
+  <div id="wePopover" class="we-popover we-no-print" hidden role="dialog" aria-label="Bảng tùy chọn"></div>
+
+  <!-- Toast nhỏ báo thao tác -->
+  <div id="weToast" class="we-toast we-no-print" hidden role="status" aria-live="polite"></div>
+
+  <footer class="site-footer we-no-print">
+    <div class="container site-footer-inner">
+      <div class="site-footer-brand">
+        <strong>Thầy Điền Tin Học</strong>
+        <span>Website học tập, ôn tập &amp; kiểm tra trực tuyến — thaydientinhoc.id.vn</span>
+      </div>
+      <nav class="site-footer-links" aria-label="Liên kết chân trang">
+        <a href="index.html">Trang ôn tập</a>
+        <a href="lam-bai.html">Trang làm bài</a>
+        <a href="soan-thao.html">Word Mini</a>
+        <a href="tro-choi.html">Trò chơi ôn bài</a>
+        <a href="so-do-tu-duy.html">Sơ đồ tư duy</a>
+        <a href="cong-cu.html">Công cụ thực hành</a>
+        <a href="admin.html">Trang giáo viên</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script defer src="common.js?v=20261231a"></script>
+  <script defer src="word-editor.js?v=20261231b"></script>
+  <script defer src="ai-chatbot.js?v=20261224"></script>
+</body>
+</html>
