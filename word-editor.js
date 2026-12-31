@@ -3,6 +3,8 @@
   "use strict";
 
   const STORAGE_KEY = "tdth_word_mini_doc_v1";
+  const SUBMITTED_STORAGE_KEY = "tdth_word_submitted_v1";
+  const MAX_SUBMIT_HTML_CHARS = 42000;
   const FONT_SIZES = [10, 11, 12, 13, 14, 16, 18, 20, 24, 28, 36];
   const CM_TO_PX = 37.79527559;
 
@@ -26,30 +28,39 @@
 
   const SAMPLE_IMAGES = [
     {
+      key: "computer",
       label: "Máy tính",
       src: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 180"><rect width="240" height="180" rx="18" fill="#eff6ff"/><rect x="34" y="28" width="172" height="106" rx="10" fill="#1e3a8a"/><rect x="44" y="38" width="152" height="86" rx="6" fill="#38bdf8"/><path d="M58 62h54M58 76h88M58 90h68" stroke="#fff" stroke-width="6" stroke-linecap="round"/><rect x="102" y="134" width="36" height="16" fill="#64748b"/><rect x="76" y="148" width="88" height="10" rx="5" fill="#334155"/></svg>`)
     },
     {
+      key: "internet",
       label: "Internet",
       src: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 180"><rect width="240" height="180" rx="18" fill="#f5f3ff"/><circle cx="120" cy="90" r="56" fill="#ddd6fe" stroke="#6d28d9" stroke-width="6"/><ellipse cx="120" cy="90" rx="28" ry="56" fill="none" stroke="#6d28d9" stroke-width="4"/><line x1="64" y1="90" x2="176" y2="90" stroke="#6d28d9" stroke-width="4"/><path d="M74 62h92M74 118h92" stroke="#6d28d9" stroke-width="3.5"/><circle cx="164" cy="48" r="12" fill="#22c55e"/><circle cx="72" cy="130" r="10" fill="#f59e0b"/></svg>`)
     },
     {
+      key: "book",
       label: "Sách vở",
       src: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 180"><rect width="240" height="180" rx="18" fill="#fefce8"/><path d="M44 44c26 0 56 4 76 18 20-14 50-18 76-18v92c-26 0-56 4-76 18-20-14-50-18-76-18V44z" fill="#fff" stroke="#ca8a04" stroke-width="6" stroke-linejoin="round"/><line x1="120" y1="62" x2="120" y2="154" stroke="#ca8a04" stroke-width="5"/><path d="M62 74h38M62 92h38M62 110h30M140 74h38M140 92h38M140 110h30" stroke="#94a3b8" stroke-width="4.5" stroke-linecap="round"/></svg>`)
     },
     {
+      key: "env",
       label: "Môi trường",
       src: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 180"><rect width="240" height="180" rx="18" fill="#f0fdf4"/><circle cx="182" cy="42" r="18" fill="#fde047"/><path d="M20 144Q72 108 120 132T220 128V168H20z" fill="#4ade80"/><rect x="86" y="96" width="14" height="44" rx="4" fill="#92400e"/><circle cx="93" cy="76" r="28" fill="#16a34a"/><rect x="150" y="106" width="12" height="34" rx="3" fill="#78350f"/><circle cx="156" cy="88" r="22" fill="#22c55e"/></svg>`)
     },
     {
+      key: "science",
       label: "Khoa học",
       src: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 180"><rect width="240" height="180" rx="18" fill="#ecfeff"/><path d="M98 30h44v14h-8v34l38 62a10 10 0 01-8 15H76a10 10 0 01-8-15l38-62V44h-8V30z" fill="#fff" stroke="#0e7490" stroke-width="5" stroke-linejoin="round"/><path d="M88 118h64l18 28H70l18-28z" fill="#38bdf8"/><circle cx="108" cy="132" r="5" fill="#fff"/><circle cx="134" cy="126" r="4" fill="#fff"/><circle cx="118" cy="98" r="5" fill="#22d3ee"/></svg>`)
     },
     {
+      key: "calendar",
       label: "Lịch học",
       src: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 180"><rect width="240" height="180" rx="18" fill="#fff7ed"/><rect x="48" y="36" width="144" height="118" rx="12" fill="#fff" stroke="#ea580c" stroke-width="5"/><rect x="48" y="36" width="144" height="32" rx="10" fill="#ea580c"/><circle cx="84" cy="36" r="6" fill="#fff"/><circle cx="156" cy="36" r="6" fill="#fff"/><g fill="#fdba74"><rect x="68" y="84" width="22" height="18" rx="4"/><rect x="98" y="84" width="22" height="18" rx="4"/><rect x="128" y="84" width="22" height="18" rx="4"/><rect x="158" y="84" width="18" height="18" rx="4"/><rect x="68" y="112" width="22" height="18" rx="4"/><rect x="98" y="112" width="22" height="18" rx="4" fill="#fb923c"/><rect x="128" y="112" width="22" height="18" rx="4"/></g></svg>`)
     }
   ];
+
+  const SAMPLE_IMG_BY_KEY = Object.fromEntries(SAMPLE_IMAGES.map((it) => [it.key, it]));
+  const SAMPLE_IMG_KEY_BY_SRC = Object.fromEntries(SAMPLE_IMAGES.map((it) => [it.src, it.key]));
 
   const COVER_TEMPLATES = [
     {
@@ -750,7 +761,7 @@
         btn.addEventListener("mousedown", (e) => e.preventDefault());
         btn.addEventListener("click", () => {
           const img = SAMPLE_IMAGES[Number(btn.dataset.samplePic)];
-          if (img) insertImage(img.src, img.label);
+          if (img) insertImage(img.src, img.label, img.key);
           closePopover();
         });
       });
@@ -893,11 +904,12 @@
     showToast(`Đã chèn bảng ${rows} × ${cols}`);
   }
 
-  function insertImage(src, altText = "Hình ảnh") {
+  function insertImage(src, altText = "Hình ảnh", sampleKey = "") {
     restoreSelection();
     const img = document.createElement("img");
     img.src = src;
     img.alt = altText;
+    if (sampleKey) img.setAttribute("data-sample-img", sampleKey);
     img.style.width = "55%";
     img.className = "we-pic-rounded";
 
@@ -1472,6 +1484,13 @@
         coverHost.hidden = false;
       }
       editor.innerHTML = data.bodyHtml || "<p><br></p>";
+      editor.querySelectorAll("img").forEach((imgEl) => {
+        const key = imgEl.getAttribute("data-sample-img") || SAMPLE_IMG_KEY_BY_SRC[imgEl.getAttribute("src") || ""];
+        if (key && SAMPLE_IMG_BY_KEY[key]) {
+          imgEl.setAttribute("data-sample-img", key);
+          if (!imgEl.getAttribute("src")) imgEl.src = SAMPLE_IMG_BY_KEY[key].src;
+        }
+      });
       if (data.paperSize && PAPER_MM[data.paperSize]) state.paperSize = data.paperSize;
       if (data.orientation === "landscape" || data.orientation === "portrait") state.orientation = data.orientation;
       if (data.margins && typeof data.margins === "object") state.margins = { ...state.margins, ...data.margins };
@@ -1792,12 +1811,15 @@ ${coverBlock}
       scheduleSave();
     });
     $("weExportDocBtn").addEventListener("click", exportWordDoc);
+    $("weOpenSubmitBtn")?.addEventListener("click", openSubmitModal);
+    $("weOpenLookupBtn")?.addEventListener("click", () => openLookupModal(""));
     $("wePrintBtn").addEventListener("click", () => {
       clearFindMarks();
       clearSelectedImg();
       clearSelectedCells();
       window.print();
     });
+    bindSubmissionEvents();
     $("weZoomSlider").addEventListener("input", (e) => {
       state.zoom = Number(e.target.value);
       applyZoom();
@@ -1891,6 +1913,16 @@ ${coverBlock}
         saveToLocalStorage();
         showToast("Đã lưu bản nháp!");
       } else if (e.key === "Escape") {
+        const subModal = $("modalNopBaiWord");
+        if (subModal && !subModal.hidden) {
+          closeSubmitModal();
+          return;
+        }
+        const lkModal = $("modalXemDiemWord");
+        if (lkModal && !lkModal.hidden) {
+          closeLookupModal();
+          return;
+        }
         closePopover();
         closeFindDialog();
         clearSelectedImg();
@@ -1902,6 +1934,576 @@ ${coverBlock}
       closePopover();
       updatePicOverlay();
       applyZoom();
+    });
+  }
+
+  /* ==========================================================================
+     NỘP BÀI WORD MINI (CÁ NHÂN & NHÓM) + TRA CỨU ĐIỂM ĐÃ CHẤM
+     ========================================================================== */
+  const TASK_LABELS = [
+    ["format", "Định dạng chữ"],
+    ["align", "Căn lề đoạn"],
+    ["pageSetup", "Hướng/Lề trang"],
+    ["picture", "Chèn ảnh"],
+    ["table", "Bảng & định dạng bảng"],
+    ["findReplace", "Tìm & Thay thế"],
+    ["cover", "Trang bìa"]
+  ];
+
+  let subMode = "single";
+  let subMembers = [{ hoTen: "", vaiTro: "" }];
+  let isSubmittingWord = false;
+  let lastSubmittedCode = "";
+
+  function getScriptApiUrl() {
+    if (typeof SCRIPT_URL !== "undefined" && SCRIPT_URL) return SCRIPT_URL;
+    return "";
+  }
+
+  function readSubmittedHistory() {
+    try {
+      const arr = JSON.parse(localStorage.getItem(SUBMITTED_STORAGE_KEY) || "[]");
+      return Array.isArray(arr) ? arr : [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  function writeSubmittedHistory(list) {
+    try {
+      localStorage.setItem(SUBMITTED_STORAGE_KEY, JSON.stringify((list || []).slice(0, 20)));
+    } catch (_) {}
+  }
+
+  function upsertSubmittedHistory(entry) {
+    if (!entry || !entry.submissionCode) return;
+    const list = readSubmittedHistory();
+    const idx = list.findIndex((it) => String(it.submissionCode || "").toUpperCase() === entry.submissionCode.toUpperCase());
+    if (idx >= 0) {
+      list[idx] = { ...list[idx], ...entry };
+    } else {
+      list.unshift(entry);
+    }
+    writeSubmittedHistory(list);
+  }
+
+  function setSubStatus(msg, kind) {
+    const el = $("weSubStatus");
+    if (!el) return;
+    el.textContent = msg || "";
+    el.className = "we-inline-status" + (kind === "error" ? " is-error" : kind === "ok" ? " is-ok" : "");
+    el.hidden = !msg;
+  }
+
+  function setLookupStatus(msg, kind) {
+    const el = $("weLookupStatus");
+    if (!el) return;
+    el.textContent = msg || "";
+    el.className = "we-inline-status" + (kind === "error" ? " is-error" : kind === "ok" ? " is-ok" : "");
+    el.hidden = !msg;
+  }
+
+  function suggestTitleForSubmit() {
+    if (coverHost && !coverHost.hidden) {
+      const cvTitle = coverHost.querySelector(".we-cv-title")?.textContent?.replace(/\s+/g, " ").trim();
+      if (cvTitle) return cvTitle.slice(0, 160);
+    }
+    const firstBlock = editor.querySelector("h1, h2, p");
+    const txt = (firstBlock?.textContent || "").replace(/\s+/g, " ").trim();
+    if (txt && txt.length >= 4 && txt.length <= 120 && !/^Xin chào! Hãy bắt đầu/.test(txt)) {
+      return txt;
+    }
+    return (($("weDocTitle")?.value || state.title || "Bài thực hành Word Mini").replace(/_/g, " ").trim()).slice(0, 160);
+  }
+
+  function readPassportDefaults() {
+    try {
+      const p = JSON.parse(localStorage.getItem("hocTapStudentPassportV1") || "{}");
+      return {
+        name: String(p.displayName || "").trim(),
+        cls: String(p.className || "").trim()
+      };
+    } catch (_) {
+      return { name: "", cls: "" };
+    }
+  }
+
+  function escapeAttr(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/"/g, "&quot;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;");
+  }
+
+  function setSubMode(mode) {
+    subMode = mode === "group" ? "group" : "single";
+    $("weSubModeSingle")?.classList.toggle("is-active", subMode === "single");
+    $("weSubModeGroup")?.classList.toggle("is-active", subMode === "group");
+    const grpWrap = $("weSubGroupNameWrap");
+    if (grpWrap) grpWrap.hidden = subMode !== "group";
+    if (subMode === "single" && subMembers.length > 1) {
+      subMembers = [subMembers[0]];
+    }
+    if (subMode === "group" && subMembers.length < 2) {
+      subMembers.push({ hoTen: "", vaiTro: "" });
+    }
+    renderSubMembersList();
+  }
+
+  function syncMembersFromInputs() {
+    const rows = document.querySelectorAll("#weSubMembersList .we-member-row");
+    if (!rows.length) return;
+    subMembers = Array.from(rows).map((r) => ({
+      hoTen: r.querySelector(".we-member-name")?.value || "",
+      vaiTro: r.querySelector(".we-member-role")?.value || ""
+    }));
+  }
+
+  function renderSubMembersList() {
+    const wrap = $("weSubMembersList");
+    if (!wrap) return;
+    const isGroup = subMode === "group";
+    const addBtn = $("weSubAddMemberBtn");
+    if (addBtn) {
+      addBtn.hidden = !isGroup;
+      addBtn.disabled = subMembers.length >= 8;
+    }
+    wrap.innerHTML = subMembers.map((m, idx) => `
+      <div class="we-member-row" data-mem-idx="${idx}">
+        <input type="text" class="we-member-name" maxlength="80" placeholder="${isGroup ? `Họ và tên thành viên ${idx + 1}` : "Họ và tên học sinh"}" value="${escapeAttr(m.hoTen)}">
+        ${isGroup ? `<input type="text" class="we-member-role" maxlength="40" placeholder="Vai trò (tùy chọn)" value="${escapeAttr(m.vaiTro)}">` : ""}
+        ${isGroup && subMembers.length > 1 ? `<button type="button" class="we-member-del" data-del-mem="${idx}" title="Xóa thành viên" aria-label="Xóa thành viên">✕</button>` : ""}
+      </div>
+    `).join("");
+
+    wrap.querySelectorAll("[data-del-mem]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        syncMembersFromInputs();
+        const i = Number(btn.dataset.delMem);
+        if (subMembers.length > 1 && i >= 0 && i < subMembers.length) {
+          subMembers.splice(i, 1);
+          renderSubMembersList();
+        }
+      });
+    });
+  }
+
+  function collectSkillStatsObj() {
+    const tmp = document.createElement("div");
+    tmp.innerHTML = editor.innerHTML;
+    tmp.querySelectorAll(".we-page-break").forEach((n) => n.remove());
+    const text = (tmp.textContent || "").replace(/\u200B/g, "");
+    const wordCount = text.trim() ? text.trim().split(/\s+/).length : 0;
+    const charCount = text.replace(/\s/g, "").length;
+    const hasCover = Boolean(coverHost && !coverHost.hidden && coverHost.innerHTML.trim());
+    const pageText = $("weStatPages")?.textContent || "1";
+    const pageCount = Math.max(1, Number((pageText.match(/\d+/) || ["1"])[0]) || 1);
+    const doneCount = TASK_LABELS.filter(([k]) => Boolean(state.tasks[k])).length;
+    return {
+      wordCount,
+      charCount,
+      pageCount,
+      doneCount,
+      tasks: { ...state.tasks, cover: Boolean(state.tasks.cover || hasCover) }
+    };
+  }
+
+  function stripSampleImgsInClone(rootEl) {
+    rootEl.querySelectorAll("img").forEach((imgEl) => {
+      const rawSrc = imgEl.getAttribute("src") || "";
+      const key = imgEl.getAttribute("data-sample-img") || SAMPLE_IMG_KEY_BY_SRC[rawSrc] || "";
+      if (key && SAMPLE_IMG_BY_KEY[key]) {
+        imgEl.setAttribute("data-sample-img", key);
+        imgEl.removeAttribute("src");
+      }
+    });
+  }
+
+  function buildRawSubmissionClone() {
+    const wrap = document.createElement("div");
+    if (coverHost && !coverHost.hidden && coverHost.innerHTML.trim()) {
+      const cv = document.createElement("div");
+      cv.className = "we-sub-cover";
+      cv.innerHTML = coverHost.innerHTML.replace(/\s+contenteditable="true"/gi, "");
+      stripSampleImgsInClone(cv);
+      wrap.appendChild(cv);
+    }
+    const body = document.createElement("div");
+    body.className = "we-sub-body";
+    body.innerHTML = getCleanBodyHtml();
+    body.querySelectorAll("[contenteditable]").forEach((el) => el.removeAttribute("contenteditable"));
+    stripSampleImgsInClone(body);
+    wrap.appendChild(body);
+    return wrap;
+  }
+
+  function compressImageSrcToJpeg(src, maxSide, quality) {
+    return new Promise((resolve) => {
+      if (!src || !/^data:image\/(png|jpeg|jpg|webp|gif)/i.test(src)) {
+        resolve(src);
+        return;
+      }
+      const img = new Image();
+      img.onload = () => {
+        const w0 = img.naturalWidth || img.width || 1;
+        const h0 = img.naturalHeight || img.height || 1;
+        const ratio = Math.min(1, maxSide / Math.max(w0, h0));
+        const w = Math.max(1, Math.round(w0 * ratio));
+        const h = Math.max(1, Math.round(h0 * ratio));
+        const canvas = document.createElement("canvas");
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(img, 0, 0, w, h);
+        try {
+          resolve(canvas.toDataURL("image/jpeg", quality));
+        } catch (_) {
+          resolve(src);
+        }
+      };
+      img.onerror = () => resolve(src);
+      img.src = src;
+    });
+  }
+
+  async function packageWordHtmlForSubmission() {
+    const wrap = buildRawSubmissionClone();
+    const localImgs = Array.from(wrap.querySelectorAll("img")).filter((im) => !im.getAttribute("data-sample-img") && /^data:image\//i.test(im.getAttribute("src") || ""));
+    if (localImgs.length > 0) {
+      const origSrcs = localImgs.map((im) => im.getAttribute("src") || "");
+      const passes = [
+        [720, 0.72],
+        [720, 0.54],
+        [600, 0.44],
+        [480, 0.34]
+      ];
+      for (const [maxSide, q] of passes) {
+        for (let i = 0; i < localImgs.length; i += 1) {
+          const compressed = await compressImageSrcToJpeg(origSrcs[i], maxSide, q);
+          localImgs[i].setAttribute("src", compressed);
+        }
+        if (wrap.innerHTML.length <= MAX_SUBMIT_HTML_CHARS) break;
+      }
+    }
+    return wrap.innerHTML;
+  }
+
+  function renderSubSkillSummary() {
+    const st = collectSkillStatsObj();
+    const meta = $("weSubMetaText");
+    if (meta) meta.textContent = `${st.doneCount}/7 kỹ năng · ${st.wordCount} từ · ${st.pageCount} trang`;
+    const chips = $("weSubSkillSummary");
+    if (chips) {
+      chips.innerHTML = TASK_LABELS.map(([k, lbl]) =>
+        `<span class="we-task-chip ${st.tasks[k] ? "is-done" : ""}">${lbl}</span>`
+      ).join("");
+    }
+    const hint = $("weSubSizeHint");
+    if (hint) {
+      const rawLen = buildRawSubmissionClone().innerHTML.length;
+      const isOver = rawLen > MAX_SUBMIT_HTML_CHARS;
+      hint.className = "we-sub-size-hint" + (isOver ? " is-over" : "");
+      hint.textContent = isOver
+        ? `Dung lượng hiện tại ~${rawLen.toLocaleString("vi-VN")} ký tự (khi nộp sẽ tự nén ảnh; tối đa ${MAX_SUBMIT_HTML_CHARS.toLocaleString("vi-VN")} ký tự).`
+        : `Dung lượng gói HTML: ~${rawLen.toLocaleString("vi-VN")} / ${MAX_SUBMIT_HTML_CHARS.toLocaleString("vi-VN")} ký tự (đạt chuẩn).`;
+    }
+  }
+
+  function openSubmitModal() {
+    clearFindMarks();
+    clearSelectedImg();
+    clearSelectedCells();
+    closePopover();
+
+    const pass = readPassportDefaults();
+    const hist = readSubmittedHistory();
+    const clsEl = $("weSubClass");
+    if (clsEl && !clsEl.value.trim()) {
+      clsEl.value = pass.cls || (hist[0] && hist[0].lop) || "";
+    }
+    const titleEl = $("weSubTitle");
+    if (titleEl) titleEl.value = suggestTitleForSubmit();
+
+    if (!subMembers.length || !subMembers[0].hoTen) {
+      const prevName = (hist[0] && hist[0].members && hist[0].members[0] && hist[0].members[0].hoTen) || pass.name || "";
+      subMembers = [{ hoTen: prevName, vaiTro: "" }];
+    }
+    setSubMode(subMode);
+    renderSubSkillSummary();
+    setSubStatus("", "");
+    const receipt = $("weSubReceipt");
+    if (receipt) receipt.hidden = true;
+    const modal = $("modalNopBaiWord");
+    if (modal) modal.hidden = false;
+  }
+
+  function closeSubmitModal() {
+    const modal = $("modalNopBaiWord");
+    if (modal) modal.hidden = true;
+  }
+
+  async function submitWordMiniToServer() {
+    if (isSubmittingWord) return;
+    syncMembersFromInputs();
+
+    const lop = ($("weSubClass")?.value || "").trim();
+    const tenNhom = subMode === "group" ? ($("weSubGroupName")?.value || "").trim() : "";
+    const tieuDeBai = ($("weSubTitle")?.value || "").trim();
+    const validMembers = subMembers
+      .map((m) => ({ hoTen: String(m.hoTen || "").trim(), vaiTro: subMode === "group" ? String(m.vaiTro || "").trim() : "" }))
+      .filter((m) => m.hoTen);
+
+    if (!lop) {
+      setSubStatus("Em hãy nhập Lớp (ví dụ: 6A1) trước khi nộp bài nhé.", "error");
+      $("weSubClass")?.focus();
+      return;
+    }
+    if (!tieuDeBai) {
+      setSubStatus("Em hãy nhập Tiêu đề bài làm trước khi nộp nhé.", "error");
+      $("weSubTitle")?.focus();
+      return;
+    }
+    if (!validMembers.length) {
+      setSubStatus("Em hãy nhập ít nhất 1 Họ và tên học sinh.", "error");
+      return;
+    }
+
+    const apiUrl = getScriptApiUrl();
+    if (!apiUrl) {
+      setSubStatus("⚠️ Chưa cấu hình đường dẫn máy chủ SCRIPT_URL trong common.js.", "error");
+      return;
+    }
+
+    isSubmittingWord = true;
+    const btn = $("weSubConfirmBtn");
+    if (btn) btn.disabled = true;
+    setSubStatus("⏳ Đang tối ưu hình ảnh và đóng gói bài làm...", "");
+
+    try {
+      const packagedHtml = await packageWordHtmlForSubmission();
+      if (packagedHtml.length > MAX_SUBMIT_HTML_CHARS) {
+        setSubStatus(
+          `⚠️ Bài làm hiện nặng ${packagedHtml.length.toLocaleString("vi-VN")} ký tự (vượt giới hạn ${MAX_SUBMIT_HTML_CHARS.toLocaleString("vi-VN")} ký tự của Google Sheet). Em hãy xóa bớt 1–2 ảnh lớn hoặc dùng ảnh mẫu SVG rồi bấm nộp lại nhé!`,
+          "error"
+        );
+        return;
+      }
+
+      const skills = collectSkillStatsObj();
+      const pageConfig = {
+        paperSize: state.paperSize,
+        orientation: state.orientation,
+        margins: state.margins,
+        border: state.border
+      };
+      const clientSubmissionId = `wd_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+
+      setSubStatus("⏳ Đang gửi bài lên hệ thống thầy cô...", "");
+      const res = await fetch(apiUrl, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({
+          action: "submitWordSubmission",
+          lop,
+          tenNhom,
+          tieuDeBai,
+          members: validMembers,
+          cauHinhTrangJSON: JSON.stringify(pageConfig),
+          thongKeKyNangJSON: JSON.stringify(skills),
+          noiDungHTML: packagedHtml,
+          clientSubmissionId
+        })
+      });
+      const data = await res.json();
+      if (!res.ok || (!data.ok && !data.success) || !data.submissionCode) {
+        throw new Error((data && data.error) || "Máy chủ chưa xác nhận được bài nộp.");
+      }
+
+      lastSubmittedCode = data.submissionCode;
+      upsertSubmittedHistory({
+        submissionCode: data.submissionCode,
+        lop,
+        tenNhom,
+        tieuDeBai,
+        members: validMembers,
+        submittedAt: data.submittedAt || new Date().toLocaleString("vi-VN"),
+        diem: "",
+        nhanXetGV: ""
+      });
+
+      const receipt = $("weSubReceipt");
+      if (receipt) receipt.hidden = false;
+      if ($("weSubReceiptCode")) $("weSubReceiptCode").textContent = data.submissionCode;
+      if ($("weSubReceiptMeta")) {
+        const who = tenNhom ? `${tenNhom} (${validMembers.length} HS)` : validMembers.map((m) => m.hoTen).join(", ");
+        $("weSubReceiptMeta").textContent = `Lớp ${lop} · ${who} · Lúc ${data.submittedAt || "vừa xong"} · Kích thước ${packagedHtml.length.toLocaleString("vi-VN")} ký tự`;
+      }
+      setSubStatus(data.deduplicated ? "✅ Bài này đã được ghi nhận trước đó (chống nộp trùng)." : "✅ Đã nộp bài thành công cho thầy cô!", "ok");
+      showToast(`Đã nộp bài! Mã: ${data.submissionCode}`);
+    } catch (err) {
+      setSubStatus(`❌ Không thể nộp bài: ${err.message || "Vui lòng thử lại sau."}`, "error");
+    } finally {
+      isSubmittingWord = false;
+      if (btn) btn.disabled = false;
+    }
+  }
+
+  function renderLookupHistory() {
+    const wrap = $("weLookupHistoryList");
+    if (!wrap) return;
+    const list = readSubmittedHistory();
+    if (!list.length) {
+      wrap.innerHTML = `<p class="we-sub-size-hint">Chưa có bài nộp Word Mini nào được lưu trên máy này.</p>`;
+      return;
+    }
+    wrap.innerHTML = list.map((it) => {
+      const scoreBadge = it.diem !== "" && it.diem !== undefined
+        ? `<strong style="color:#15803d;">${escapeAttr(it.diem)} điểm</strong>`
+        : `<span style="color:#b45309;">Chờ chấm</span>`;
+      return `
+        <button type="button" class="we-history-item" data-lookup-code="${escapeAttr(it.submissionCode)}">
+          <div>
+            <strong>${escapeAttr(it.submissionCode)}</strong> · ${escapeAttr(it.tieuDeBai || "Bài Word Mini")}
+            <div style="font-size:0.72rem;opacity:0.75;">Lớp ${escapeAttr(it.lop || "")} · ${escapeAttr(it.submittedAt || "")}</div>
+          </div>
+          <div>${scoreBadge}</div>
+        </button>`;
+    }).join("");
+    wrap.querySelectorAll("[data-lookup-code]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const c = btn.dataset.lookupCode || "";
+        if ($("weLookupCodeInput")) $("weLookupCodeInput").value = c;
+        runWordScoreLookup(c);
+      });
+    });
+  }
+
+  function openLookupModal(prefillCode) {
+    closeSubmitModal();
+    closePopover();
+    const modal = $("modalXemDiemWord");
+    if (modal) modal.hidden = false;
+    renderLookupHistory();
+    setLookupStatus("", "");
+    const resEl = $("weLookupResult");
+    if (resEl) resEl.hidden = true;
+    const inp = $("weLookupCodeInput");
+    const target = (prefillCode || lastSubmittedCode || "").trim();
+    if (inp && target) {
+      inp.value = target;
+      runWordScoreLookup(target);
+    }
+  }
+
+  function closeLookupModal() {
+    const modal = $("modalXemDiemWord");
+    if (modal) modal.hidden = true;
+  }
+
+  async function runWordScoreLookup(rawCode) {
+    const code = String(rawCode || $("weLookupCodeInput")?.value || "").trim().toUpperCase();
+    if (!/^WD-[A-Z0-9]{4,10}$/.test(code)) {
+      setLookupStatus("Mã bài nộp chưa đúng định dạng (ví dụ: WD-AB12CD).", "error");
+      return;
+    }
+    const apiUrl = getScriptApiUrl();
+    if (!apiUrl) {
+      setLookupStatus("⚠️ Chưa cấu hình SCRIPT_URL.", "error");
+      return;
+    }
+    const btn = $("weLookupBtn");
+    if (btn) btn.disabled = true;
+    setLookupStatus(`⏳ Đang tra cứu mã ${code}...`, "");
+    try {
+      const url = `${apiUrl}${apiUrl.includes("?") ? "&" : "?"}action=lookupWordSubmission&submissionCode=${encodeURIComponent(code)}`;
+      const res = await fetch(url, { method: "GET" });
+      const data = await res.json();
+      if (!res.ok || (!data.ok && !data.success)) {
+        throw new Error((data && data.error) || "Không tìm thấy bài nộp.");
+      }
+
+      upsertSubmittedHistory({
+        submissionCode: data.submissionCode,
+        lop: data.lop,
+        tenNhom: data.tenNhom,
+        tieuDeBai: data.tieuDeBai,
+        submittedAt: data.thoiGian,
+        diem: data.diem,
+        nhanXetGV: data.nhanXetGV
+      });
+      renderLookupHistory();
+
+      const resEl = $("weLookupResult");
+      if (resEl) {
+        const hasScore = data.diem !== "" && data.diem !== undefined;
+        const students = Array.isArray(data.danhSachHocSinh) ? data.danhSachHocSinh.join(", ") : "";
+        resEl.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+            <strong>${escapeAttr(data.submissionCode)} — ${escapeAttr(data.tieuDeBai)}</strong>
+            <span class="we-lookup-score-pill ${hasScore ? "" : "is-pending"}">${hasScore ? `⭐ ${escapeAttr(data.diem)} / 10` : "⏳ Chưa chấm"}</span>
+          </div>
+          <div><strong>Lớp:</strong> ${escapeAttr(data.lop)}${data.tenNhom ? ` · <strong>Nhóm:</strong> ${escapeAttr(data.tenNhom)}` : ""}</div>
+          <div><strong>Học sinh:</strong> ${escapeAttr(students || "—")}</div>
+          <div><strong>Thời gian nộp:</strong> ${escapeAttr(data.thoiGian || "—")}</div>
+          <div><strong>Nhận xét của thầy cô:</strong> ${escapeAttr(data.nhanXetGV || (hasScore ? "(Không có nhận xét thêm)" : "Thầy cô chưa nhận xét bài này."))}</div>
+        `;
+        resEl.hidden = false;
+      }
+      setLookupStatus("✅ Đã cập nhật kết quả mới nhất!", "ok");
+    } catch (err) {
+      setLookupStatus(`❌ ${err.message || "Không thể tra cứu lúc này."}`, "error");
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  }
+
+  function bindSubmissionEvents() {
+    $("weSubCloseBtn")?.addEventListener("click", closeSubmitModal);
+    $("weSubCancelBtn")?.addEventListener("click", closeSubmitModal);
+    $("modalNopBaiWord")?.addEventListener("click", (e) => {
+      if (e.target.id === "modalNopBaiWord") closeSubmitModal();
+    });
+    $("weSubModeSingle")?.addEventListener("click", () => {
+      syncMembersFromInputs();
+      setSubMode("single");
+    });
+    $("weSubModeGroup")?.addEventListener("click", () => {
+      syncMembersFromInputs();
+      setSubMode("group");
+    });
+    $("weSubAddMemberBtn")?.addEventListener("click", () => {
+      syncMembersFromInputs();
+      if (subMembers.length < 8) {
+        subMembers.push({ hoTen: "", vaiTro: "" });
+        renderSubMembersList();
+      }
+    });
+    $("weSubConfirmBtn")?.addEventListener("click", submitWordMiniToServer);
+    $("weSubCopyCodeBtn")?.addEventListener("click", () => {
+      const code = ($("weSubReceiptCode")?.textContent || "").trim();
+      if (!code) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(code).then(() => showToast(`Đã sao chép mã ${code}`)).catch(() => showToast(code));
+      } else {
+        showToast(code);
+      }
+    });
+    $("weSubOpenLookupFromReceiptBtn")?.addEventListener("click", () => openLookupModal(lastSubmittedCode));
+
+    $("weLookupCloseBtn")?.addEventListener("click", closeLookupModal);
+    $("weLookupDoneBtn")?.addEventListener("click", closeLookupModal);
+    $("modalXemDiemWord")?.addEventListener("click", (e) => {
+      if (e.target.id === "modalXemDiemWord") closeLookupModal();
+    });
+    $("weLookupBtn")?.addEventListener("click", () => runWordScoreLookup());
+    $("weLookupCodeInput")?.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        runWordScoreLookup();
+      }
     });
   }
 

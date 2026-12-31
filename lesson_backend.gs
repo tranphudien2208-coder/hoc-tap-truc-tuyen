@@ -63,6 +63,23 @@ const MINDMAP_SUBMISSION_HEADERS = [
   "NhanXetGV"
 ];
 const MINDMAP_DEDUP_CACHE_PREFIX = "MM_SUBMIT_DEDUP_V1_";
+const WORD_SUBMISSIONS_SHEET = "WordSubmissions";
+const WORD_SUBMISSION_HEADERS = [
+  "ThoiGian",
+  "MaBaiNop",
+  "Lop",
+  "TenNhom",
+  "DanhSachHocSinh",
+  "SoThanhVien",
+  "TieuDeBai",
+  "CauHinhTrangJSON",
+  "ThongKeKyNangJSON",
+  "NoiDungHTML",
+  "Diem",
+  "NhanXetGV"
+];
+const WORD_DEDUP_CACHE_PREFIX = "WD_SUBMIT_DEDUP_V1_";
+const WORD_SUBMISSION_HTML_MAX = 46000;
 const HONOR_ROLL_VER_KEY = "HONOR_ROLL_CACHE_VER";
 const HONOR_ROLL_CACHE_PREFIX = "HONOR_ROLL_V1_";
 const HONOR_ROLL_CACHE_TTL_SECONDS = 30;
@@ -163,7 +180,11 @@ function doGet(e) {
       return jsonOutput(getHonorRoll(e && e.parameter ? e.parameter : {}));
     }
 
-    if (action === "getResults" || action === "getAdminLessons") {
+    if (action === "lookupWordSubmission") {
+      return jsonOutput(lookupWordSubmission(e && e.parameter ? e.parameter : {}));
+    }
+
+    if (action === "getResults" || action === "getAdminLessons" || action === "getWordSubmissions") {
       throw new Error("Cần đăng nhập giáo viên để truy cập dữ liệu quản trị");
     }
 
@@ -337,6 +358,31 @@ function doPost(e) {
       return jsonOutput(result);
     }
 
+    if (request.action === "submitWordSubmission") {
+      return jsonOutput(submitWordSubmission(request));
+    }
+
+    if (request.action === "lookupWordSubmission") {
+      return jsonOutput(lookupWordSubmission(request));
+    }
+
+    if (request.action === "getWordSubmissions") {
+      requireTeacher(request.sessionToken);
+      return jsonOutput(getWordSubmissions(request));
+    }
+
+    if (request.action === "gradeWordSubmission") {
+      requireTeacher(request.sessionToken);
+      const result = withScriptLock(() => gradeWordSubmission(request), 15000);
+      return jsonOutput(result);
+    }
+
+    if (request.action === "deleteWordSubmission") {
+      requireTeacher(request.sessionToken);
+      const result = withScriptLock(() => deleteWordSubmission(request), 15000);
+      return jsonOutput(result);
+    }
+
     return textOutput("Unknown action");
   } catch (error) {
     console.error("Lesson backend failed:", error);
@@ -360,7 +406,12 @@ function doPost(e) {
       "submitMindmap",
       "getMindmapSubmissions",
       "gradeMindmapSubmission",
-      "deleteMindmapSubmission"
+      "deleteMindmapSubmission",
+      "submitWordSubmission",
+      "lookupWordSubmission",
+      "getWordSubmissions",
+      "gradeWordSubmission",
+      "deleteWordSubmission"
     ].includes(request.action)) {
       return jsonOutput({
         success: false,
@@ -2395,6 +2446,378 @@ function deleteMindmapSubmission(request) {
     success: true,
     deleted: 1,
     maBaiNop
+  };
+}
+
+/* ==========================================================================
+   WORD MINI SUBMISSIONS (Cá nhân & Nhóm — Sheet WordSubmissions)
+   ========================================================================== */
+function getWordSubmissionsSheet() {
+  const sheet = getOrCreateSheet(WORD_SUBMISSIONS_SHEET, WORD_SUBMISSION_HEADERS);
+  if (sheet.getLastRow() >= 1) {
+    WORD_SUBMISSION_HEADERS.forEach((h, i) => {
+      if (!sheet.getRange(1, i + 1).getValue()) {
+        sheet.getRange(1, i + 1).setValue(h);
+      }
+    });
+  }
+  return sheet;
+}
+
+function generateWordSubmissionCode() {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  let code = "WD-";
+  for (let i = 0; i < 6; i += 1) {
+    code += chars.charAt(Math.floor(Math.random() * chars.length));
+  }
+  return code;
+}
+
+function sanitizeWordHtmlServer(raw) {
+  let html = String(raw === undefined || raw === null ? "" : raw);
+  html = html.replace(/<script\b[\s\S]*?<\/script>/gi, "");
+  html = html.replace(/<style\b[\s\S]*?<\/style>/gi, "");
+  html = html.replace(/<(iframe|object|embed|form|input|button|textarea|select|link|meta|base)\b[\s\S]*?(?:<\/\1>|\/?>)/gi, "");
+  html = html.replace(/\s+on[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, "");
+  html = html.replace(/\s+src\s*=\s*(?:"\s*javascript:[^"]*"|'\s*javascript:[^']*'|javascript:[^\s>]+)/gi, "");
+  html = html.replace(/\s+href\s*=\s*(?:"\s*javascript:[^"]*"|'\s*javascript:[^']*'|javascript:[^\s>]+)/gi, "");
+  html = html.replace(/\s+src\s*=\s*(?:"\s*data:text\/[^"]*"|'\s*data:text\/[^']*')/gi, "");
+  html = html.replace(/\s+src\s*=\s*(?:"\s*data:image\/svg\+xml[^"]*"|'\s*data:image\/svg\+xml[^']*')/gi, "");
+  return html.trim();
+}
+
+function normalizeWordCode(raw) {
+  return String(raw || "").trim().toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 16);
+}
+
+function parseWordScoreOrEmpty(rawDiem) {
+  if (rawDiem === undefined || rawDiem === null || String(rawDiem).trim() === "") {
+    return "";
+  }
+  const s = String(rawDiem).trim().replace(/\s+/g, "").replace(/,/g, ".");
+  if (!/^-?\d+(?:\.\d+)?$/.test(s)) {
+    throw new Error("Điểm phải là số hợp lệ trong khoảng từ 0 đến 10 (hoặc để trống)");
+  }
+  const num = Number(s);
+  if (!Number.isFinite(num) || num < 0 || num > 10) {
+    throw new Error("Điểm phải nằm trong khoảng từ 0 đến 10 (hoặc để trống)");
+  }
+  return Math.round(num * 100) / 100;
+}
+
+function validateWordSubmissionPayload(request) {
+  if (!request || typeof request !== "object") {
+    throw new Error("Dữ liệu nộp bài Word Mini không hợp lệ");
+  }
+  const lop = String(request.lop || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+  if (!lop || lop.length > 30) {
+    throw new Error("Lớp học phải từ 1 đến 30 ký tự");
+  }
+  const tenNhom = String(request.tenNhom || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+  if (tenNhom.length > 60) {
+    throw new Error("Tên nhóm không được vượt quá 60 ký tự");
+  }
+  const tieuDeBai = String(request.tieuDeBai || request.tieuDe || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+  if (!tieuDeBai || tieuDeBai.length > 200) {
+    throw new Error("Tiêu đề bài làm phải từ 1 đến 200 ký tự");
+  }
+
+  let rawMembers = request.members;
+  if (!Array.isArray(rawMembers) && Array.isArray(request.danhSachHocSinh)) {
+    rawMembers = request.danhSachHocSinh;
+  }
+  if (!Array.isArray(rawMembers) || rawMembers.length < 1 || rawMembers.length > 8) {
+    throw new Error("Danh sách học sinh nộp bài phải có từ 1 đến 8 thành viên");
+  }
+  const members = rawMembers.map((m, idx) => {
+    const hoTenRaw = typeof m === "string" ? m : (m && m.hoTen ? m.hoTen : "");
+    const vaiTroRaw = m && typeof m === "object" && m.vaiTro ? m.vaiTro : "";
+    const hoTen = String(hoTenRaw).replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+    if (!hoTen || hoTen.length > 80) {
+      throw new Error(`Họ tên thành viên thứ ${idx + 1} phải từ 1 đến 80 ký tự`);
+    }
+    const vaiTro = String(vaiTroRaw).replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, 40);
+    return vaiTro ? { hoTen, vaiTro } : { hoTen };
+  });
+
+  let pageConfigStr = "{}";
+  try {
+    const cfgObj = typeof request.cauHinhTrangJSON === "string"
+      ? JSON.parse(request.cauHinhTrangJSON)
+      : (request.cauHinhTrangJSON && typeof request.cauHinhTrangJSON === "object" ? request.cauHinhTrangJSON : {});
+    pageConfigStr = JSON.stringify({
+      paperSize: cfgObj.paperSize === "A5" ? "A5" : "A4",
+      orientation: cfgObj.orientation === "landscape" ? "landscape" : "portrait",
+      margins: {
+        top: Number(cfgObj.margins && cfgObj.margins.top) || 2.54,
+        right: Number(cfgObj.margins && cfgObj.margins.right) || 2.54,
+        bottom: Number(cfgObj.margins && cfgObj.margins.bottom) || 2.54,
+        left: Number(cfgObj.margins && cfgObj.margins.left) || 2.54
+      },
+      border: ["none", "single", "double", "art-blue"].includes(cfgObj.border) ? cfgObj.border : "none"
+    });
+  } catch (_) {
+    pageConfigStr = "{}";
+  }
+
+  let skillStatsStr = "{}";
+  try {
+    const skObj = typeof request.thongKeKyNangJSON === "string"
+      ? JSON.parse(request.thongKeKyNangJSON)
+      : (request.thongKeKyNangJSON && typeof request.thongKeKyNangJSON === "object" ? request.thongKeKyNangJSON : {});
+    skillStatsStr = JSON.stringify({
+      wordCount: Math.max(0, Number(skObj.wordCount) || 0),
+      charCount: Math.max(0, Number(skObj.charCount) || 0),
+      pageCount: Math.max(1, Number(skObj.pageCount) || 1),
+      doneCount: Math.max(0, Math.min(7, Number(skObj.doneCount) || 0)),
+      tasks: {
+        format: Boolean(skObj.tasks && skObj.tasks.format),
+        align: Boolean(skObj.tasks && skObj.tasks.align),
+        pageSetup: Boolean(skObj.tasks && skObj.tasks.pageSetup),
+        picture: Boolean(skObj.tasks && skObj.tasks.picture),
+        table: Boolean(skObj.tasks && skObj.tasks.table),
+        findReplace: Boolean(skObj.tasks && skObj.tasks.findReplace),
+        cover: Boolean(skObj.tasks && skObj.tasks.cover)
+      }
+    });
+  } catch (_) {
+    skillStatsStr = "{}";
+  }
+
+  const rawHtml = typeof request.noiDungHTML === "string"
+    ? request.noiDungHTML
+    : (typeof request.noiDungHtml === "string" ? request.noiDungHtml : "");
+  const cleanHtml = sanitizeWordHtmlServer(rawHtml);
+  if (!cleanHtml) {
+    throw new Error("Nội dung bài Word Mini đang trống");
+  }
+  if (cleanHtml.length > WORD_SUBMISSION_HTML_MAX) {
+    throw new Error(`Nội dung bài làm quá lớn (${cleanHtml.length} ký tự, tối đa ${WORD_SUBMISSION_HTML_MAX}). Em hãy xóa bớt ảnh nặng rồi nộp lại nhé!`);
+  }
+
+  const clientSubmissionId = typeof request.clientSubmissionId === "string"
+    ? request.clientSubmissionId.trim().replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 80)
+    : "";
+
+  return {
+    lop: normalizeStudentClass(lop) || lop,
+    tenNhom,
+    tieuDeBai,
+    members,
+    memberCount: members.length,
+    cauHinhTrangJSON: pageConfigStr.slice(0, 2000),
+    thongKeKyNangJSON: skillStatsStr.slice(0, 2000),
+    noiDungHTML: cleanHtml,
+    clientSubmissionId
+  };
+}
+
+function submitWordSubmission(request) {
+  const payload = validateWordSubmissionPayload(request);
+  const dedupKey = payload.clientSubmissionId
+    ? `${WORD_DEDUP_CACHE_PREFIX}${payload.clientSubmissionId}`
+    : "";
+
+  if (dedupKey) {
+    try {
+      const cached = CacheService.getScriptCache().get(dedupKey);
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        if (parsed && (parsed.ok || parsed.success) && parsed.submissionCode) {
+          return { ...parsed, deduplicated: true };
+        }
+      }
+    } catch (_) {}
+  }
+
+  const thoiGian = Utilities.formatDate(new Date(), "Asia/Ho_Chi_Minh", "dd/MM/yyyy HH:mm:ss");
+  const membersJson = JSON.stringify(payload.members);
+
+  const responsePayload = withScriptLock(() => {
+    const sheet = getWordSubmissionsSheet();
+    const submissionCode = generateWordSubmissionCode();
+    sheet.appendRow([
+      thoiGian,
+      submissionCode,
+      safeMindmapCellText(payload.lop),
+      safeMindmapCellText(payload.tenNhom),
+      membersJson,
+      payload.memberCount,
+      safeMindmapCellText(payload.tieuDeBai),
+      payload.cauHinhTrangJSON,
+      payload.thongKeKyNangJSON,
+      safeMindmapCellText(payload.noiDungHTML),
+      "",
+      ""
+    ]);
+    return {
+      ok: true,
+      success: true,
+      submissionCode,
+      submittedAt: thoiGian,
+      memberCount: payload.memberCount
+    };
+  }, 15000);
+
+  if (dedupKey) {
+    try {
+      CacheService.getScriptCache().put(dedupKey, JSON.stringify(responsePayload), SUBMISSION_DEDUP_TTL_SECONDS);
+    } catch (_) {}
+  }
+
+  return responsePayload;
+}
+
+function lookupWordSubmission(request) {
+  const code = normalizeWordCode(request && (request.submissionCode || request.maBaiNop));
+  if (!/^WD-[A-Z0-9]{4,10}$/.test(code)) {
+    throw new Error("Mã bài nộp không hợp lệ (ví dụ: WD-AB12CD)");
+  }
+
+  const sheet = getWordSubmissionsSheet();
+  const lastRow = sheet.getLastRow();
+  if (lastRow < 2) {
+    throw new Error(`Không tìm thấy bài nộp mã ${code}`);
+  }
+  const codes = sheet.getRange(2, 2, lastRow - 1, 1).getDisplayValues();
+  let foundRowIdx = -1;
+  for (let i = codes.length - 1; i >= 0; i -= 1) {
+    if (String(codes[i][0] || "").trim().toUpperCase() === code) {
+      foundRowIdx = i + 2;
+      break;
+    }
+  }
+  if (foundRowIdx < 2) {
+    throw new Error(`Không tìm thấy bài nộp mã ${code}`);
+  }
+
+  const row = sheet.getRange(foundRowIdx, 1, 1, WORD_SUBMISSION_HEADERS.length).getDisplayValues()[0];
+  let members = [];
+  try {
+    const parsed = JSON.parse(String(row[4] || "[]"));
+    if (Array.isArray(parsed)) members = parsed;
+  } catch (_) {}
+
+  const rawDiem = String(row[10] || "").trim();
+  const diemClean = rawDiem === "" ? "" : String(parseScoreNumber(rawDiem));
+
+  return {
+    ok: true,
+    success: true,
+    submissionCode: String(row[1] || "").trim(),
+    thoiGian: String(row[0] || "").trim(),
+    lop: String(row[2] || "").trim(),
+    tenNhom: String(row[3] || "").trim(),
+    danhSachHocSinh: members.map((m) => (m && m.hoTen ? m.hoTen : "")).filter(Boolean),
+    members,
+    soThanhVien: Number(row[5] || members.length || 0),
+    tieuDeBai: String(row[6] || "").trim(),
+    diem: rawDiem === "" ? "" : diemClean,
+    nhanXetGV: String(row[11] || "").trim()
+  };
+}
+
+function getWordSubmissions(request) {
+  const sheet = getWordSubmissionsSheet();
+  const lastRow = sheet.getLastRow();
+  if (lastRow < 2) {
+    return { ok: true, success: true, data: [] };
+  }
+  const lopFilter = request && request.lop ? normalizeStudentClass(request.lop).toLowerCase() : "";
+  const values = sheet.getRange(2, 1, lastRow - 1, WORD_SUBMISSION_HEADERS.length).getDisplayValues();
+  const data = [];
+  for (let i = values.length - 1; i >= 0; i -= 1) {
+    const row = values[i];
+    const lop = String(row[2] || "").trim();
+    if (lopFilter && normalizeStudentClass(lop).toLowerCase() !== lopFilter) continue;
+
+    const rawMembers = String(row[4] || "[]");
+    let members = [];
+    try {
+      const parsed = JSON.parse(rawMembers);
+      if (Array.isArray(parsed)) members = parsed;
+    } catch (_) {}
+
+    const rawDiem = String(row[10] || "").trim();
+    data.push({
+      rowNumber: i + 2,
+      thoiGian: String(row[0] || "").trim(),
+      maBaiNop: String(row[1] || "").trim(),
+      submissionCode: String(row[1] || "").trim(),
+      lop,
+      tenNhom: String(row[3] || "").trim(),
+      danhSachHocSinh: rawMembers,
+      members,
+      soThanhVien: Number(row[5] || members.length || 0),
+      tieuDeBai: String(row[6] || "").trim(),
+      cauHinhTrangJSON: String(row[7] || "{}"),
+      thongKeKyNangJSON: String(row[8] || "{}"),
+      noiDungHTML: String(row[9] || ""),
+      diem: rawDiem === "" ? "" : String(parseScoreNumber(rawDiem)),
+      nhanXetGV: String(row[11] || "").trim(),
+      nhanXetGv: String(row[11] || "").trim()
+    });
+  }
+  return { ok: true, success: true, data };
+}
+
+function findWordSubmissionRowByCode(sheet, submissionCode, expectedRowNumber) {
+  const code = normalizeWordCode(submissionCode);
+  if (!code) {
+    throw new Error("Thiếu mã bài nộp để xác minh");
+  }
+  const lastRow = sheet.getLastRow();
+  if (lastRow < 2) {
+    throw new Error(`Không tìm thấy bài nộp mã ${code}`);
+  }
+  if (Number.isInteger(expectedRowNumber) && expectedRowNumber >= 2 && expectedRowNumber <= lastRow) {
+    const actualAtRow = String(sheet.getRange(expectedRowNumber, 2).getDisplayValue() || "").trim().toUpperCase();
+    if (actualAtRow === code) return expectedRowNumber;
+  }
+  const codes = sheet.getRange(2, 2, lastRow - 1, 1).getDisplayValues();
+  for (let i = codes.length - 1; i >= 0; i -= 1) {
+    if (String(codes[i][0] || "").trim().toUpperCase() === code) {
+      return i + 2;
+    }
+  }
+  throw new Error(`Không tìm thấy bài nộp mã ${code} (có thể đã bị xóa)`);
+}
+
+function gradeWordSubmission(request) {
+  const code = normalizeWordCode(request && (request.submissionCode || request.maBaiNop));
+  const rowHint = Number(request && request.rowNumber);
+  const diemCell = parseWordScoreOrEmpty(request && request.diem);
+  const nhanXet = String(request && (request.nhanXetGV !== undefined ? request.nhanXetGV : (request.nhanXet !== undefined ? request.nhanXet : ""))).trim();
+  if (nhanXet.length > 1000) {
+    throw new Error("Nhận xét giáo viên không được vượt quá 1.000 ký tự");
+  }
+
+  const sheet = getWordSubmissionsSheet();
+  const targetRow = findWordSubmissionRowByCode(sheet, code, rowHint);
+  sheet.getRange(targetRow, 11, 1, 2).setValues([[diemCell, safeMindmapCellText(nhanXet)]]);
+  return {
+    ok: true,
+    success: true,
+    rowNumber: targetRow,
+    submissionCode: code,
+    maBaiNop: code,
+    diem: diemCell === "" ? "" : String(diemCell),
+    nhanXetGV: nhanXet
+  };
+}
+
+function deleteWordSubmission(request) {
+  const code = normalizeWordCode(request && (request.submissionCode || request.maBaiNop));
+  const rowHint = Number(request && request.rowNumber);
+  const sheet = getWordSubmissionsSheet();
+  const targetRow = findWordSubmissionRowByCode(sheet, code, rowHint);
+  sheet.deleteRow(targetRow);
+  return {
+    ok: true,
+    success: true,
+    deleted: 1,
+    submissionCode: code,
+    maBaiNop: code
   };
 }
 

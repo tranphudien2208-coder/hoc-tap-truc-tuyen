@@ -1166,3 +1166,225 @@ body.dark-mode .mm-admin-svg-stage {
     height: 300px;
   }
 }
+
+/* === 5. QUẢN LÝ & CHẤM BÀI WORD MINI === */
+.wd-admin-filters {
+  display: grid;
+  grid-template-columns: 180px 180px minmax(0, 1fr);
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.wd-admin-filters .input-group {
+  margin-bottom: 0;
+}
+
+.wd-admin-actions {
+  align-items: center;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+
+.wd-split-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.wd-split-check input {
+  width: auto;
+  margin: 0;
+}
+
+.wd-status-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.wd-status-pill.is-graded {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.wd-status-pill.is-pending {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+body.dark-mode .wd-status-pill.is-graded {
+  background: rgba(20, 83, 45, 0.45);
+  color: #bbf7d0;
+}
+
+body.dark-mode .wd-status-pill.is-pending {
+  background: rgba(146, 64, 14, 0.45);
+  color: #fde68a;
+}
+
+.wd-skill-summary-cell {
+  font-size: 12px;
+}
+
+.wd-skill-ratio {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-weight: 800;
+  background: #e0f2fe;
+  color: #0369a1;
+  margin-right: 4px;
+}
+
+.wd-mini-skill-text {
+  color: var(--text-secondary);
+  font-size: 11.5px;
+}
+
+.wd-admin-modal-content {
+  width: min(1160px, 96vw) !important;
+  max-width: 1160px !important;
+  max-height: 94vh;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.wd-admin-meta-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  gap: 10px;
+}
+
+.wd-admin-checklist-box {
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-soft, #f8fafc);
+}
+
+body.dark-mode .wd-admin-checklist-box {
+  background: #0f172a;
+}
+
+.wd-admin-checklist-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  margin-bottom: 6px;
+}
+
+.wd-admin-skill-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.wd-adm-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #64748b;
+}
+
+.wd-adm-chip.is-done {
+  background: #dcfce7;
+  color: #166534;
+  border-color: #86efac;
+}
+
+body.dark-mode .wd-adm-chip {
+  background: #1e293b;
+  color: #94a3b8;
+  border-color: #334155;
+}
+
+body.dark-mode .wd-adm-chip.is-done {
+  background: rgba(20, 83, 45, 0.48);
+  color: #bbf7d0;
+  border-color: #22c55e;
+}
+
+.wd-admin-viewer-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.wd-admin-viewer-bar input[type="range"] {
+  width: 110px;
+  margin: 0;
+}
+
+.wd-admin-preview-desk {
+  width: 100%;
+  height: clamp(320px, 50vh, 560px);
+  overflow: auto;
+  padding: 16px;
+  border-radius: 14px;
+  border: 1px solid var(--border-color);
+  background: #cbd5e1;
+}
+
+body.dark-mode .wd-admin-preview-desk {
+  background: #0b1120;
+}
+
+.wd-admin-preview-desk .we-editor {
+  min-height: 12cm;
+}
+
+.wd-admin-quick-notes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.wd-admin-grade-bar {
+  display: grid;
+  grid-template-columns: 145px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: end;
+}
+
+.wd-admin-grade-bar .input-group {
+  margin-bottom: 0;
+}
+
+.wd-grade-btns {
+  flex-wrap: nowrap;
+}
+
+@media (max-width: 900px) {
+  .wd-admin-filters,
+  .wd-admin-meta-grid,
+  .wd-admin-grade-bar {
+    grid-template-columns: 1fr;
+  }
+
+  .wd-grade-btns {
+    flex-wrap: wrap;
+  }
+}

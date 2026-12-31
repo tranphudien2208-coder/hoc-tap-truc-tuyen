@@ -33,8 +33,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css?v=20261230a">
-  <link rel="stylesheet" href="admin.css?v=20261226">
+  <link rel="stylesheet" href="admin.css?v=20261231d">
   <link rel="stylesheet" href="mindmap.css?v=20261224">
+  <link rel="stylesheet" href="word-editor.css?v=20261231e">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.21/dist/katex.min.css">
   <!-- Thư viện SheetJS xuất file Excel -->
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -107,6 +108,7 @@
       <a href="#quanLyBaiHoc">Bài đã đăng</a>
       <a id="linkKetQuaHocTap" href="#ketQuaHocTap" hidden>Kết quả học tập</a>
       <a id="linkBaiNopSoDoTuDuy" href="#baiNopSoDoTuDuy">Sơ đồ tư duy</a>
+      <a id="linkBaiNopWordMini" href="#baiNopWordMini">📝 Bài Word Mini</a>
       <a id="linkQuanLyTaiKhoan" href="#quanLyTaiKhoan" hidden>Quản lý tài khoản</a>
     </div>
   </nav>
@@ -600,6 +602,125 @@
       </div>
     </div>
 
+    <section class="card" id="baiNopWordMini" aria-label="Quản lý bài nộp Soạn thảo Word Mini">
+      <div class="section-head-row">
+        <div>
+          <h3>5. Bài nộp Soạn thảo Word Mini (Cá nhân &amp; Nhóm)</h3>
+          <p class="teacher-data-note">Xem trước nguyên bản trang giấy A4/A5 của học sinh, rà soát bảng 7 kỹ năng tự động, chấm điểm 0–10 (hỗ trợ cả dấu chấm &amp; dấu phẩy) và xuất CSV mở bằng Excel.</p>
+        </div>
+      </div>
+      <div class="wd-admin-filters">
+        <div class="input-group">
+          <label for="locLopWordAdmin">Lọc theo lớp</label>
+          <select id="locLopWordAdmin" onchange="locVaHienThiBaiNopWordAdmin()">
+            <option value="">-- Tất cả lớp --</option>
+          </select>
+        </div>
+        <div class="input-group">
+          <label for="locTrangThaiWordAdmin">Trạng thái chấm</label>
+          <select id="locTrangThaiWordAdmin" onchange="locVaHienThiBaiNopWordAdmin()">
+            <option value="">-- Tất cả --</option>
+            <option value="ungraded">Chưa chấm</option>
+            <option value="graded">Đã chấm</option>
+          </select>
+        </div>
+        <div class="input-group">
+          <label for="timKiemWordAdmin">Tìm kiếm</label>
+          <input type="text" id="timKiemWordAdmin" placeholder="Tên học sinh, nhóm, tiêu đề hoặc mã WD-..." oninput="locVaHienThiBaiNopWordAdmin()">
+        </div>
+      </div>
+      <div class="btn-group wd-admin-actions">
+        <button type="button" class="btn-primary" onclick="taiBaiNopWordAdmin()">🔄 Tải bài nộp</button>
+        <button type="button" class="btn-success" onclick="xuatCsvWordAdmin()">⬇️ Xuất Excel (.csv UTF-8 BOM)</button>
+        <label class="wd-split-check">
+          <input type="checkbox" id="chkTachThanhVienWordCsv" checked>
+          Tách mỗi thành viên 1 dòng (cùng điểm)
+        </label>
+      </div>
+      <p id="trangThaiWordAdmin" class="inline-status" role="status" aria-live="polite"></p>
+      <div id="danhSachBaiNopWord" class="mm-admin-table-wrap"></div>
+    </section>
+
+    <div id="modalXemChamWord" class="app-modal" hidden role="dialog" aria-modal="true" aria-labelledby="tieuDeModalChamWord">
+      <div class="app-modal-content card wd-admin-modal-content">
+        <div class="app-modal-header">
+          <div>
+            <h4 id="tieuDeModalChamWord">📝 Xem &amp; Chấm bài Word Mini</h4>
+            <p id="wdAdminModalSub" class="teacher-data-note" style="margin:2px 0 0;"></p>
+          </div>
+          <div class="btn-group">
+            <button type="button" class="btn-secondary btn-sm" id="wdAdminPrevBtn" onclick="chuyenBaiWordAdmin(-1)">◀ Bài trước</button>
+            <button type="button" class="btn-secondary btn-sm" id="wdAdminNextBtn" onclick="chuyenBaiWordAdmin(1)">Bài tiếp ▶</button>
+            <button type="button" class="btn-secondary btn-sm" onclick="dongModalChamWord()">✕ Đóng</button>
+          </div>
+        </div>
+
+        <div class="wd-admin-meta-grid">
+          <div class="mm-admin-meta-box">
+            <div id="wdAdminMembersBadges" class="mm-admin-members-badges"></div>
+            <div id="wdAdminPageInfo" class="mm-admin-prompt-line"></div>
+          </div>
+          <div class="wd-admin-checklist-box">
+            <div class="wd-admin-checklist-head">
+              <strong>Auto-Checklist kỹ năng</strong>
+              <span id="wdAdminSkillScore">0/7</span>
+            </div>
+            <div id="wdAdminSkillChecklist" class="wd-admin-skill-chips"></div>
+          </div>
+        </div>
+
+        <div class="wd-admin-viewer-bar">
+          <div class="btn-group">
+            <button type="button" class="btn-secondary btn-sm" onclick="doiZoomWordAdmin(-10)" aria-label="Thu nhỏ">➖</button>
+            <input type="range" id="wdAdminZoomSlider" min="70" max="120" step="5" value="85" oninput="datZoomWordAdmin(this.value)" aria-label="Phóng to thu nhỏ trang xem trước">
+            <button type="button" class="btn-secondary btn-sm" onclick="doiZoomWordAdmin(10)" aria-label="Phóng to">➕</button>
+            <span id="wdAdminZoomVal" class="mm-admin-zoom-lbl">85%</span>
+          </div>
+          <div class="btn-group">
+            <button type="button" class="btn-secondary btn-sm" onclick="taiFileDocWordAdmin()">⬇️ Tải file .doc của HS</button>
+            <button type="button" class="btn-primary btn-sm" onclick="inBaiLamWordAdmin()">🖨️ In bài làm</button>
+          </div>
+        </div>
+
+        <div class="wd-admin-preview-desk">
+          <div id="wdAdminZoomOuter" class="we-zoom-outer">
+            <div id="wdAdminZoomStage" class="we-zoom-stage">
+              <div id="wdAdminPreviewPaper" class="we-paper is-A4 is-portrait is-border-none">
+                <div id="wdAdminPreviewCover" class="we-cover-host" hidden></div>
+                <div class="we-editor-surface">
+                  <div id="wdAdminPreviewBody" class="we-editor"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="wd-admin-quick-notes">
+          <span>Nhận xét nhanh:</span>
+          <button type="button" class="filter-chip" onclick="chenNhanXetNhanhWord('Trình bày đẹp, đủ yêu cầu')">Trình bày đẹp, đủ yêu cầu</button>
+          <button type="button" class="filter-chip" onclick="chenNhanXetNhanhWord('Cần căn chỉnh lề và bảng gọn hơn')">Cần căn chỉnh lề/bảng gọn hơn</button>
+          <button type="button" class="filter-chip" onclick="chenNhanXetNhanhWord('Thiếu trang bìa/hình ảnh')">Thiếu trang bìa/hình ảnh</button>
+          <button type="button" class="filter-chip" onclick="chenNhanXetNhanhWord('Rất sáng tạo!')">Rất sáng tạo!</button>
+        </div>
+
+        <div class="wd-admin-grade-bar">
+          <div class="input-group">
+            <label for="wdGradeScoreInput">Điểm (0–10)</label>
+            <input type="text" inputmode="decimal" id="wdGradeScoreInput" placeholder="VD: 8.5 hoặc 8,5">
+          </div>
+          <div class="input-group">
+            <label for="wdGradeNoteInput">Nhận xét của thầy cô</label>
+            <input type="text" id="wdGradeNoteInput" maxlength="1000" placeholder="Nhập nhận xét gửi cho học sinh...">
+          </div>
+          <div class="btn-group wd-grade-btns">
+            <button type="button" id="btnLuuDiemWord" class="btn-secondary" onclick="luuDiemWordAdmin(false)">💾 Lưu điểm</button>
+            <button type="button" id="btnLuuVaTiepWord" class="btn-primary" onclick="luuDiemWordAdmin(true)">💾 Lưu &amp; Sang bài tiếp theo ▶</button>
+          </div>
+        </div>
+        <p id="trangThaiChamWord" class="inline-status" role="status" aria-live="polite"></p>
+      </div>
+    </div>
+
     <div id="modalNhapHangLoat" class="app-modal" hidden role="dialog" aria-modal="true" aria-labelledby="tieuDeModalNhapHangLoat">
       <div class="app-modal-content card">
         <div class="app-modal-header">
@@ -896,6 +1017,7 @@
         <a href="lam-bai.html">Trang làm bài</a>
         <a href="tro-choi.html">Trò chơi ôn bài</a>
         <a href="so-do-tu-duy.html">Sơ đồ tư duy</a>
+        <a href="soan-thao.html">Word Mini</a>
         <a href="cong-cu.html">Công cụ thực hành</a>
         <a href="admin.html">Trang giáo viên</a>
       </nav>
@@ -908,6 +1030,6 @@
   <script src="https://cdn.jsdelivr.net/npm/katex@0.16.21/dist/contrib/auto-render.min.js"></script>
   <script src="common.js?v=20261230a"></script>
   <script src="mindmap.js?v=20261224l"></script>
-  <script src="admin.js?v=20261230a"></script>
+  <script src="admin.js?v=20261231d"></script>
 </body>
 </html>

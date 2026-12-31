@@ -28,7 +28,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css?v=20261231a">
-  <link rel="stylesheet" href="word-editor.css?v=20261231c">
+  <link rel="stylesheet" href="word-editor.css?v=20261231e">
   <style id="weDynamicPrintStyle"></style>
 </head>
 <body class="student-page we-body" data-page="word-editor">
@@ -66,8 +66,6 @@
         </div>
       </div>
       <div class="we-doc-bar-right">
-        <a class="we-bar-link" href="index.html">← Trang chủ</a>
-        <a class="we-bar-link" href="cong-cu.html">Công cụ</a>
         <label for="weTemplateSelect" class="sr-only">Chọn bài mẫu thực hành</label>
         <select id="weTemplateSelect" class="we-template-select" title="Mở bài mẫu thực hành">
           <option value="">📄 Bài mẫu thực hành...</option>
@@ -77,6 +75,8 @@
         </select>
         <button type="button" id="weExportDocBtn" class="we-btn-export" title="Tải về file .doc mở bằng Microsoft Word">💾 Tải .doc</button>
         <button type="button" id="wePrintBtn" class="we-btn-print" title="In hoặc lưu thành PDF">🖨️ In / PDF</button>
+        <button type="button" id="weOpenSubmitBtn" class="we-btn-submit" title="Nộp bài Word Mini cho thầy cô">📤 Nộp bài cho thầy cô</button>
+        <button type="button" id="weOpenLookupBtn" class="we-btn-lookup" title="Tra cứu điểm và nhận xét bằng mã bài nộp">🔎 Xem điểm đã chấm</button>
       </div>
     </div>
 
@@ -91,6 +91,10 @@
         <span class="we-task-chip" data-task="table">Tạo &amp; định dạng bảng</span>
         <span class="we-task-chip" data-task="findReplace">Tìm &amp; Thay thế</span>
         <span class="we-task-chip" data-task="cover">Tạo trang bìa</span>
+      </div>
+      <div class="we-tasks-links">
+        <a class="we-tasks-mini-link" href="index.html">← Trang chủ</a>
+        <a class="we-tasks-mini-link" href="cong-cu.html">Công cụ</a>
       </div>
     </div>
 
@@ -460,6 +464,109 @@
   <!-- Toast nhỏ báo thao tác -->
   <div id="weToast" class="we-toast we-no-print" hidden role="status" aria-live="polite"></div>
 
+  <!-- Modal Nộp bài Word Mini (Cá nhân & Nhóm) -->
+  <div id="modalNopBaiWord" class="we-modal we-no-print" hidden role="dialog" aria-modal="true" aria-labelledby="weSubModalTitle">
+    <div class="we-modal-card">
+      <div class="we-modal-head">
+        <div>
+          <h3 id="weSubModalTitle">📤 Nộp bài Word Mini cho thầy cô</h3>
+          <p class="we-modal-sub">Hỗ trợ nộp cá nhân hoặc nhóm (1–8 học sinh). Hệ thống cấp mã tra cứu điểm ngay sau khi nộp.</p>
+        </div>
+        <button type="button" class="we-modal-close" id="weSubCloseBtn" aria-label="Đóng hộp nộp bài">✕</button>
+      </div>
+
+      <div class="we-modal-body">
+        <div class="we-mode-toggle" role="group" aria-label="Hình thức nộp bài">
+          <button type="button" class="we-mode-btn is-active" id="weSubModeSingle" data-sub-mode="single">👤 Cá nhân</button>
+          <button type="button" class="we-mode-btn" id="weSubModeGroup" data-sub-mode="group">👥 Nhóm (nhiều HS)</button>
+        </div>
+
+        <div class="we-sub-grid">
+          <div class="we-field">
+            <label for="weSubClass">Lớp <span class="we-req">*</span></label>
+            <input type="text" id="weSubClass" maxlength="30" placeholder="VD: 6A1">
+          </div>
+          <div class="we-field" id="weSubGroupNameWrap" hidden>
+            <label for="weSubGroupName">Tên nhóm (tùy chọn)</label>
+            <input type="text" id="weSubGroupName" maxlength="60" placeholder="VD: Nhóm 1 - Sáng tạo">
+          </div>
+        </div>
+
+        <div class="we-field">
+          <label for="weSubTitle">Tiêu đề bài làm <span class="we-req">*</span></label>
+          <input type="text" id="weSubTitle" maxlength="200" placeholder="VD: Báo cáo thực hành soạn thảo văn bản">
+        </div>
+
+        <div class="we-field">
+          <div class="we-field-head">
+            <label>Danh sách Họ và tên học sinh <span class="we-req">*</span></label>
+            <button type="button" class="we-mini-add-btn" id="weSubAddMemberBtn">+ Thêm thành viên</button>
+          </div>
+          <div id="weSubMembersList" class="we-members-list"></div>
+        </div>
+
+        <div class="we-skill-review-box">
+          <div class="we-skill-review-head">
+            <strong>📋 Tự kiểm tra trước khi nộp</strong>
+            <span id="weSubMetaText" class="we-sub-meta">0/7 kỹ năng · 0 từ</span>
+          </div>
+          <div id="weSubSkillSummary" class="we-task-chips"></div>
+          <p id="weSubSizeHint" class="we-sub-size-hint">Dung lượng gói HTML: đang tính...</p>
+        </div>
+
+        <p id="weSubStatus" class="we-inline-status" role="status" aria-live="polite" hidden></p>
+
+        <div id="weSubReceipt" class="we-receipt-box" hidden>
+          <div class="we-receipt-title">✅ Nộp bài thành công! Hãy lưu lại mã bài nộp để xem điểm:</div>
+          <div class="we-receipt-code-row">
+            <code id="weSubReceiptCode" class="we-receipt-code">WD-XXXXXX</code>
+            <button type="button" class="btn-secondary btn-sm" id="weSubCopyCodeBtn">📋 Sao chép mã</button>
+            <button type="button" class="btn-primary btn-sm" id="weSubOpenLookupFromReceiptBtn">🔎 Xem điểm</button>
+          </div>
+          <p id="weSubReceiptMeta" class="we-receipt-meta"></p>
+        </div>
+      </div>
+
+      <div class="we-modal-foot">
+        <button type="button" class="btn-secondary" id="weSubCancelBtn">Đóng</button>
+        <button type="button" class="btn-primary" id="weSubConfirmBtn">📤 Xác nhận nộp bài</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Xem điểm & Nhận xét đã chấm -->
+  <div id="modalXemDiemWord" class="we-modal we-no-print" hidden role="dialog" aria-modal="true" aria-labelledby="weLookupModalTitle">
+    <div class="we-modal-card we-modal-card-sm">
+      <div class="we-modal-head">
+        <div>
+          <h3 id="weLookupModalTitle">🔎 Xem điểm bài Word Mini đã chấm</h3>
+          <p class="we-modal-sub">Nhập mã bài nộp (VD: <code>WD-AB12CD</code>) hoặc chọn bài em vừa nộp trên máy này.</p>
+        </div>
+        <button type="button" class="we-modal-close" id="weLookupCloseBtn" aria-label="Đóng hộp tra cứu điểm">✕</button>
+      </div>
+
+      <div class="we-modal-body">
+        <div class="we-lookup-bar">
+          <input type="text" id="weLookupCodeInput" maxlength="16" placeholder="Nhập mã WD-XXXXXX..." aria-label="Mã bài nộp">
+          <button type="button" class="btn-primary" id="weLookupBtn">🔎 Tra cứu</button>
+        </div>
+
+        <p id="weLookupStatus" class="we-inline-status" role="status" aria-live="polite" hidden></p>
+
+        <div id="weLookupResult" class="we-lookup-result" hidden></div>
+
+        <div class="we-lookup-history">
+          <h4>🕒 Lịch sử mã bài nộp trên máy này</h4>
+          <div id="weLookupHistoryList" class="we-history-list"></div>
+        </div>
+      </div>
+
+      <div class="we-modal-foot">
+        <button type="button" class="btn-secondary" id="weLookupDoneBtn">Đóng</button>
+      </div>
+    </div>
+  </div>
+
   <footer class="site-footer we-no-print">
     <div class="container site-footer-inner">
       <div class="site-footer-brand">
@@ -479,7 +586,7 @@
   </footer>
 
   <script defer src="common.js?v=20261231a"></script>
-  <script defer src="word-editor.js?v=20261231b"></script>
+  <script defer src="word-editor.js?v=20261231d"></script>
   <script defer src="ai-chatbot.js?v=20261224"></script>
 </body>
 </html>

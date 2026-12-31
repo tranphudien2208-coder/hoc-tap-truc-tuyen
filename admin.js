@@ -297,6 +297,7 @@ function moKhoGiaoVienSauDangNhap() {
     capNhatQuyenSoHuuBaiHocCu();
   }
   taiBaiNopMindmapAdmin(true);
+  taiBaiNopWordAdmin(true);
 }
 
 async function capNhatQuyenSoHuuBaiHocCu() {
@@ -3762,6 +3763,11 @@ function apDungAiSoanBai(mode) {
 
 document.addEventListener("keydown", (event) => {
   if (event.key !== "Escape") return;
+  const wdModal = document.getElementById("modalXemChamWord");
+  if (wdModal && !wdModal.hidden) {
+    dongModalChamWord();
+    return;
+  }
   const mmModal = document.getElementById("modalXemChamMindmap");
   if (mmModal && !mmModal.hidden) {
     dongModalChamMindmap();
@@ -4198,6 +4204,598 @@ window.luuDiemMindmapAdmin = luuDiemMindmapAdmin;
 window.xoaBaiNopMindmapAdmin = xoaBaiNopMindmapAdmin;
 window.taiAnhPngMindmapAdmin = taiAnhPngMindmapAdmin;
 window.xuatExcelMindmapAdmin = xuatExcelMindmapAdmin;
+
+/* ==========================================================================
+   5. QUẢN LÝ, XEM TRỰC QUAN, CHẤM ĐIỂM & XUẤT CSV BÀI NỘP WORD MINI
+   ========================================================================== */
+function wdSvgUri(svg) {
+  return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg.trim());
+}
+
+const WORD_SAMPLE_SVG_MAP = {
+  computer: wdSvgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 180"><rect width="240" height="180" rx="18" fill="#eff6ff"/><rect x="34" y="28" width="172" height="106" rx="10" fill="#1e3a8a"/><rect x="44" y="38" width="152" height="86" rx="6" fill="#38bdf8"/><path d="M58 62h54M58 76h88M58 90h68" stroke="#fff" stroke-width="6" stroke-linecap="round"/><rect x="102" y="134" width="36" height="16" fill="#64748b"/><rect x="76" y="148" width="88" height="10" rx="5" fill="#334155"/></svg>`),
+  internet: wdSvgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 180"><rect width="240" height="180" rx="18" fill="#f5f3ff"/><circle cx="120" cy="90" r="56" fill="#ddd6fe" stroke="#6d28d9" stroke-width="6"/><ellipse cx="120" cy="90" rx="28" ry="56" fill="none" stroke="#6d28d9" stroke-width="4"/><line x1="64" y1="90" x2="176" y2="90" stroke="#6d28d9" stroke-width="4"/><path d="M74 62h92M74 118h92" stroke="#6d28d9" stroke-width="3.5"/><circle cx="164" cy="48" r="12" fill="#22c55e"/><circle cx="72" cy="130" r="10" fill="#f59e0b"/></svg>`),
+  book: wdSvgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 180"><rect width="240" height="180" rx="18" fill="#fefce8"/><path d="M44 44c26 0 56 4 76 18 20-14 50-18 76-18v92c-26 0-56 4-76 18-20-14-50-18-76-18V44z" fill="#fff" stroke="#ca8a04" stroke-width="6" stroke-linejoin="round"/><line x1="120" y1="62" x2="120" y2="154" stroke="#ca8a04" stroke-width="5"/><path d="M62 74h38M62 92h38M62 110h30M140 74h38M140 92h38M140 110h30" stroke="#94a3b8" stroke-width="4.5" stroke-linecap="round"/></svg>`),
+  env: wdSvgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 180"><rect width="240" height="180" rx="18" fill="#f0fdf4"/><circle cx="182" cy="42" r="18" fill="#fde047"/><path d="M20 144Q72 108 120 132T220 128V168H20z" fill="#4ade80"/><rect x="86" y="96" width="14" height="44" rx="4" fill="#92400e"/><circle cx="93" cy="76" r="28" fill="#16a34a"/><rect x="150" y="106" width="12" height="34" rx="3" fill="#78350f"/><circle cx="156" cy="88" r="22" fill="#22c55e"/></svg>`),
+  science: wdSvgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 180"><rect width="240" height="180" rx="18" fill="#ecfeff"/><path d="M98 30h44v14h-8v34l38 62a10 10 0 01-8 15H76a10 10 0 01-8-15l38-62V44h-8V30z" fill="#fff" stroke="#0e7490" stroke-width="5" stroke-linejoin="round"/><path d="M88 118h64l18 28H70l18-28z" fill="#38bdf8"/><circle cx="108" cy="132" r="5" fill="#fff"/><circle cx="134" cy="126" r="4" fill="#fff"/><circle cx="118" cy="98" r="5" fill="#22d3ee"/></svg>`),
+  calendar: wdSvgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 180"><rect width="240" height="180" rx="18" fill="#fff7ed"/><rect x="48" y="36" width="144" height="118" rx="12" fill="#fff" stroke="#ea580c" stroke-width="5"/><rect x="48" y="36" width="144" height="32" rx="10" fill="#ea580c"/><circle cx="84" cy="36" r="6" fill="#fff"/><circle cx="156" cy="36" r="6" fill="#fff"/><g fill="#fdba74"><rect x="68" y="84" width="22" height="18" rx="4"/><rect x="98" y="84" width="22" height="18" rx="4"/><rect x="128" y="84" width="22" height="18" rx="4"/><rect x="158" y="84" width="18" height="18" rx="4"/><rect x="68" y="112" width="22" height="18" rx="4"/><rect x="98" y="112" width="22" height="18" rx="4" fill="#fb923c"/><rect x="128" y="112" width="22" height="18" rx="4"/></g></svg>`)
+};
+
+const WORD_SKILL_META = [
+  ["cover", "Trang bìa"],
+  ["format", "Định dạng chữ"],
+  ["align", "Căn lề đoạn"],
+  ["pageSetup", "Hướng/Lề trang"],
+  ["picture", "Chèn ảnh"],
+  ["table", "Tạo & định dạng bảng"],
+  ["findReplace", "Tìm & Thay thế"]
+];
+
+let danhSachWordAdmin = [];
+let wdAdminDangXem = null;
+let wdAdminZoom = 85;
+
+function datTrangThaiWordAdmin(msg, isError) {
+  const el = document.getElementById("trangThaiWordAdmin");
+  if (!el) return;
+  el.textContent = msg || "";
+  el.classList.toggle("error-text", Boolean(isError));
+}
+
+function datTrangThaiChamWord(msg, isError) {
+  const el = document.getElementById("trangThaiChamWord");
+  if (!el) return;
+  el.textContent = msg || "";
+  el.classList.toggle("error-text", Boolean(isError));
+}
+
+function formatDiemWordAdmin(raw) {
+  if (raw === undefined || raw === null || String(raw).trim() === "") return "";
+  const s = String(raw).trim().replace(/\s+/g, "").replace(/,/g, ".");
+  const n = Number(s);
+  if (!Number.isFinite(n)) return "";
+  return String(Math.round(Math.max(0, Math.min(10, n)) * 100) / 100);
+}
+
+function parseJsonSafeWord(str, fallback) {
+  if (str && typeof str === "object") return str;
+  try {
+    const out = JSON.parse(String(str || ""));
+    return out && typeof out === "object" ? out : fallback;
+  } catch (_) {
+    return fallback;
+  }
+}
+
+function parseMembersWordAdmin(item) {
+  if (item && Array.isArray(item.members)) return item.members;
+  const arr = parseJsonSafeWord(item && item.danhSachHocSinh, []);
+  return Array.isArray(arr) ? arr : [];
+}
+
+function sanitizeWordHtmlForAdmin(rawHtml) {
+  let clean = String(rawHtml || "");
+  if (typeof DOMPurify !== "undefined") {
+    clean = DOMPurify.sanitize(clean, {
+      FORBID_TAGS: ["script", "style", "iframe", "object", "embed", "form", "input", "button", "textarea", "select", "link", "meta", "base"],
+      FORBID_ATTR: ["srcdoc", "formaction"],
+      ALLOW_DATA_ATTR: true
+    });
+  }
+  const tpl = document.createElement("template");
+  tpl.innerHTML = clean;
+  tpl.content.querySelectorAll("script,style,iframe,object,embed,form,input,button,textarea,select,link,meta,base").forEach((n) => n.remove());
+  tpl.content.querySelectorAll("*").forEach((el) => {
+    Array.from(el.attributes).forEach((attr) => {
+      const name = attr.name.toLowerCase();
+      const val = String(attr.value || "").trim();
+      if (name.startsWith("on")) {
+        el.removeAttribute(attr.name);
+      } else if ((name === "href" || name === "src") && /^\s*javascript:/i.test(val)) {
+        el.removeAttribute(attr.name);
+      } else if (name === "src" && /^data:/i.test(val) && !/^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(val)) {
+        el.removeAttribute(attr.name);
+      }
+    });
+    if (el.tagName === "IMG") {
+      const sampleKey = el.getAttribute("data-sample-img") || "";
+      if (sampleKey && WORD_SAMPLE_SVG_MAP[sampleKey]) {
+        el.setAttribute("src", WORD_SAMPLE_SVG_MAP[sampleKey]);
+      }
+    }
+  });
+  return tpl.content;
+}
+
+function layDanhSachWordDaLoc() {
+  const lopLoc = String(document.getElementById("locLopWordAdmin")?.value || "").trim().toLowerCase();
+  const statusLoc = String(document.getElementById("locTrangThaiWordAdmin")?.value || "").trim();
+  const tuKhoa = String(document.getElementById("timKiemWordAdmin")?.value || "").trim().toLowerCase();
+  return danhSachWordAdmin.filter((item) => {
+    if (lopLoc && String(item.lop || "").trim().toLowerCase() !== lopLoc) return false;
+    const hasScore = formatDiemWordAdmin(item.diem) !== "";
+    if (statusLoc === "graded" && !hasScore) return false;
+    if (statusLoc === "ungraded" && hasScore) return false;
+    if (!tuKhoa) return true;
+    const membersText = parseMembersWordAdmin(item).map((m) => `${m.hoTen || ""} ${m.vaiTro || ""}`).join(" ");
+    const hay = `${item.maBaiNop || ""} ${item.lop || ""} ${item.tenNhom || ""} ${item.tieuDeBai || ""} ${membersText}`.toLowerCase();
+    return hay.includes(tuKhoa);
+  });
+}
+
+function capNhatDropdownLopWordAdmin() {
+  const sel = document.getElementById("locLopWordAdmin");
+  if (!sel) return;
+  const oldVal = sel.value;
+  const lopSet = new Set();
+  danhSachWordAdmin.forEach((it) => {
+    const l = String(it.lop || "").trim();
+    if (l) lopSet.add(l);
+  });
+  const sorted = Array.from(lopSet).sort((a, b) => a.localeCompare(b, "vi"));
+  sel.innerHTML = `<option value="">-- Tất cả lớp --</option>`
+    + sorted.map((l) => `<option value="${escMmAdmin(l)}">${escMmAdmin(l)}</option>`).join("");
+  if (oldVal && sorted.includes(oldVal)) sel.value = oldVal;
+}
+
+function locVaHienThiBaiNopWordAdmin() {
+  const wrap = document.getElementById("danhSachBaiNopWord");
+  if (!wrap) return;
+  const rows = layDanhSachWordDaLoc();
+  if (!rows.length) {
+    wrap.innerHTML = `<p class="teacher-data-note">Chưa có bài nộp Word Mini nào phù hợp bộ lọc.</p>`;
+    return;
+  }
+  const bodyHtml = rows.map((item) => {
+    const members = parseMembersWordAdmin(item);
+    const memberNames = members.map((m) => escMmAdmin(m.hoTen || "") + (m.vaiTro ? ` <small>(${escMmAdmin(m.vaiTro)})</small>` : "")).join(", ");
+    const who = item.tenNhom ? `<strong>${escMmAdmin(item.tenNhom)}</strong> <span class="mm-count-pill">${members.length} HS</span><br>${memberNames}` : (memberNames || "—");
+    const sk = parseJsonSafeWord(item.thongKeKyNangJSON, {});
+    const tasks = sk.tasks || {};
+    const doneKeys = WORD_SKILL_META.filter(([k]) => Boolean(tasks[k]));
+    const shortLabels = doneKeys.map(([, lbl]) => lbl.split(" ")[0]).slice(0, 4).join(", ");
+    const diemClean = formatDiemWordAdmin(item.diem);
+    const hasScore = diemClean !== "";
+    const statusBadge = hasScore
+      ? `<span class="wd-status-pill is-graded">Đã chấm</span>`
+      : `<span class="wd-status-pill is-pending">Chưa chấm</span>`;
+    const codeSafe = escMmAdmin(item.maBaiNop || item.submissionCode || "");
+    return `
+      <tr>
+        <td class="mm-col-time">${escMmAdmin(item.thoiGian)}</td>
+        <td><code class="mm-code-badge">${codeSafe}</code></td>
+        <td><strong>${escMmAdmin(item.lop)}</strong></td>
+        <td class="mm-col-members">${who}</td>
+        <td>${escMmAdmin(item.tieuDeBai)}</td>
+        <td class="wd-skill-summary-cell"><span class="wd-skill-ratio">${doneKeys.length}/7</span><span class="wd-mini-skill-text">${shortLabels ? escMmAdmin(shortLabels) : `${Number(sk.wordCount) || 0} từ`}</span></td>
+        <td class="mm-col-score">${hasScore ? `<strong>${escMmAdmin(diemClean)}</strong>` : "—"}</td>
+        <td>${statusBadge}</td>
+        <td class="mm-col-actions">
+          <button type="button" class="btn-primary btn-sm" onclick="moModalChamWord('${codeSafe}')">👁️ Xem &amp; Chấm</button>
+          <button type="button" class="btn-outline btn-sm" onclick="xoaBaiNopWordAdmin('${codeSafe}', ${Number(item.rowNumber) || 0})">🗑️ Xóa</button>
+        </td>
+      </tr>`;
+  }).join("");
+
+  wrap.innerHTML = `
+    <table class="mm-admin-table">
+      <thead>
+        <tr>
+          <th>Thời gian</th>
+          <th>Mã bài</th>
+          <th>Lớp</th>
+          <th>Học sinh / Nhóm</th>
+          <th>Tiêu đề</th>
+          <th>Kỹ năng đạt</th>
+          <th>Điểm</th>
+          <th>Trạng thái</th>
+          <th>Thao tác</th>
+        </tr>
+      </thead>
+      <tbody>${bodyHtml}</tbody>
+    </table>`;
+}
+
+async function taiBaiNopWordAdmin(silent) {
+  if (!taiKhoanDangNhap || !taiKhoanDangNhap.sessionToken) return;
+  if (!silent) datTrangThaiWordAdmin("⏳ Đang tải danh sách bài nộp Word Mini...");
+  try {
+    const res = await postAuthenticatedApi("getWordSubmissions");
+    danhSachWordAdmin = Array.isArray(res.data) ? res.data : [];
+    capNhatDropdownLopWordAdmin();
+    locVaHienThiBaiNopWordAdmin();
+    datTrangThaiWordAdmin(`Đã tải ${danhSachWordAdmin.length} bài nộp Word Mini.`);
+  } catch (err) {
+    if (!silent) datTrangThaiWordAdmin(`Không thể tải bài nộp Word Mini: ${err.message}`, true);
+  }
+}
+
+function apDungZoomWordAdmin() {
+  const outer = document.getElementById("wdAdminZoomOuter");
+  const stage = document.getElementById("wdAdminZoomStage");
+  const paper = document.getElementById("wdAdminPreviewPaper");
+  const lbl = document.getElementById("wdAdminZoomVal");
+  const slider = document.getElementById("wdAdminZoomSlider");
+  if (!outer || !stage || !paper) return;
+  const scale = wdAdminZoom / 100;
+  stage.style.transform = scale === 1 ? "" : `scale(${scale})`;
+  const w = paper.offsetWidth || 794;
+  const h = paper.offsetHeight || 900;
+  outer.style.width = `${Math.ceil(w * scale)}px`;
+  outer.style.height = scale === 1 ? "auto" : `${Math.ceil(h * scale)}px`;
+  if (lbl) lbl.textContent = `${wdAdminZoom}%`;
+  if (slider) slider.value = String(wdAdminZoom);
+}
+
+function datZoomWordAdmin(val) {
+  wdAdminZoom = Math.max(70, Math.min(120, Number(val) || 85));
+  apDungZoomWordAdmin();
+}
+
+function doiZoomWordAdmin(delta) {
+  datZoomWordAdmin(wdAdminZoom + delta);
+}
+
+function renderWordPreviewInModal(item) {
+  const paper = document.getElementById("wdAdminPreviewPaper");
+  const coverEl = document.getElementById("wdAdminPreviewCover");
+  const bodyEl = document.getElementById("wdAdminPreviewBody");
+  if (!paper || !coverEl || !bodyEl) return;
+
+  const cfg = parseJsonSafeWord(item.cauHinhTrangJSON, {});
+  const size = cfg.paperSize === "A5" ? "A5" : "A4";
+  const orient = cfg.orientation === "landscape" ? "landscape" : "portrait";
+  const border = ["none", "single", "double", "art-blue"].includes(cfg.border) ? cfg.border : "none";
+  const m = cfg.margins || {};
+  const padT = Number(m.top) || 2.54;
+  const padR = Number(m.right) || 2.54;
+  const padB = Number(m.bottom) || 2.54;
+  const padL = Number(m.left) || 2.54;
+
+  paper.className = `we-paper is-${size} is-${orient} is-border-${border}`;
+  paper.style.setProperty("--we-pad-t", `${padT}cm`);
+  paper.style.setProperty("--we-pad-r", `${padR}cm`);
+  paper.style.setProperty("--we-pad-b", `${padB}cm`);
+  paper.style.setProperty("--we-pad-l", `${padL}cm`);
+
+  const infoEl = document.getElementById("wdAdminPageInfo");
+  if (infoEl) {
+    infoEl.textContent = `Khổ ${size} ${orient === "landscape" ? "Ngang" : "Dọc"} · Lề (T/P/D/T): ${padT} / ${padR} / ${padB} / ${padL} cm · Viền: ${border}`;
+  }
+
+  const frag = sanitizeWordHtmlForAdmin(item.noiDungHTML || "");
+  const coverNode = frag.querySelector(".we-sub-cover");
+  const bodyNode = frag.querySelector(".we-sub-body");
+
+  coverEl.innerHTML = "";
+  bodyEl.innerHTML = "";
+  if (coverNode && coverNode.innerHTML.trim()) {
+    coverEl.innerHTML = coverNode.innerHTML;
+    coverEl.hidden = false;
+  } else {
+    coverEl.hidden = true;
+  }
+  if (bodyNode) {
+    bodyEl.innerHTML = bodyNode.innerHTML;
+  } else {
+    bodyEl.appendChild(frag);
+  }
+  requestAnimationFrame(apDungZoomWordAdmin);
+}
+
+function moModalChamWord(maBaiNop) {
+  const code = String(maBaiNop || "").trim().toUpperCase();
+  const item = danhSachWordAdmin.find((r) => String(r.maBaiNop || r.submissionCode || "").toUpperCase() === code);
+  if (!item) return;
+  wdAdminDangXem = item;
+
+  document.getElementById("tieuDeModalChamWord").textContent = `📝 ${item.tieuDeBai || "Bài nộp Word Mini"}`;
+  document.getElementById("wdAdminModalSub").textContent = `Mã: ${item.maBaiNop} · Lớp: ${item.lop} · ${item.tenNhom || "Cá nhân"} · Nộp lúc: ${item.thoiGian}`;
+
+  const members = parseMembersWordAdmin(item);
+  document.getElementById("wdAdminMembersBadges").innerHTML = members.map((m) =>
+    `<span class="mm-admin-member-badge">👤 ${escMmAdmin(m.hoTen || "")}${m.vaiTro ? ` · <em>${escMmAdmin(m.vaiTro)}</em>` : ""}</span>`
+  ).join("");
+
+  const sk = parseJsonSafeWord(item.thongKeKyNangJSON, {});
+  const tasks = sk.tasks || {};
+  let doneCount = 0;
+  const chipsHtml = WORD_SKILL_META.map(([k, lbl]) => {
+    const ok = Boolean(tasks[k]);
+    if (ok) doneCount += 1;
+    return `<span class="wd-adm-chip ${ok ? "is-done" : ""}">${ok ? "✅" : "○"} ${escMmAdmin(lbl)}</span>`;
+  }).join("");
+  document.getElementById("wdAdminSkillChecklist").innerHTML = chipsHtml;
+  document.getElementById("wdAdminSkillScore").textContent = `${doneCount}/7 kỹ năng · ${Number(sk.wordCount) || 0} từ · ${Number(sk.pageCount) || 1} trang`;
+
+  document.getElementById("wdGradeScoreInput").value = formatDiemWordAdmin(item.diem);
+  document.getElementById("wdGradeNoteInput").value = item.nhanXetGV || item.nhanXetGv || "";
+  datTrangThaiChamWord("");
+
+  const list = layDanhSachWordDaLoc();
+  const idx = list.findIndex((r) => String(r.maBaiNop || "").toUpperCase() === code);
+  const prevBtn = document.getElementById("wdAdminPrevBtn");
+  const nextBtn = document.getElementById("wdAdminNextBtn");
+  if (prevBtn) prevBtn.disabled = idx <= 0;
+  if (nextBtn) nextBtn.disabled = idx < 0 || idx >= list.length - 1;
+
+  const modal = document.getElementById("modalXemChamWord");
+  if (modal) modal.hidden = false;
+  renderWordPreviewInModal(item);
+}
+
+function dongModalChamWord() {
+  const modal = document.getElementById("modalXemChamWord");
+  if (modal) modal.hidden = true;
+  wdAdminDangXem = null;
+}
+
+function chuyenBaiWordAdmin(offset) {
+  if (!wdAdminDangXem) return;
+  const list = layDanhSachWordDaLoc();
+  const curCode = String(wdAdminDangXem.maBaiNop || "").toUpperCase();
+  const idx = list.findIndex((r) => String(r.maBaiNop || "").toUpperCase() === curCode);
+  const nextIdx = idx + offset;
+  if (idx >= 0 && nextIdx >= 0 && nextIdx < list.length) {
+    moModalChamWord(list[nextIdx].maBaiNop);
+  }
+}
+
+function chenNhanXetNhanhWord(text) {
+  const inp = document.getElementById("wdGradeNoteInput");
+  if (!inp) return;
+  const cur = inp.value.trim();
+  inp.value = cur ? `${cur}; ${text}` : text;
+  inp.focus();
+}
+
+async function luuDiemWordAdmin(goNext) {
+  if (!wdAdminDangXem) return;
+  const rawScore = String(document.getElementById("wdGradeScoreInput")?.value || "").trim();
+  let normalizedScore = "";
+  if (rawScore !== "") {
+    const cleanStr = rawScore.replace(/\s+/g, "").replace(/,/g, ".");
+    if (!/^-?\d+(?:\.\d+)?$/.test(cleanStr)) {
+      datTrangThaiChamWord("Điểm không hợp lệ! Hãy nhập số từ 0 đến 10 (VD: 8.5 hoặc 8,5).", true);
+      return;
+    }
+    const n = Number(cleanStr);
+    if (!Number.isFinite(n) || n < 0 || n > 10) {
+      datTrangThaiChamWord("Điểm phải nằm trong khoảng từ 0 đến 10 (hoặc để trống).", true);
+      return;
+    }
+    normalizedScore = String(Math.round(n * 100) / 100);
+  }
+  const nhanXetGV = String(document.getElementById("wdGradeNoteInput")?.value || "").trim();
+  const b1 = document.getElementById("btnLuuDiemWord");
+  const b2 = document.getElementById("btnLuuVaTiepWord");
+  if (b1) b1.disabled = true;
+  if (b2) b2.disabled = true;
+  datTrangThaiChamWord("⏳ Đang lưu điểm & nhận xét...");
+  try {
+    const res = await postAuthenticatedApi("gradeWordSubmission", {
+      rowNumber: wdAdminDangXem.rowNumber,
+      submissionCode: wdAdminDangXem.maBaiNop,
+      diem: normalizedScore,
+      nhanXetGV
+    });
+    wdAdminDangXem.diem = res.diem !== undefined ? String(res.diem) : normalizedScore;
+    wdAdminDangXem.nhanXetGV = nhanXetGV;
+    wdAdminDangXem.nhanXetGv = nhanXetGV;
+    locVaHienThiBaiNopWordAdmin();
+    datTrangThaiChamWord("✅ Đã lưu điểm & nhận xét thành công!");
+    if (goNext) {
+      const list = layDanhSachWordDaLoc();
+      const idx = list.findIndex((r) => String(r.maBaiNop || "").toUpperCase() === String(wdAdminDangXem.maBaiNop || "").toUpperCase());
+      if (idx >= 0 && idx < list.length - 1) {
+        moModalChamWord(list[idx + 1].maBaiNop);
+      } else {
+        datTrangThaiChamWord("✅ Đã lưu điểm! Đây là bài cuối cùng trong danh sách hiện tại.");
+      }
+    }
+  } catch (err) {
+    datTrangThaiChamWord(`Không thể lưu điểm: ${err.message}`, true);
+  } finally {
+    if (b1) b1.disabled = false;
+    if (b2) b2.disabled = false;
+  }
+}
+
+async function xoaBaiNopWordAdmin(maBaiNop, rowNumber) {
+  const code = String(maBaiNop || "").trim().toUpperCase();
+  if (!code) return;
+  if (!window.confirm(`Xóa vĩnh viễn bài nộp Word Mini mã ${code}?`)) return;
+  datTrangThaiWordAdmin(`⏳ Đang xóa bài nộp ${code}...`);
+  try {
+    await postAuthenticatedApi("deleteWordSubmission", { submissionCode: code, rowNumber });
+    danhSachWordAdmin = danhSachWordAdmin.filter((r) => String(r.maBaiNop || "").toUpperCase() !== code);
+    capNhatDropdownLopWordAdmin();
+    locVaHienThiBaiNopWordAdmin();
+    datTrangThaiWordAdmin(`✅ Đã xóa bài nộp ${code}.`);
+  } catch (err) {
+    datTrangThaiWordAdmin(`Không thể xóa: ${err.message}`, true);
+  }
+}
+
+function buildStandaloneWordDocHtml(item, forPrint) {
+  const cfg = parseJsonSafeWord(item.cauHinhTrangJSON, {});
+  const size = cfg.paperSize === "A5" ? "A5" : "A4";
+  const orient = cfg.orientation === "landscape" ? "landscape" : "portrait";
+  const pageW = size === "A5" ? (orient === "landscape" ? 21 : 14.8) : (orient === "landscape" ? 29.7 : 21);
+  const pageH = size === "A5" ? (orient === "landscape" ? 14.8 : 21) : (orient === "landscape" ? 21 : 29.7);
+  const m = cfg.margins || {};
+  const padT = Number(m.top) || 2.54;
+  const padR = Number(m.right) || 2.54;
+  const padB = Number(m.bottom) || 2.54;
+  const padL = Number(m.left) || 2.54;
+  const borderCss = cfg.border === "double"
+    ? "border: 4pt double #1e293b; padding: 14pt;"
+    : cfg.border === "single"
+      ? "border: 1.5pt solid #1e293b; padding: 14pt;"
+      : cfg.border === "art-blue"
+        ? "border: 3pt solid #2563eb; padding: 14pt;"
+        : "";
+
+  const frag = sanitizeWordHtmlForAdmin(item.noiDungHTML || "");
+  const coverNode = frag.querySelector(".we-sub-cover");
+  const bodyNode = frag.querySelector(".we-sub-body");
+  const coverHtml = (coverNode && coverNode.innerHTML.trim())
+    ? `<div>${coverNode.innerHTML}</div><br clear="all" style="page-break-before:always">`
+    : "";
+  const bodyWrap = document.createElement("div");
+  if (bodyNode) bodyWrap.innerHTML = bodyNode.innerHTML;
+  else bodyWrap.appendChild(frag);
+  bodyWrap.querySelectorAll(".we-page-break").forEach((el) => {
+    const br = document.createElement("br");
+    br.setAttribute("clear", "all");
+    br.setAttribute("style", "page-break-before:always");
+    el.replaceWith(br);
+  });
+  const titleSafe = escMmAdmin(item.tieuDeBai || item.maBaiNop || "Bai_Lam");
+  const printScript = forPrint ? `<script>window.onload=function(){setTimeout(function(){window.print();},180);};<\/script>` : "";
+  return `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
+<head><meta charset="utf-8"><title>${titleSafe}</title>
+<style>
+@page { size: ${pageW}cm ${pageH}cm; mso-page-orientation: ${orient}; margin: ${padT}cm ${padR}cm ${padB}cm ${padL}cm; }
+body { font-family: "Be Vietnam Pro", Arial, sans-serif; font-size: 13pt; line-height: 1.5; color: #111827; margin: ${forPrint ? "0" : "auto"}; }
+table { border-collapse: collapse; width: 100%; }
+th, td { border: 1px solid #334155; padding: 5px 8px; vertical-align: top; }
+.we-tbl-word-blue tr:first-child td, .we-tbl-word-blue th { background: #2563eb; color: #ffffff; }
+.we-tbl-modern-purple tr:first-child td, .we-tbl-modern-purple th { background: #7c3aed; color: #ffffff; }
+.we-tbl-fresh-green tr:first-child td, .we-tbl-fresh-green th { background: #16a34a; color: #ffffff; }
+.we-tbl-stripe-orange tr:first-child td, .we-tbl-stripe-orange th { background: #ea580c; color: #ffffff; }
+.we-doc-wrap { ${borderCss} }
+.we-cover { min-height: 90vh; display: flex; flex-direction: column; justify-content: space-between; text-align: center; padding: 1.5cm; box-sizing: border-box; }
+.we-cover-lab { border: 8px double #1d4ed8; }
+.we-cover-magazine { border-left: 16px solid #ea580c; text-align: left; }
+.we-cover-yearbook { border: 4px solid #7c3aed; border-radius: 18px; }
+.we-cover-minimal { border-top: 10px solid #0f172a; border-bottom: 4px solid #2563eb; text-align: left; }
+img { max-width: 100%; height: auto; }
+.we-wrap-left { float: left; margin: 4px 12px 6px 0; }
+.we-wrap-right { float: right; margin: 4px 0 6px 12px; }
+</style></head><body>${coverHtml}<div class="we-doc-wrap">${bodyWrap.innerHTML}</div>${printScript}</body></html>`;
+}
+
+function taiFileDocWordAdmin() {
+  if (!wdAdminDangXem) return;
+  const html = buildStandaloneWordDocHtml(wdAdminDangXem, false);
+  const name = `${wdAdminDangXem.maBaiNop || "Word"}_${(wdAdminDangXem.lop || "").replace(/\s+/g, "")}`.replace(/[^a-zA-Z0-9_-]/g, "_");
+  const blob = new Blob(["\ufeff", html], { type: "application/msword;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `${name}.doc`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function inBaiLamWordAdmin() {
+  if (!wdAdminDangXem) return;
+  const html = buildStandaloneWordDocHtml(wdAdminDangXem, true);
+  const w = window.open("", "_blank", "width=960,height=720");
+  if (!w) {
+    datTrangThaiChamWord("Trình duyệt đang chặn cửa sổ bật lên (Popup). Hãy cho phép mở cửa sổ để in!", true);
+    return;
+  }
+  w.document.open();
+  w.document.write(html);
+  w.document.close();
+}
+
+function csvSafeCellWord(value) {
+  let s = String(value === undefined || value === null ? "" : value);
+  if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
+  return `"${s.replace(/"/g, '""')}"`;
+}
+
+function xuatCsvWordAdmin() {
+  const rows = layDanhSachWordDaLoc();
+  if (!rows.length) {
+    datTrangThaiWordAdmin("Chưa có bài nộp Word Mini nào để xuất CSV.", true);
+    return;
+  }
+  const splitMembers = Boolean(document.getElementById("chkTachThanhVienWordCsv")?.checked);
+  const lines = [];
+  if (splitMembers) {
+    lines.push(["STT", "Thời gian", "Mã bài", "Lớp", "Tên nhóm", "Họ và tên", "Vai trò", "Tiêu đề bài", "Kỹ năng đạt", "Số từ", "Điểm", "Nhận xét GV"].map(csvSafeCellWord).join(","));
+    let stt = 1;
+    rows.forEach((item) => {
+      const members = parseMembersWordAdmin(item);
+      const sk = parseJsonSafeWord(item.thongKeKyNangJSON, {});
+      const doneCnt = WORD_SKILL_META.filter(([k]) => Boolean(sk.tasks && sk.tasks[k])).length;
+      const diemStr = formatDiemWordAdmin(item.diem);
+      const listMem = members.length ? members : [{ hoTen: "", vaiTro: "" }];
+      listMem.forEach((m) => {
+        lines.push([
+          stt++,
+          item.thoiGian || "",
+          item.maBaiNop || "",
+          item.lop || "",
+          item.tenNhom || "Cá nhân",
+          m.hoTen || "",
+          m.vaiTro || "",
+          item.tieuDeBai || "",
+          `${doneCnt}/7`,
+          Number(sk.wordCount) || 0,
+          diemStr,
+          item.nhanXetGV || item.nhanXetGv || ""
+        ].map(csvSafeCellWord).join(","));
+      });
+    });
+  } else {
+    lines.push(["STT", "Thời gian", "Mã bài", "Lớp", "Tên nhóm", "Số TV", "Danh sách thành viên", "Tiêu đề bài", "Kỹ năng đạt", "Số từ", "Điểm", "Nhận xét GV"].map(csvSafeCellWord).join(","));
+    rows.forEach((item, idx) => {
+      const members = parseMembersWordAdmin(item);
+      const sk = parseJsonSafeWord(item.thongKeKyNangJSON, {});
+      const doneCnt = WORD_SKILL_META.filter(([k]) => Boolean(sk.tasks && sk.tasks[k])).length;
+      const names = members.map((m) => (m.vaiTro ? `${m.hoTen} (${m.vaiTro})` : m.hoTen)).join("; ");
+      lines.push([
+        idx + 1,
+        item.thoiGian || "",
+        item.maBaiNop || "",
+        item.lop || "",
+        item.tenNhom || "Cá nhân",
+        members.length,
+        names,
+        item.tieuDeBai || "",
+        `${doneCnt}/7`,
+        Number(sk.wordCount) || 0,
+        formatDiemWordAdmin(item.diem),
+        item.nhanXetGV || item.nhanXetGv || ""
+      ].map(csvSafeCellWord).join(","));
+    });
+  }
+
+  const csvContent = "\ufeff" + lines.join("\r\n");
+  const lopLoc = String(document.getElementById("locLopWordAdmin")?.value || "").trim();
+  const safeLop = lopLoc ? lopLoc.replace(/[^a-zA-Z0-9\u00C0-\u1EF9]+/g, "_") : "TatCa";
+  const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `BaiNop_WordMini_${safeLop}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  datTrangThaiWordAdmin(`✅ Đã xuất CSV UTF-8 BOM (${lines.length - 1} dòng dữ liệu)!`);
+}
+
+window.taiBaiNopWordAdmin = taiBaiNopWordAdmin;
+window.locVaHienThiBaiNopWordAdmin = locVaHienThiBaiNopWordAdmin;
+window.moModalChamWord = moModalChamWord;
+window.dongModalChamWord = dongModalChamWord;
+window.chuyenBaiWordAdmin = chuyenBaiWordAdmin;
+window.datZoomWordAdmin = datZoomWordAdmin;
+window.doiZoomWordAdmin = doiZoomWordAdmin;
+window.chenNhanXetNhanhWord = chenNhanXetNhanhWord;
+window.luuDiemWordAdmin = luuDiemWordAdmin;
+window.xoaBaiNopWordAdmin = xoaBaiNopWordAdmin;
+window.taiFileDocWordAdmin = taiFileDocWordAdmin;
+window.inBaiLamWordAdmin = inBaiLamWordAdmin;
+window.xuatCsvWordAdmin = xuatCsvWordAdmin;
 
 if (document.getElementById("danhSachCauHoiDaThem")) {
   hienThiDanhSachCauHoiTam();
